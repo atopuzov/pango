@@ -30,6 +30,7 @@
 #include "pango-bidi-type.h"
 #include "pango-utils.h"
 #include "pango-utils-private.h"
+#include "pango-unicode-private.h"
 
 /**
  * pango_bidi_type_for_unichar:
@@ -315,6 +316,6 @@ gboolean
 pango_get_mirror_char (gunichar  ch,
 		       gunichar *mirrored_ch)
 {
-  return g_unichar_get_mirror_char (ch, mirrored_ch);
+  return pb_unichar_get_mirror_char (ch, mirrored_ch);
 }
 
