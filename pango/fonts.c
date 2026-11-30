@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
@@ -92,7 +93,7 @@ static const PangoFontDescription pfd_defaults = {
 PangoFontDescription *
 pango_font_description_new (void)
 {
-  PangoFontDescription *desc = g_slice_new (PangoFontDescription);
+  PangoFontDescription *desc = pb_new (PangoFontDescription, 1);
 
   *desc = pfd_defaults;
 
@@ -116,9 +117,9 @@ void
 pango_font_description_set_family (PangoFontDescription *desc,
                                    const char           *family)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
-  pango_font_description_set_family_static (desc, family ? g_strdup (family) : NULL);
+  pango_font_description_set_family_static (desc, family ? pb_strdup (family) : NULL);
   if (family)
     desc->static_family = FALSE;
 }
@@ -140,13 +141,13 @@ void
 pango_font_description_set_family_static (PangoFontDescription *desc,
                                           const char           *family)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (desc->family_name == family)
     return;
 
   if (desc->family_name && !desc->static_family)
-    g_free (desc->family_name);
+    pb_free (desc->family_name);
 
   if (family)
     {
@@ -177,7 +178,7 @@ pango_font_description_set_family_static (PangoFontDescription *desc,
 const char *
 pango_font_description_get_family (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, NULL);
+  pb_return_val_if_fail (desc != NULL, NULL);
 
   return desc->family_name;
 }
@@ -202,7 +203,7 @@ void
 pango_font_description_set_style (PangoFontDescription *desc,
                                   PangoStyle            style)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   desc->style = style;
   desc->mask |= PANGO_FONT_MASK_STYLE;
@@ -223,7 +224,7 @@ pango_font_description_set_style (PangoFontDescription *desc,
 PangoStyle
 pango_font_description_get_style (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.style);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.style);
 
   return desc->style;
 }
@@ -242,7 +243,7 @@ void
 pango_font_description_set_variant (PangoFontDescription *desc,
                                     PangoVariant          variant)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   desc->variant = variant;
   desc->mask |= PANGO_FONT_MASK_VARIANT;
@@ -263,7 +264,7 @@ pango_font_description_set_variant (PangoFontDescription *desc,
 PangoVariant
 pango_font_description_get_variant (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.variant);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.variant);
 
   return desc->variant;
 }
@@ -284,7 +285,7 @@ void
 pango_font_description_set_weight (PangoFontDescription *desc,
                                    PangoWeight          weight)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   desc->weight = weight;
   desc->mask |= PANGO_FONT_MASK_WEIGHT;
@@ -305,7 +306,7 @@ pango_font_description_set_weight (PangoFontDescription *desc,
 PangoWeight
 pango_font_description_get_weight (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.weight);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.weight);
 
   return desc->weight;
 }
@@ -324,7 +325,7 @@ stretch_to_width (PangoStretch stretch)
     case PANGO_STRETCH_EXPANDED: return PANGO_WIDTH_EXPANDED;
     case PANGO_STRETCH_EXTRA_EXPANDED: return PANGO_WIDTH_EXTRA_EXPANDED;
     case PANGO_STRETCH_ULTRA_EXPANDED: return PANGO_WIDTH_ULTRA_EXPANDED;
-    default: g_assert_not_reached ();
+    default: pb_assert_not_reached ();
     }
 }
 
@@ -367,7 +368,7 @@ void
 pango_font_description_set_stretch (PangoFontDescription *desc,
                                     PangoStretch          stretch)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   desc->width = stretch_to_width (stretch);
   desc->mask |= PANGO_FONT_MASK_STRETCH;
@@ -388,7 +389,7 @@ pango_font_description_set_stretch (PangoFontDescription *desc,
 PangoStretch
 pango_font_description_get_stretch (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, width_to_stretch (pfd_defaults.width));
+  pb_return_val_if_fail (desc != NULL, width_to_stretch (pfd_defaults.width));
 
   return width_to_stretch (desc->width);
 }
@@ -411,7 +412,7 @@ void
 pango_font_description_set_width (PangoFontDescription *desc,
                                   PangoWidth            width)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   desc->width = width;
   desc->mask |= PANGO_FONT_MASK_WIDTH;
@@ -434,7 +435,7 @@ pango_font_description_set_width (PangoFontDescription *desc,
 PangoWidth
 pango_font_description_get_width (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.width);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.width);
 
   return desc->width;
 }
@@ -460,8 +461,8 @@ void
 pango_font_description_set_size (PangoFontDescription *desc,
                                  gint                  size)
 {
-  g_return_if_fail (desc != NULL);
-  g_return_if_fail (size >= 0);
+  pb_return_if_fail (desc != NULL);
+  pb_return_if_fail (size >= 0);
 
   desc->size = size;
   desc->size_is_absolute = FALSE;
@@ -487,7 +488,7 @@ pango_font_description_set_size (PangoFontDescription *desc,
 gint
 pango_font_description_get_size (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.size);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.size);
 
   return desc->size;
 }
@@ -510,8 +511,8 @@ void
 pango_font_description_set_absolute_size (PangoFontDescription *desc,
                                           double                size)
 {
-  g_return_if_fail (desc != NULL);
-  g_return_if_fail (size >= 0);
+  pb_return_if_fail (desc != NULL);
+  pb_return_if_fail (size >= 0);
 
   desc->size = size;
   desc->size_is_absolute = TRUE;
@@ -538,7 +539,7 @@ pango_font_description_set_absolute_size (PangoFontDescription *desc,
 gboolean
 pango_font_description_get_size_is_absolute (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.size_is_absolute);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.size_is_absolute);
 
   return desc->size_is_absolute;
 }
@@ -564,7 +565,7 @@ void
 pango_font_description_set_gravity (PangoFontDescription *desc,
                                     PangoGravity          gravity)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (gravity == PANGO_GRAVITY_AUTO)
     {
@@ -593,7 +594,7 @@ pango_font_description_set_gravity (PangoFontDescription *desc,
 PangoGravity
 pango_font_description_get_gravity (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.gravity);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.gravity);
 
   return desc->gravity;
 }
@@ -618,13 +619,13 @@ void
 pango_font_description_set_variations_static (PangoFontDescription *desc,
                                               const char           *variations)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (desc->variations == variations)
     return;
 
   if (desc->variations && !desc->static_variations)
-    g_free (desc->variations);
+    pb_free (desc->variations);
 
   if (variations)
     {
@@ -668,9 +669,9 @@ void
 pango_font_description_set_variations (PangoFontDescription *desc,
                                        const char           *variations)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
-  pango_font_description_set_variations_static (desc, g_strdup (variations));
+  pango_font_description_set_variations_static (desc, pb_strdup (variations));
   if (variations)
     desc->static_variations = FALSE;
 }
@@ -692,7 +693,7 @@ pango_font_description_set_variations (PangoFontDescription *desc,
 const char *
 pango_font_description_get_variations (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, NULL);
+  pb_return_val_if_fail (desc != NULL, NULL);
 
   return desc->variations;
 }
@@ -717,13 +718,13 @@ void
 pango_font_description_set_features_static (PangoFontDescription *desc,
                                             const char           *features)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (desc->features == features)
     return;
 
   if (desc->features && !desc->static_features)
-    g_free (desc->features);
+    pb_free (desc->features);
 
   if (features)
     {
@@ -775,9 +776,9 @@ void
 pango_font_description_set_features (PangoFontDescription *desc,
                                      const char           *features)
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
-  pango_font_description_set_features_static (desc, g_strdup (features));
+  pango_font_description_set_features_static (desc, pb_strdup (features));
   if (features)
     desc->static_features = FALSE;
 }
@@ -799,7 +800,7 @@ pango_font_description_set_features (PangoFontDescription *desc,
 const char *
 pango_font_description_get_features (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, NULL);
+  pb_return_val_if_fail (desc != NULL, NULL);
 
   return desc->features;
 }
@@ -821,7 +822,7 @@ pango_font_description_set_color (PangoFontDescription *desc,
                                   PangoFontColor        color)
 
 {
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (desc->color == color)
     return;
@@ -844,7 +845,7 @@ pango_font_description_set_color (PangoFontDescription *desc,
 PangoFontColor
 pango_font_description_get_color (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, PANGO_FONT_COLOR_DONT_CARE);
+  pb_return_val_if_fail (desc != NULL, PANGO_FONT_COLOR_DONT_CARE);
 
   return desc->color;
 }
@@ -861,7 +862,7 @@ pango_font_description_get_color (const PangoFontDescription *desc)
 PangoFontMask
 pango_font_description_get_set_fields (const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (desc != NULL, pfd_defaults.mask);
+  pb_return_val_if_fail (desc != NULL, pfd_defaults.mask);
 
   return desc->mask;
 }
@@ -881,7 +882,7 @@ pango_font_description_unset_fields (PangoFontDescription *desc,
 {
   PangoFontDescription unset_desc;
 
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   unset_desc = pfd_defaults;
   unset_desc.mask = to_unset;
@@ -918,7 +919,7 @@ pango_font_description_merge (PangoFontDescription       *desc,
   gboolean variations_merged;
   gboolean features_merged;
 
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (desc_to_merge == NULL)
     return;
@@ -931,19 +932,19 @@ pango_font_description_merge (PangoFontDescription       *desc,
 
   if (family_merged)
     {
-      desc->family_name = g_strdup (desc->family_name);
+      desc->family_name = pb_strdup (desc->family_name);
       desc->static_family = FALSE;
     }
 
   if (variations_merged)
     {
-      desc->variations = g_strdup (desc->variations);
+      desc->variations = pb_strdup (desc->variations);
       desc->static_variations = FALSE;
     }
 
   if (features_merged)
     {
-      desc->features = g_strdup (desc->features);
+      desc->features = pb_strdup (desc->features);
       desc->static_features = FALSE;
     }
 }
@@ -971,8 +972,8 @@ pango_font_description_merge_static (PangoFontDescription       *desc,
 {
   PangoFontMask new_mask;
 
-  g_return_if_fail (desc != NULL);
-  g_return_if_fail (desc_to_merge != NULL);
+  pb_return_if_fail (desc != NULL);
+  pb_return_if_fail (desc_to_merge != NULL);
 
   if (replace_existing)
     new_mask = desc_to_merge->mask;
@@ -1024,7 +1025,7 @@ compute_distance (const PangoFontDescription *a,
                        abs ((int) a->width - (int) b->width);
     }
   else
-    return G_MAXINT;
+    return INT_MAX;
 }
 
 /**
@@ -1052,15 +1053,15 @@ pango_font_description_better_match (const PangoFontDescription *desc,
                                      const PangoFontDescription *old_match,
                                      const PangoFontDescription *new_match)
 {
-  g_return_val_if_fail (desc != NULL, G_MAXINT);
-  g_return_val_if_fail (new_match != NULL, G_MAXINT);
+  pb_return_val_if_fail (desc != NULL, INT_MAX);
+  pb_return_val_if_fail (new_match != NULL, INT_MAX);
 
   if (new_match->variant == desc->variant &&
       new_match->gravity == desc->gravity &&
       (desc->color == PANGO_FONT_COLOR_DONT_CARE ||
        new_match->color == desc->color))
     {
-      int old_distance = old_match ? compute_distance (desc, old_match) : G_MAXINT;
+      int old_distance = old_match ? compute_distance (desc, old_match) : INT_MAX;
       int new_distance = compute_distance (desc, new_match);
 
       if (new_distance < old_distance)
@@ -1088,20 +1089,20 @@ pango_font_description_copy (const PangoFontDescription *desc)
   if (desc == NULL)
     return NULL;
 
-  result = g_slice_new (PangoFontDescription);
+  result = pb_new (PangoFontDescription, 1);
 
   *result = *desc;
 
   if (result->family_name)
     {
-      result->family_name = g_strdup (result->family_name);
+      result->family_name = pb_strdup (result->family_name);
       result->static_family = FALSE;
     }
 
-  result->variations = g_strdup (result->variations);
+  result->variations = pb_strdup (result->variations);
   result->static_variations = FALSE;
 
-  result->features = g_strdup (result->features);
+  result->features = pb_strdup (result->features);
   result->static_features = FALSE;
 
   return result;
@@ -1131,7 +1132,7 @@ pango_font_description_copy_static (const PangoFontDescription *desc)
   if (desc == NULL)
     return NULL;
 
-  result = g_slice_new (PangoFontDescription);
+  result = pb_new (PangoFontDescription, 1);
 
   *result = *desc;
   if (result->family_name)
@@ -1166,8 +1167,8 @@ gboolean
 pango_font_description_equal (const PangoFontDescription *desc1,
                               const PangoFontDescription *desc2)
 {
-  g_return_val_if_fail (desc1 != NULL, FALSE);
-  g_return_val_if_fail (desc2 != NULL, FALSE);
+  pb_return_val_if_fail (desc1 != NULL, FALSE);
+  pb_return_val_if_fail (desc2 != NULL, FALSE);
 
   return desc1->style == desc2->style &&
          desc1->variant == desc2->variant &&
@@ -1178,9 +1179,9 @@ pango_font_description_equal (const PangoFontDescription *desc1,
          desc1->gravity == desc2->gravity &&
          desc1->color == desc2->color &&
          (desc1->family_name == desc2->family_name ||
-          (desc1->family_name && desc2->family_name && g_ascii_strcasecmp (desc1->family_name, desc2->family_name) == 0)) &&
-         (g_strcmp0 (desc1->variations, desc2->variations) == 0) &&
-         (g_strcmp0 (desc1->features, desc2->features) == 0);
+          (desc1->family_name && desc2->family_name && pb_ascii_strcasecmp (desc1->family_name, desc2->family_name) == 0)) &&
+         (pb_strcmp0 (desc1->variations, desc2->variations) == 0) &&
+         (pb_strcmp0 (desc1->features, desc2->features) == 0);
 }
 
 #define TOLOWER(c) \
@@ -1208,7 +1209,7 @@ case_insensitive_hash (const char *key)
  * Computes a hash of a `PangoFontDescription` structure.
  *
  * This is suitable to be used, for example, as an argument
- * to g_hash_table_new(). The hash value is independent of @desc->mask.
+ * to pb_hash_table_new(). The hash value is independent of @desc->mask.
  *
  * Returns: the hash value.
  */
@@ -1217,14 +1218,14 @@ pango_font_description_hash (const PangoFontDescription *desc)
 {
   guint hash = 0;
 
-  g_return_val_if_fail (desc != NULL, 0);
+  pb_return_val_if_fail (desc != NULL, 0);
 
   if (desc->family_name)
     hash = case_insensitive_hash (desc->family_name);
   if (desc->variations)
-    hash ^= g_str_hash (desc->variations);
+    hash ^= pb_str_hash (desc->variations);
   if (desc->features)
-    hash ^= g_str_hash (desc->features);
+    hash ^= pb_str_hash (desc->features);
   hash ^= desc->size;
   hash ^= desc->size_is_absolute ? 0xc33ca55a : 0;
   hash ^= desc->style << 16;
@@ -1250,15 +1251,15 @@ pango_font_description_free (PangoFontDescription *desc)
     return;
 
   if (desc->family_name && !desc->static_family)
-    g_free (desc->family_name);
+    pb_free (desc->family_name);
 
   if (desc->variations && !desc->static_variations)
-    g_free (desc->variations);
+    pb_free (desc->variations);
 
   if (desc->features && !desc->static_features)
-    g_free (desc->features);
+    pb_free (desc->features);
 
-  g_slice_free (PangoFontDescription, desc);
+  pb_free (desc);
 }
 
 /**
@@ -1282,7 +1283,7 @@ pango_font_descriptions_free (PangoFontDescription **descs,
 
   for (i = 0; i<n_descs; i++)
     pango_font_description_free (descs[i]);
-  g_free (descs);
+  pb_free (descs);
 }
 
 typedef struct
@@ -1367,8 +1368,8 @@ field_matches (const gchar *s1,
 {
   gint c1, c2;
 
-  g_return_val_if_fail (s1 != NULL, 0);
-  g_return_val_if_fail (s2 != NULL, 0);
+  pb_return_val_if_fail (s1 != NULL, 0);
+  pb_return_val_if_fail (s2 != NULL, 0);
 
   while (n && *s1 && *s2)
     {
@@ -1453,15 +1454,15 @@ find_field_any (const char *str, int len, PangoFontDescription *desc)
     return TRUE;
 
 #define FIELD(NAME, MASK) \
-  G_STMT_START { \
-  if (find_field (G_STRINGIFY (NAME), NAME##_map, G_N_ELEMENTS (NAME##_map), str, len, \
+  PB_STMT_START { \
+  if (find_field (G_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), str, len, \
                   desc ? (int *)(void *)&desc->NAME : NULL)) \
     { \
       if (desc) \
         desc->mask |= MASK; \
       return TRUE; \
     } \
-  } G_STMT_END
+  } PB_STMT_END
 
   FIELD (weight,  PANGO_FONT_MASK_WEIGHT);
   FIELD (style,   PANGO_FONT_MASK_STYLE);
@@ -1480,11 +1481,11 @@ getword (const char *str, const char *last, size_t *wordlen, const char *stop)
 {
   const char *result;
 
-  while (last > str && g_ascii_isspace (*(last - 1)))
+  while (last > str && pb_ascii_isspace (*(last - 1)))
     last--;
 
   result = last;
-  while (result > str && !g_ascii_isspace (*(result - 1)) && !strchr (stop, *(result - 1)))
+  while (result > str && !pb_ascii_isspace (*(result - 1)) && !strchr (stop, *(result - 1)))
     result--;
 
   *wordlen = last - result;
@@ -1499,7 +1500,7 @@ parse_size (const char *word,
             gboolean   *size_is_absolute)
 {
   char *end;
-  double size = g_ascii_strtod (word, &end);
+  double size = pb_ascii_strtod (word, &end);
 
   if (end != word &&
       (end == word + wordlen ||
@@ -1526,7 +1527,7 @@ parse_variations (const char  *word,
   if (word[0] == '@')
     {
       /* XXX: actually validate here */
-      *variations = g_strndup (word + 1, wordlen - 1);
+      *variations = pb_strndup (word + 1, wordlen - 1);
       return TRUE;
     }
 
@@ -1542,7 +1543,7 @@ parse_features (const char  *word,
   if (word[0] == '#')
     {
       /* XXX: actually validate here */
-      *features = g_strndup (word + 1, wordlen - 1);
+      *features = pb_strndup (word + 1, wordlen - 1);
       return TRUE;
     }
 
@@ -1616,7 +1617,7 @@ pango_font_description_from_string (const char *str)
   const char *p, *last;
   size_t len, wordlen;
 
-  g_return_val_if_fail (str != NULL, NULL);
+  pb_return_val_if_fail (str != NULL, NULL);
 
   desc = pango_font_description_new ();
 
@@ -1691,16 +1692,16 @@ pango_font_description_from_string (const char *str)
   /* Remainder (str => p) is family list. Trim off trailing commas and leading and trailing white space
    */
 
-  while (last > str && g_ascii_isspace (*(last - 1)))
+  while (last > str && pb_ascii_isspace (*(last - 1)))
     last--;
 
   if (last > str && *(last - 1) == ',')
     last--;
 
-  while (last > str && g_ascii_isspace (*(last - 1)))
+  while (last > str && pb_ascii_isspace (*(last - 1)))
     last--;
 
-  while (last > str && g_ascii_isspace (*str))
+  while (last > str && pb_ascii_isspace (*str))
     str++;
 
   if (str != last)
@@ -1708,19 +1709,19 @@ pango_font_description_from_string (const char *str)
       int i;
       char **families;
 
-      desc->family_name = g_strndup (str, last - str);
+      desc->family_name = pb_strndup (str, last - str);
 
       /* Now sanitize it to trim space from around individual family names.
        * bug #499624 */
 
-      families = g_strsplit (desc->family_name, ",", -1);
+      families = pb_strsplit (desc->family_name, ",", -1);
 
       for (i = 0; families[i]; i++)
-        g_strstrip (families[i]);
+        pb_strstrip (families[i]);
 
-      g_free (desc->family_name);
-      desc->family_name = g_strjoinv (",", families);
-      g_strfreev (families);
+      pb_free (desc->family_name);
+      desc->family_name = pb_strjoinv (",", families);
+      pb_strfreev (families);
 
       desc->mask |= PANGO_FONT_MASK_FAMILY;
     }
@@ -1729,7 +1730,7 @@ pango_font_description_from_string (const char *str)
 }
 
 static void
-append_field (GString *str, const char *what, const FieldMap *map, int n_elements, int val)
+append_field (PbString *str, const char *what, const FieldMap *map, int n_elements, int val)
 {
   int i;
   for (i=0; i<n_elements; i++)
@@ -1737,18 +1738,18 @@ append_field (GString *str, const char *what, const FieldMap *map, int n_element
       if (map[i].value != val)
         continue;
 
-      if (G_LIKELY (map[i].str[0]))
+      if (PB_LIKELY (map[i].str[0]))
         {
-          if (G_LIKELY (str->len > 0 && str->str[str->len -1] != ' '))
-            g_string_append_c (str, ' ');
-          g_string_append (str, map[i].str);
+          if (PB_LIKELY (str->len > 0 && str->str[str->len -1] != ' '))
+            pb_string_append_c (str, ' ');
+          pb_string_append (str, map[i].str);
         }
       return;
     }
 
-  if (G_LIKELY (str->len > 0 && str->str[str->len -1] != ' '))
-    g_string_append_c (str, ' ');
-  g_string_append_printf (str, "%s=%d", what, val);
+  if (PB_LIKELY (str->len > 0 && str->str[str->len -1] != ' '))
+    pb_string_append_c (str, ' ');
+  pb_string_append_printf (str, "%s=%d", what, val);
 }
 
 static void
@@ -1770,18 +1771,18 @@ g_ascii_format_nearest_multiple (char   *buf,
 
   if (floor (lo) != floor (hi))
     {
-      g_snprintf (buf, len, "%d", (int) round (value));
+      pb_snprintf (buf, len, "%d", (int) round (value));
       return;
     }
 
-  g_ascii_formatd (buf1, sizeof (buf1), "%.8f", lo);
-  g_ascii_formatd (buf2, sizeof (buf2), "%.8f", hi);
+  pb_ascii_formatd (buf1, sizeof (buf1), "%.8f", lo);
+  pb_ascii_formatd (buf2, sizeof (buf2), "%.8f", hi);
 
   if (strlen (buf1) != strlen (buf2))
     {
-      g_print ("%f at %f: %s / %s\n", value, factor, buf1, buf2);
+      pb_print ("%f at %f: %s / %s\n", value, factor, buf1, buf2);
     }
-  g_assert (strlen (buf1) == strlen (buf2));
+  pb_assert (strlen (buf1) == strlen (buf2));
 
   for (i = 0; buf1[i]; i++)
     {
@@ -1793,21 +1794,21 @@ g_ascii_format_nearest_multiple (char   *buf,
 
   j = dot - buf1;
 
-  g_assert (j < i);
+  pb_assert (j < i);
 
-  g_snprintf (buf1, sizeof (buf1), "%%.%df", i - j);
-  g_ascii_formatd (buf, len, buf1, value);
+  pb_snprintf (buf1, sizeof (buf1), "%%.%df", i - j);
+  pb_ascii_formatd (buf, len, buf1, value);
 }
 
 static void
-append_variations (GString    *str,
+append_variations (PbString    *str,
                    const char *variations)
 {
   const char *p;
 
   if (!strchr (variations, ' '))
     {
-      g_string_append (str, variations);
+      pb_string_append (str, variations);
       return;
     }
 
@@ -1824,8 +1825,8 @@ append_variations (GString    *str,
 
           hb_variation_to_string (&variation, buf, sizeof (buf));
           if (p > variations)
-            g_string_append_c (str, ',');
-          g_string_append (str, buf);
+            pb_string_append_c (str, ',');
+          pb_string_append (str, buf);
         }
 
       p = end ? end + 1 : NULL;
@@ -1833,14 +1834,14 @@ append_variations (GString    *str,
 }
 
 static void
-append_features (GString    *str,
+append_features (PbString    *str,
                  const char *features)
 {
   const char *p;
 
   if (!strchr (features, ' '))
     {
-      g_string_append (str, features);
+      pb_string_append (str, features);
       return;
     }
 
@@ -1857,8 +1858,8 @@ append_features (GString    *str,
 
           hb_feature_to_string (&feature, buf, sizeof (buf));
           if (p > features)
-            g_string_append_c (str, ',');
-          g_string_append (str, buf);
+            pb_string_append_c (str, ',');
+          pb_string_append (str, buf);
         }
 
       p = end ? end + 1 : NULL;
@@ -1876,23 +1877,23 @@ append_features (GString    *str,
  * the string description will only have a terminating comma if
  * the last word of the list is a valid style option.
  *
- * Returns: (transfer full): a new string that must be freed with g_free().
+ * Returns: (transfer full): a new string that must be freed with free().
  */
 char *
 pango_font_description_to_string (const PangoFontDescription *desc)
 {
-  GString *result;
+  PbString *result;
 
-  g_return_val_if_fail (desc != NULL, NULL);
+  pb_return_val_if_fail (desc != NULL, NULL);
 
-  result = g_string_new (NULL);
+  result = pb_string_new (NULL);
 
-  if (G_LIKELY (desc->family_name && desc->mask & PANGO_FONT_MASK_FAMILY))
+  if (PB_LIKELY (desc->family_name && desc->mask & PANGO_FONT_MASK_FAMILY))
     {
       const char *p;
       size_t wordlen;
 
-      g_string_append (result, desc->family_name);
+      pb_string_append (result, desc->family_name);
 
       /* We need to add a trailing comma if the family name ends
        * in a keyword like "Bold", or if the family name ends in
@@ -1907,11 +1908,11 @@ pango_font_description_to_string (const PangoFontDescription *desc)
             desc->width == PANGO_WIDTH_NORMAL &&
             desc->variant == PANGO_VARIANT_NORMAL &&
             (desc->mask & (PANGO_FONT_MASK_GRAVITY | PANGO_FONT_MASK_SIZE)) == 0)))
-        g_string_append_c (result, ',');
+        pb_string_append_c (result, ',');
     }
 
 #define FIELD(NAME, MASK) \
-  append_field (result, G_STRINGIFY (NAME), NAME##_map, G_N_ELEMENTS (NAME##_map), desc->NAME)
+  append_field (result, G_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), desc->NAME)
 
   FIELD (weight,  PANGO_FONT_MASK_WEIGHT);
   FIELD (style,   PANGO_FONT_MASK_STYLE);
@@ -1925,39 +1926,39 @@ pango_font_description_to_string (const PangoFontDescription *desc)
 #undef FIELD
 
   if (result->len == 0)
-    g_string_append (result, "Normal");
+    pb_string_append (result, "Normal");
 
   if (desc->mask & PANGO_FONT_MASK_SIZE)
     {
-      char buf[G_ASCII_DTOSTR_BUF_SIZE];
+      char buf[PB_ASCII_DTOSTR_BUF_SIZE];
 
       if (result->len > 0 || result->str[result->len -1] != ' ')
-        g_string_append_c (result, ' ');
+        pb_string_append_c (result, ' ');
 
       g_ascii_format_nearest_multiple (buf, sizeof (buf),
                                        desc->size / (double) PANGO_SCALE,
                                        1 / (double) PANGO_SCALE);
-      g_string_append (result, buf);
+      pb_string_append (result, buf);
 
       if (desc->size_is_absolute)
-        g_string_append (result, "px");
+        pb_string_append (result, "px");
     }
 
   if ((desc->variations && desc->mask & PANGO_FONT_MASK_VARIATIONS) &&
       desc->variations[0] != '\0')
     {
-      g_string_append (result, " @");
+      pb_string_append (result, " @");
       append_variations (result, desc->variations);
     }
 
   if ((desc->features && desc->mask & PANGO_FONT_MASK_FEATURES) &&
       desc->features[0] != '\0')
     {
-      g_string_append (result, " #");
+      pb_string_append (result, " #");
       append_features (result, desc->features);
     }
 
-  return g_string_free (result, FALSE);
+  return pb_string_free (result, FALSE);
 }
 
 /**
@@ -1971,7 +1972,7 @@ pango_font_description_to_string (const PangoFontDescription *desc)
  * instead of characters that are untypical in filenames, and in
  * lower case only.
  *
- * Returns: (transfer full) (nullable): a new string that must be freed with g_free().
+ * Returns: (transfer full) (nullable): a new string that must be freed with free().
  */
 char *
 pango_font_description_to_filename (const PangoFontDescription *desc)
@@ -1979,19 +1980,19 @@ pango_font_description_to_filename (const PangoFontDescription *desc)
   char *result;
   char *p;
 
-  g_return_val_if_fail (desc != NULL, NULL);
+  pb_return_val_if_fail (desc != NULL, NULL);
 
   result = pango_font_description_to_string (desc);
 
   p = result;
   while (*p)
     {
-      if (G_UNLIKELY ((guchar) *p >= 128))
+      if (PB_UNLIKELY ((guchar) *p >= 128))
         /* skip over non-ASCII chars */;
-      else if (strchr ("-+_.", *p) == NULL && !g_ascii_isalnum (*p))
+      else if (strchr ("-+_.", *p) == NULL && !pb_ascii_isalnum (*p))
         *p = '_';
       else
-        *p = g_ascii_tolower (*p);
+        *p = pb_ascii_tolower (*p);
       p++;
     }
 
@@ -2009,7 +2010,7 @@ parse_field (const char *what,
   gboolean found;
   int len = strlen (str);
 
-  if (G_UNLIKELY (*str == '\0'))
+  if (PB_UNLIKELY (*str == '\0'))
     return FALSE;
 
   if (field_matches ("Normal", str, len))
@@ -2033,33 +2034,33 @@ parse_field (const char *what,
   if (!found && warn)
     {
         int i;
-        GString *s = g_string_new (NULL);
+        PbString *s = pb_string_new (NULL);
 
         for (i = 0; i < n_elements; i++)
           {
             if (i)
-              g_string_append_c (s, '/');
-            g_string_append (s, map[i].str[0] == '\0' ? "Normal" : map[i].str);
+              pb_string_append_c (s, '/');
+            pb_string_append (s, map[i].str[0] == '\0' ? "Normal" : map[i].str);
           }
 
-        g_warning ("%s must be one of %s or a number",
+        pb_warning ("%s must be one of %s or a number",
                    what,
                    s->str);
 
-        g_string_free (s, TRUE);
+        pb_string_free (s, TRUE);
     }
 
   return found;
 }
 
 #define FIELD(NAME, MASK) \
-  parse_field (G_STRINGIFY (NAME), NAME##_map, G_N_ELEMENTS (NAME##_map), str, (int *)(void *)NAME, warn)
+  parse_field (G_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), str, (int *)(void *)NAME, warn)
 
 /**
  * pango_parse_style:
  * @str: a string to parse.
  * @style: (out): a `PangoStyle` to store the result in.
- * @warn: if %TRUE, issue a g_warning() on bad input.
+ * @warn: if %TRUE, issue a pb_warning() on bad input.
  *
  * Parses a font style.
  *
@@ -2081,7 +2082,7 @@ pango_parse_style (const char *str,
  * pango_parse_variant:
  * @str: a string to parse.
  * @variant: (out): a `PangoVariant` to store the result in.
- * @warn: if %TRUE, issue a g_warning() on bad input.
+ * @warn: if %TRUE, issue a pb_warning() on bad input.
  *
  * Parses a font variant.
  *
@@ -2103,7 +2104,7 @@ pango_parse_variant (const char   *str,
  * pango_parse_weight:
  * @str: a string to parse.
  * @weight: (out): a `PangoWeight` to store the result in.
- * @warn: if %TRUE, issue a g_warning() on bad input.
+ * @warn: if %TRUE, issue a pb_warning() on bad input.
  *
  * Parses a font weight.
  *
@@ -2133,7 +2134,7 @@ pango_parse_width (const char *str,
  * pango_parse_stretch:
  * @str: a string to parse.
  * @stretch: (out): a `PangoStretch` to store the result in.
- * @warn: if %TRUE, issue a g_warning() on bad input.
+ * @warn: if %TRUE, issue a pb_warning() on bad input.
  *
  * Parses a font stretch.
  *
@@ -2248,7 +2249,7 @@ pango_font_default_get_absolute_size (PangoFont *font)
 }
 
 static void
-pango_font_class_init (PangoFontClass *class G_GNUC_UNUSED)
+pango_font_class_init (PangoFontClass *class PB_UNUSED)
 {
   GObjectClass *object_class = G_OBJECT_CLASS (class);
   PangoFontClassPrivate *pclass;
@@ -2267,7 +2268,7 @@ pango_font_class_init (PangoFontClass *class G_GNUC_UNUSED)
 }
 
 static void
-pango_font_init (PangoFont *font G_GNUC_UNUSED)
+pango_font_init (PangoFont *font PB_UNUSED)
 {
 }
 
@@ -2285,7 +2286,7 @@ pango_font_init (PangoFont *font G_GNUC_UNUSED)
 PangoFontDescription *
 pango_font_describe (PangoFont *font)
 {
-  g_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
 
   return PANGO_FONT_GET_CLASS (font)->describe (font);
 }
@@ -2306,11 +2307,11 @@ pango_font_describe (PangoFont *font)
 PangoFontDescription *
 pango_font_describe_with_absolute_size (PangoFont *font)
 {
-  g_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
 
-  if (G_UNLIKELY (!PANGO_FONT_GET_CLASS (font)->describe_absolute))
+  if (PB_UNLIKELY (!PANGO_FONT_GET_CLASS (font)->describe_absolute))
     {
-      g_warning ("describe_absolute not implemented for this font class, report this as a bug");
+      pb_warning ("describe_absolute not implemented for this font class, report this as a bug");
       return pango_font_describe (font);
     }
 
@@ -2331,7 +2332,7 @@ PangoCoverage *
 pango_font_get_coverage (PangoFont     *font,
                          PangoLanguage *language)
 {
-  g_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
 
   return PANGO_FONT_GET_CLASS (font)->get_coverage (font, language);
 }
@@ -2361,7 +2362,7 @@ pango_font_get_glyph_extents  (PangoFont      *font,
                                PangoRectangle *ink_rect,
                                PangoRectangle *logical_rect)
 {
-  if (G_UNLIKELY (!font))
+  if (PB_UNLIKELY (!font))
     {
       if (ink_rect)
         {
@@ -2406,7 +2407,7 @@ PangoFontMetrics *
 pango_font_get_metrics (PangoFont     *font,
                         PangoLanguage *language)
 {
-  if (G_UNLIKELY (!font))
+  if (PB_UNLIKELY (!font))
     {
       PangoFontMetrics *metrics = pango_font_metrics_new ();
 
@@ -2450,7 +2451,7 @@ pango_font_get_metrics (PangoFont     *font,
 PangoFontMap *
 pango_font_get_font_map (PangoFont *font)
 {
-  if (G_UNLIKELY (!font))
+  if (PB_UNLIKELY (!font))
     return NULL;
 
   if (PANGO_FONT_GET_CLASS (font)->get_font_map)
@@ -2500,7 +2501,7 @@ pango_font_get_hb_font (PangoFont *font)
 {
   PangoFontPrivate *priv = pango_font_get_instance_private (font);
 
-  g_return_val_if_fail (PANGO_IS_FONT (font), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT (font), NULL);
 
   if (priv->hb_font)
     return priv->hb_font;
@@ -2530,7 +2531,7 @@ G_DEFINE_BOXED_TYPE (PangoFontMetrics, pango_font_metrics,
 PangoFontMetrics *
 pango_font_metrics_new (void)
 {
-  PangoFontMetrics *metrics = g_slice_new0 (PangoFontMetrics);
+  PangoFontMetrics *metrics = pb_new0 (PangoFontMetrics, 1);
   metrics->ref_count = 1;
 
   return metrics;
@@ -2569,10 +2570,10 @@ pango_font_metrics_unref (PangoFontMetrics *metrics)
   if (metrics == NULL)
     return;
 
-  g_return_if_fail (metrics->ref_count > 0 );
+  pb_return_if_fail (metrics->ref_count > 0 );
 
   if (g_atomic_int_dec_and_test ((int *) &metrics->ref_count))
-    g_slice_free (PangoFontMetrics, metrics);
+    pb_free (metrics);
 }
 
 /**
@@ -2591,7 +2592,7 @@ pango_font_metrics_unref (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_ascent (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->ascent;
 }
@@ -2612,7 +2613,7 @@ pango_font_metrics_get_ascent (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_descent (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->descent;
 }
@@ -2635,7 +2636,7 @@ pango_font_metrics_get_descent (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_height (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->height;
 }
@@ -2655,7 +2656,7 @@ pango_font_metrics_get_height (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_approximate_char_width (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->approximate_char_width;
 }
@@ -2677,7 +2678,7 @@ pango_font_metrics_get_approximate_char_width (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_approximate_digit_width (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->approximate_digit_width;
 }
@@ -2699,7 +2700,7 @@ pango_font_metrics_get_approximate_digit_width (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_underline_position (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->underline_position;
 }
@@ -2717,7 +2718,7 @@ pango_font_metrics_get_underline_position (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_underline_thickness (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->underline_thickness;
 }
@@ -2738,7 +2739,7 @@ pango_font_metrics_get_underline_thickness (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_strikethrough_position (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->strikethrough_position;
 }
@@ -2756,7 +2757,7 @@ pango_font_metrics_get_strikethrough_position (PangoFontMetrics *metrics)
 int
 pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics *metrics)
 {
-  g_return_val_if_fail (metrics != NULL, 0);
+  pb_return_val_if_fail (metrics != NULL, 0);
 
   return metrics->strikethrough_thickness;
 }
@@ -2798,7 +2799,7 @@ pango_font_family_get_item (GListModel *list,
   else
     face = NULL;
 
-  g_free (faces);
+  pb_free (faces);
 
   return face;
 }
@@ -2949,7 +2950,7 @@ pango_font_family_class_init (PangoFontFamilyClass *class)
    * Since: 1.52
    */
   font_family_properties[PROP_N_ITEMS] =
-    g_param_spec_uint ("n-items", "", "", 0, G_MAXUINT, 0,
+    g_param_spec_uint ("n-items", "", "", 0, UINT_MAX, 0,
                        G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (gobject_class,
@@ -2958,7 +2959,7 @@ pango_font_family_class_init (PangoFontFamilyClass *class)
 }
 
 static void
-pango_font_family_init (PangoFontFamily *family G_GNUC_UNUSED)
+pango_font_family_init (PangoFontFamily *family PB_UNUSED)
 {
 }
 
@@ -2978,7 +2979,7 @@ pango_font_family_init (PangoFontFamily *family G_GNUC_UNUSED)
 const char *
 pango_font_family_get_name (PangoFontFamily  *family)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), NULL);
 
   return PANGO_FONT_FAMILY_GET_CLASS (family)->get_name (family);
 }
@@ -2988,7 +2989,7 @@ pango_font_family_get_name (PangoFontFamily  *family)
  * @family: a `PangoFontFamily`
  * @faces: (out) (optional) (array length=n_faces) (transfer container):
  *   location to store an array of pointers to `PangoFontFace` objects,
- *   or %NULL. This array should be freed with g_free() when it is no
+ *   or %NULL. This array should be freed with free() when it is no
  *   longer needed.
  * @n_faces: (out): location to store number of elements in @faces.
  *
@@ -3008,7 +3009,7 @@ pango_font_family_list_faces (PangoFontFamily  *family,
                               PangoFontFace  ***faces,
                               int              *n_faces)
 {
-  g_return_if_fail (PANGO_IS_FONT_FAMILY (family));
+  pb_return_if_fail (PANGO_IS_FONT_FAMILY (family));
 
   PANGO_FONT_FAMILY_GET_CLASS (family)->list_faces (family, faces, n_faces);
 }
@@ -3041,7 +3042,7 @@ pango_font_family_real_get_face (PangoFontFamily *family,
         }
     }
 
-  g_free (faces);
+  pb_free (faces);
 
   return face;
 }
@@ -3064,7 +3065,7 @@ PangoFontFace *
 pango_font_family_get_face (PangoFontFamily *family,
                             const char      *name)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), NULL);
 
   return PANGO_FONT_FAMILY_GET_CLASS (family)->get_face (family, name);
 }
@@ -3095,7 +3096,7 @@ pango_font_family_get_face (PangoFontFamily *family,
 gboolean
 pango_font_family_is_monospace (PangoFontFamily  *family)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), FALSE);
 
   return PANGO_FONT_FAMILY_GET_CLASS (family)->is_monospace (family);
 }
@@ -3117,7 +3118,7 @@ pango_font_family_is_monospace (PangoFontFamily  *family)
 gboolean
 pango_font_family_is_variable (PangoFontFamily  *family)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), FALSE);
 
   return PANGO_FONT_FAMILY_GET_CLASS (family)->is_variable (family);
 }
@@ -3129,12 +3130,12 @@ pango_font_family_is_variable (PangoFontFamily  *family)
 G_DEFINE_ABSTRACT_TYPE (PangoFontFace, pango_font_face, G_TYPE_OBJECT)
 
 static void
-pango_font_face_class_init (PangoFontFaceClass *class G_GNUC_UNUSED)
+pango_font_face_class_init (PangoFontFaceClass *class PB_UNUSED)
 {
 }
 
 static void
-pango_font_face_init (PangoFontFace *face G_GNUC_UNUSED)
+pango_font_face_init (PangoFontFace *face PB_UNUSED)
 {
 }
 
@@ -3155,7 +3156,7 @@ pango_font_face_init (PangoFontFace *face G_GNUC_UNUSED)
 PangoFontDescription *
 pango_font_face_describe (PangoFontFace *face)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FACE (face), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT_FACE (face), NULL);
 
   return PANGO_FONT_FACE_GET_CLASS (face)->describe (face);
 }
@@ -3177,7 +3178,7 @@ pango_font_face_describe (PangoFontFace *face)
 gboolean
 pango_font_face_is_synthesized (PangoFontFace  *face)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FACE (face), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_FACE (face), FALSE);
 
   if (PANGO_FONT_FACE_GET_CLASS (face)->is_synthesized != NULL)
     return PANGO_FONT_FACE_GET_CLASS (face)->is_synthesized (face);
@@ -3201,7 +3202,7 @@ pango_font_face_is_synthesized (PangoFontFace  *face)
 const char *
 pango_font_face_get_face_name (PangoFontFace *face)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FACE (face), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT_FACE (face), NULL);
 
   return PANGO_FONT_FACE_GET_CLASS (face)->get_face_name (face);
 }
@@ -3211,7 +3212,7 @@ pango_font_face_get_face_name (PangoFontFace *face)
  * @face: a `PangoFontFace`.
  * @sizes: (out) (array length=n_sizes) (nullable) (optional):
  *   location to store a pointer to an array of int. This array
- *   should be freed with g_free().
+ *   should be freed with free().
  * @n_sizes: location to store the number of elements in @sizes
  *
  * List the available sizes for a font.
@@ -3228,8 +3229,8 @@ pango_font_face_list_sizes (PangoFontFace  *face,
                             int           **sizes,
                             int            *n_sizes)
 {
-  g_return_if_fail (PANGO_IS_FONT_FACE (face));
-  g_return_if_fail (sizes == NULL || n_sizes != NULL);
+  pb_return_if_fail (PANGO_IS_FONT_FACE (face));
+  pb_return_if_fail (sizes == NULL || n_sizes != NULL);
 
   if (n_sizes == NULL)
     return;
@@ -3257,7 +3258,7 @@ pango_font_face_list_sizes (PangoFontFace  *face,
 PangoFontFamily *
 pango_font_face_get_family (PangoFontFace *face)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_FACE (face), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT_FACE (face), NULL);
 
   return PANGO_FONT_FACE_GET_CLASS (face)->get_family (face);
 }
@@ -3379,7 +3380,7 @@ pango_font_get_scale_factors (PangoFont *font,
                               double    *x_scale,
                               double    *y_scale)
 {
-  if (G_UNLIKELY (!font))
+  if (PB_UNLIKELY (!font))
     {
       *x_scale = *y_scale = .1;
       return;
