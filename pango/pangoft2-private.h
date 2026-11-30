@@ -36,12 +36,12 @@
 #ifdef __GNUC__
 #define PING(printlist)					\
 (pb_print ("%s:%d ", __PRETTY_FUNCTION__, __LINE__),	\
- g_print printlist,					\
+ pb_print printlist,					\
  pb_print ("\n"))
 #else
 #define PING(printlist)					\
 (pb_print ("%s:%d ", __FILE__, __LINE__),		\
- g_print printlist,					\
+ pb_print printlist,					\
  pb_print ("\n"))
 #endif
 #else  /* !DEBUGGING */

@@ -4167,19 +4167,19 @@ shape_run_fragment (PangoLayoutLine *line,
     {
       PangoGlyphString *reference = shape_run (line, state, item);
 
-      g_assert_cmpint (glyphs->num_glyphs, ==, reference->num_glyphs);
+      pb_assert (glyphs->num_glyphs == reference->num_glyphs);
       for (int i = 0; i < glyphs->num_glyphs; i++)
         {
           PangoGlyphInfo *a = &glyphs->glyphs[i];
           PangoGlyphInfo *b = &reference->glyphs[i];
 
-          g_assert_cmpuint (a->glyph, ==, b->glyph);
-          g_assert_cmpint (glyphs->log_clusters[i], ==, reference->log_clusters[i]);
-          g_assert_cmpint (a->geometry.width, ==, b->geometry.width);
-          g_assert_cmpint (a->geometry.x_offset, ==, b->geometry.x_offset);
-          g_assert_cmpint (a->geometry.y_offset, ==, b->geometry.y_offset);
-          g_assert_cmpint (a->attr.is_cluster_start, ==, b->attr.is_cluster_start);
-          g_assert_cmpint (a->attr.is_color, ==, b->attr.is_color);
+          pb_assert (a->glyph == b->glyph);
+          pb_assert (glyphs->log_clusters[i] == reference->log_clusters[i]);
+          pb_assert (a->geometry.width == b->geometry.width);
+          pb_assert (a->geometry.x_offset == b->geometry.x_offset);
+          pb_assert (a->geometry.y_offset == b->geometry.y_offset);
+          pb_assert (a->attr.is_cluster_start == b->attr.is_cluster_start);
+          pb_assert (a->attr.is_color == b->attr.is_color);
           pb_assert (a->attr.unsafe_to_break || !b->attr.unsafe_to_break);
           pb_assert (a->attr.unsafe_to_concat || !b->attr.unsafe_to_concat);
         }

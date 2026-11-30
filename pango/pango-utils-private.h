@@ -42,14 +42,14 @@ void     pango_lookup_aliases (const char   *fontname,
  * (which is set at compile time). On Win32, return the Pango
  * installation directory (which is set at installation time, and
  * stored in the registry). The returned string should not be
- * g_free'd.
+ * freed with free ().
  */
 PANGO_DEPRECATED
 const char *   pango_get_sysconf_subdirectory (void) G_GNUC_PURE;
 
 /* Ditto for LIBDIR/pango. On Win32, use the same Pango
  * installation directory. This returned string should not be
- * g_free'd either.
+ * freed with free () either.
  */
 PANGO_DEPRECATED
 const char *   pango_get_lib_subdirectory (void) G_GNUC_PURE;

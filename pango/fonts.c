@@ -1753,7 +1753,7 @@ append_field (PbString *str, const char *what, const FieldMap *map, int n_elemen
 }
 
 static void
-g_ascii_format_nearest_multiple (char   *buf,
+pango_ascii_format_nearest_multiple (char   *buf,
                                  gsize   len,
                                  double  value,
                                  double  factor)
@@ -1935,7 +1935,7 @@ pango_font_description_to_string (const PangoFontDescription *desc)
       if (result->len > 0 || result->str[result->len -1] != ' ')
         pb_string_append_c (result, ' ');
 
-      g_ascii_format_nearest_multiple (buf, sizeof (buf),
+      pango_ascii_format_nearest_multiple (buf, sizeof (buf),
                                        desc->size / (double) PANGO_SCALE,
                                        1 / (double) PANGO_SCALE);
       pb_string_append (result, buf);

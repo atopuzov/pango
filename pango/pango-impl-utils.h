@@ -23,6 +23,7 @@
 #ifndef __PANGO_IMPL_UTILS_H__
 #define __PANGO_IMPL_UTILS_H__
 
+#include "pango-base-private.h"
 #include <glib.h>
 #include <glib-object.h>
 #include <pango/pango.h>
@@ -33,7 +34,7 @@ G_BEGIN_DECLS
 
 
 /* String interning for static strings */
-#define I_(string) g_intern_static_string (string)
+#define I_(string) pb_intern_static_string (string)
 
 
 /* Some functions for handling PANGO_ATTR_SHAPE */
@@ -50,7 +51,7 @@ void _pango_shape_get_extents (gint              n_chars,
 			       PangoRectangle   *logical_rect);
 
 
-GSList *_pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
+PangoSList *_pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
                                        const char        *text,
                                        PangoAttrIterator *iter);
 
@@ -60,45 +61,45 @@ GSList *_pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
  * centralized and this mess can be minimized.  Or so I hope.
  */
 
-static inline G_GNUC_UNUSED int
+static inline PB_UNUSED int
 pango_unichar_width (gunichar c)
 {
-  return G_UNLIKELY (pb_unichar_iszerowidth (c)) ? 0 :
-	   G_UNLIKELY (pb_unichar_iswide (c)) ? 2 : 1;
+  return PB_UNLIKELY (pb_unichar_iszerowidth (c)) ? 0 :
+	   PB_UNLIKELY (pb_unichar_iswide (c)) ? 2 : 1;
 }
 
-static G_GNUC_UNUSED glong
+static PB_UNUSED glong
 pango_utf8_strwidth (const gchar *p)
 {
   glong len = 0;
-  g_return_val_if_fail (p != NULL, 0);
+  pb_return_val_if_fail (p != NULL, 0);
 
   while (*p)
     {
-      len += pango_unichar_width (g_utf8_get_char (p));
-      p = g_utf8_next_char (p);
+      len += pango_unichar_width (pb_utf8_get_char (p));
+      p = pb_utf8_next_char (p);
     }
 
   return len;
 }
 
-/* Glib's g_utf8_strlen() is broken and stops at embedded NUL's.
+/* Glib's pb_utf8_strlen() is broken and stops at embedded NUL's.
  * Wrap it here. */
-static G_GNUC_UNUSED glong
+static PB_UNUSED glong
 pango_utf8_strlen (const gchar *p, gssize max)
 {
   glong len = 0;
   const gchar *start = p;
-  g_return_val_if_fail (p != NULL || max == 0, 0);
+  pb_return_val_if_fail (p != NULL || max == 0, 0);
 
   if (max <= 0)
-    return g_utf8_strlen (p, max);
+    return pb_utf8_strlen (p, max);
 
-  p = g_utf8_next_char (p);
+  p = pb_utf8_next_char (p);
   while (p - start < max)
     {
       ++len;
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
     }
 
   /* only do the last len increment if we got a complete
@@ -113,7 +114,7 @@ pango_utf8_strlen (const gchar *p, gssize max)
 
 /* To be made public at some point */
 
-static G_GNUC_UNUSED void
+static PB_UNUSED void
 pango_glyph_string_reverse_range (PangoGlyphString *glyphs,
 				  int start, int end)
 {
@@ -139,7 +140,7 @@ pango_is_default_ignorable (gunichar ch)
 {
   int plane = ch >> 16;
 
-  if (G_LIKELY (plane == 0))
+  if (PB_LIKELY (plane == 0))
     {
       int page = ch >> 8;
       switch (page)
@@ -205,12 +206,12 @@ static struct {
   { 0xfeff, "ZWNBS" }, /* ZERO WIDTH NO-BREAK SPACE */
 };
 
-static inline G_GNUC_UNUSED const char *
+static inline PB_UNUSED const char *
 pango_get_ignorable (gunichar ch)
 {
   int i;
 
-  for (i = 0; i < G_N_ELEMENTS (ignorables); i++)
+  for (i = 0; i < PB_N_ELEMENTS (ignorables); i++)
     {
       if (ch < ignorables[i].ch)
         return NULL;
@@ -221,7 +222,7 @@ pango_get_ignorable (gunichar ch)
   return NULL;
 }
 
-static inline G_GNUC_UNUSED const char *
+static inline PB_UNUSED const char *
 pango_get_ignorable_size (gunichar  ch,
                           int      *rows,
                           int      *cols)
@@ -285,7 +286,7 @@ pango_parse_variations (const char            *variations,
 }
 
 static inline void
-pango_maybe_add_feature (GString    *str,
+pango_maybe_add_feature (PbString    *str,
                          const char *features,
                          const char *feature)
 {
@@ -296,15 +297,15 @@ pango_maybe_add_feature (GString    *str,
     return;
 
   if (str->len > 0)
-    g_string_append_c (str, ',');
-  g_string_append (str, feature);
+    pb_string_append_c (str, ',');
+  pb_string_append (str, feature);
 }
 
 static inline char *
 pango_combine_features (PangoVariant  variant,
                         const char   *features)
 {
-  GString *str = g_string_new (NULL);
+  PbString *str = pb_string_new (NULL);
 
   switch (variant)
     {
@@ -336,11 +337,11 @@ pango_combine_features (PangoVariant  variant,
   if (features)
     {
       if (str->len > 0)
-        g_string_append_c (str, ',');
-      g_string_append (str, features);
+        pb_string_append_c (str, ',');
+      pb_string_append (str, features);
     }
 
-  return g_string_free (str, FALSE);
+  return pb_string_free (str, FALSE);
 }
 
 static inline PangoVariant
@@ -353,7 +354,7 @@ pango_features_get_variant (const char *features)
   if (!features || !*features)
     return PANGO_VARIANT_NORMAL;
 
-  tokens = g_strsplit (features, ",", -1);
+  tokens = pb_strsplit (features, ",", -1);
   for (int i = 0; tokens[i]; i++)
     {
       const char *s = tokens[i];
@@ -381,7 +382,7 @@ pango_features_get_variant (const char *features)
       else if (strcmp (s, "titl=1") == 0)
         variant = PANGO_VARIANT_TITLE_CAPS;
     }
-  g_strfreev (tokens);
+  pb_strfreev (tokens);
 
   return variant;
 }
