@@ -572,7 +572,7 @@ pango_win32_dwrite_font_check_is_hinted (PangoWin32Font *font)
       UINT32 table_size;
       const unsigned char *table_data;
       void *table_ctx;
-      bool exists;
+      BOOL exists;
 
       /* The 'gasp' table may not exist for the font, so no 'gasp' == no hinting */
       if (SUCCEEDED (dwrite_font_face->TryGetFontTable (gasp_tag,
@@ -732,7 +732,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
   IDWriteFontFile *font_file = NULL;
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (font_map);
   wchar_t *filepath_w = reinterpret_cast<wchar_t*> (pb_utf8_to_utf16 (filepath, -1, NULL, NULL, error));
-  bool supported;
+  BOOL supported;
   DWRITE_FONT_FILE_TYPE file_type;
   UINT32 num_fonts;
   IDWriteFontSetBuilder *font_set_builder = (IDWriteFontSetBuilder *) win32fontmap->font_set_builder;

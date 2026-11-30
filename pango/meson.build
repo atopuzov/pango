@@ -267,6 +267,9 @@ if host_system == 'windows'
     c_args: common_cflags + pango_debug_cflags + pango_cflags + [
       '-DPANGO_DISABLE_DEPRECATION_WARNINGS',
     ],
+    cpp_args: common_cppflags + pango_debug_cflags + pango_cflags + [
+      '-DPANGO_DISABLE_DEPRECATION_WARNINGS',
+    ],
     link_args: common_ldflags,
   )
 

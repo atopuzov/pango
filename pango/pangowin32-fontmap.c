@@ -33,6 +33,7 @@
 
 #include "pango-fontmap.h"
 #include "pango-impl-utils.h"
+#include "pango-utils-internal.h"
 #include "pangowin32-private.h"
 
 typedef struct _PangoWin32Family PangoWin32Family;

@@ -121,7 +121,7 @@ logfontw_hash (const void * v)
     abs (lfp->lfHeight) * 10;
 }
 
-static int
+static bool
 logfontw_equal (const void * v1,
 		const void * v2)
 {

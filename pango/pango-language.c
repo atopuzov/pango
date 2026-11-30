@@ -34,6 +34,10 @@
 #include <CoreFoundation/CoreFoundation.h>
 #endif /* HAVE_CORE_TEXT */
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 
 /* We embed a private struct right *before* a where a PangoLanguage *
  * points to.
