@@ -49,6 +49,7 @@ Do not pass them. Set up the build directories like this:
 - Phase 2.1 — done (tools/gen-unicode-tables.py, pango/pango-unicode-tables.h)
 - Phase 2.2 — done (pango-unicode.[ch])
 - Phase 2.3 — done (tests/test-unicode-equiv.c passes for all code points)
+- Phase 2.4 — done (all call sites in pango/ use pb_unichar_*; g_unichar_to_utf8 stays for Phase 3)
 
 ## Known issues / deviations
 - The `pb_*` functions are exported from libpango with default visibility.

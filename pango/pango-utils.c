@@ -1186,7 +1186,7 @@ pango_find_paragraph_boundary (const char *text,
   const char *start = NULL;
   const char *delimiter = NULL;
 
-  /* Only one character has type G_UNICODE_PARAGRAPH_SEPARATOR in
+  /* Only one character has type PB_UNICODE_PARAGRAPH_SEPARATOR in
    * Unicode 5.0; update the following code if that changes.
    */
 
