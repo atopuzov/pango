@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 /*
  * PangoFontset
@@ -62,7 +63,7 @@ pango_fontset_get_font (PangoFontset  *fontset,
                         guint          wc)
 {
 
-  g_return_val_if_fail (PANGO_IS_FONTSET (fontset), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONTSET (fontset), NULL);
 
   return PANGO_FONTSET_GET_CLASS (fontset)->get_font (fontset, wc);
 }
@@ -78,7 +79,7 @@ pango_fontset_get_font (PangoFontset  *fontset,
 PangoFontMetrics *
 pango_fontset_get_metrics (PangoFontset  *fontset)
 {
-  g_return_val_if_fail (PANGO_IS_FONTSET (fontset), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONTSET (fontset), NULL);
 
   return PANGO_FONTSET_GET_CLASS (fontset)->get_metrics (fontset);
 }
@@ -101,8 +102,8 @@ pango_fontset_foreach (PangoFontset           *fontset,
                        PangoFontsetForeachFunc func,
                        gpointer                data)
 {
-  g_return_if_fail (PANGO_IS_FONTSET (fontset));
-  g_return_if_fail (func != NULL);
+  pb_return_if_fail (PANGO_IS_FONTSET (fontset));
+  pb_return_if_fail (func != NULL);
 
   PANGO_FONTSET_GET_CLASS (fontset)->foreach (fontset, func, data);
 }
@@ -137,7 +138,7 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
   const char *sample_str;
   const char *p;
   int count;
-  GHashTable *fonts_seen;
+  PbHashTable *fonts_seen;
   PangoFont *font;
   PangoLanguage *language;
 
@@ -146,7 +147,7 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
 
   count = 0;
   metrics = pango_font_metrics_new ();
-  fonts_seen = g_hash_table_new_full (NULL, NULL, g_object_unref, NULL);
+  fonts_seen = pb_hash_table_new_full (NULL, NULL, g_object_unref, NULL);
 
   /* Initialize the metrics from the first font in the fontset */
   pango_fontset_foreach (fontset, get_first_metrics_foreach, metrics);
@@ -154,14 +155,14 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
   p = sample_str;
   while (*p)
     {
-      gunichar wc = g_utf8_get_char (p);
+      gunichar wc = pb_utf8_get_char (p);
       font = pango_fontset_get_font (fontset, wc);
       if (font)
         {
-          if (g_hash_table_lookup (fonts_seen, font) == NULL)
+          if (pb_hash_table_lookup (fonts_seen, font) == NULL)
             {
               raw_metrics = pango_font_get_metrics (font, language);
-              g_hash_table_insert (fonts_seen, font, font);
+              pb_hash_table_insert (fonts_seen, font, font);
 
               if (count == 0)
                 {
@@ -172,8 +173,8 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
                 }
               else
                 {
-                  metrics->ascent = MAX (metrics->ascent, raw_metrics->ascent);
-                  metrics->descent = MAX (metrics->descent, raw_metrics->descent);
+                  metrics->ascent = PB_MAX (metrics->ascent, raw_metrics->ascent);
+                  metrics->descent = PB_MAX (metrics->descent, raw_metrics->descent);
                   metrics->approximate_char_width += raw_metrics->approximate_char_width;
                   metrics->approximate_digit_width += raw_metrics->approximate_digit_width;
                 }
@@ -184,10 +185,10 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
             g_object_unref (font);
         }
 
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
     }
 
-  g_hash_table_destroy (fonts_seen);
+  pb_hash_table_destroy (fonts_seen);
 
   if (count)
     {
