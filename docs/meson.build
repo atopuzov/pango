@@ -113,31 +113,6 @@ if get_option('documentation')
     )
   endif
 
-  if xft_dep.found() and fontconfig_dep.found()
-    pangoxft_toml = configure_file(input: 'pangoxft.toml.in',
-                                   output: 'pangoxft.toml',
-                                   configuration: doc_conf)
-
-    custom_target('pangoxft-doc',
-      input: pangoxft_gir[0],
-      output: 'PangoXft',
-      command: [
-        gidocgen,
-        'generate',
-        gidocgen_common_args,
-        '--add-include-path=@0@'.format(meson.current_build_dir() / '../pango'),
-        '--config', pangoxft_toml,
-        '--output-dir=@OUTPUT@',
-        '--content-dir=@0@'.format(meson.current_source_dir()),
-        '@INPUT@',
-      ],
-      depend_files: [ pangoxft_toml, 'pango-name.png' ],
-      build_by_default: true,
-      install: true,
-      install_dir: docs_dir,
-    )
-  endif
-
   if cairo_dep.found()
     pangocairo_content_files = [
       'pango_cairo.md',

@@ -9,7 +9,6 @@ references = [
     'docs/PangoFc',
     'docs/PangoFT2',
     'docs/PangoOT',
-    'docs/PangoXft',
 ]
 
 sourceroot = os.environ.get('MESON_SOURCE_ROOT')

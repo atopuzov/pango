@@ -21,6 +21,12 @@ cairo 1.18.6, fontconfig 2.18.4, freetype 26.7.20, pixman 0.46.4, libpng 1.6.59.
   was NOT changed. The golden files must not be regenerated without your
   approval.
 
+## Warning baseline (compiler warnings only, no linker warnings)
+Linker warnings (`built for newer version 27.2`) grow with each new
+executable, so count only the compiler warnings. After Phase 1.1:
+config A 14, config B 13 (see commit log for later changes).
+The `-Dxft=disabled` option no longer exists. Do not pass it.
+
 ## Steps
 - Phase 0.1 — done
 - Phase 0.2 — done
@@ -30,6 +36,7 @@ cairo 1.18.6, fontconfig 2.18.4, freetype 26.7.20, pixman 0.46.4, libpng 1.6.59.
   tests `golden-render-fc` and `golden-render-coretext`; config B runs only
   the coretext test; PNGs made from unmodified library code)
 - Phase 0.5 — done
+- Phase 1.1 — done (Xft removed)
 
 ## Known issues / deviations
 - test-fonts fails on unmodified code (fontconfig version differences, see above).

@@ -220,7 +220,6 @@ fribidi_req    = '>= 1.0.6'
 libthai_req    = '>= 0.1.9'
 harfbuzz_req   = '>= 11.0.0'
 fontconfig_req = '>= 2.17.0'
-xft_req        = '>= 2.0.0'
 cairo_req      = '>= 1.18.0'
 
 add_project_arguments([
@@ -334,15 +333,6 @@ build_pangoft2 = fontconfig_dep.found() and freetype_dep.found()
 if build_pangoft2
   pango_conf.set('HAVE_FREETYPE', 1)
   pango_deps += freetype_dep
-endif
-
-build_pangoxft = false
-xft_dep = dependency('xft', version: xft_req, required: get_option('xft'))
-if xft_dep.found() and fontconfig_dep.found() and freetype_dep.found()
-  pango_conf.set('HAVE_XFT', 1)
-  pango_deps += dependency('xrender', required: false)
-  pango_deps += xft_dep
-  build_pangoxft = true
 endif
 
 has_core_text = false

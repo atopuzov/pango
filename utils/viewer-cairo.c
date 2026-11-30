@@ -29,50 +29,6 @@
 
 
 
-#ifdef HAVE_CAIRO_XLIB
-#ifdef HAVE_XFT
-#include "viewer-x.h"
-#include <cairo-xlib.h>
-
-static cairo_surface_t *
-cairo_x_view_iface_create_surface (gpointer instance,
-				   gpointer surface,
-				   int      width,
-				   int      height)
-{
-  XViewer *x = (XViewer *)instance;
-  Drawable drawable = (Drawable) surface;
-
-  return cairo_xlib_surface_create (x->display, drawable,
-				    DefaultVisual (x->display, x->screen),
-				    width, height);
-}
-
-static void
-cairo_x_view_iface_paint_background (gpointer  instance G_GNUC_UNUSED,
-				     cairo_t  *cr)
-{
-  cairo_set_source_rgb (cr, 1, 1, 1);
-  cairo_paint (cr);
-
-  if (opt_bg_set)
-    {
-      cairo_set_source_rgba (cr,
-			     opt_bg_color.red / 65535.,
-			     opt_bg_color.green / 65535.,
-			     opt_bg_color.blue / 65535.,
-			     opt_bg_alpha / 65535.);
-      cairo_paint (cr);
-    }
-}
-
-static CairoViewerIface cairo_x_viewer_iface = {
-  &x_viewer,
-  cairo_x_view_iface_create_surface,
-  cairo_x_view_iface_paint_background
-};
-#endif /* HAVE_XFT */
-#endif /* HAVE_CAIRO_XLIB */
 
 
 
@@ -393,12 +349,6 @@ cairo_viewer_iface_create (const CairoViewerIface **iface)
       return (*iface)->backend_class->create ((*iface)->backend_class);
 #endif /* HAVE_CAIRO_QUARTZ */
 
-#ifdef HAVE_CAIRO_XLIB
-#ifdef HAVE_XFT
-      *iface = &cairo_x_viewer_iface;
-      return (*iface)->backend_class->create ((*iface)->backend_class);
-#endif /* HAVE_XFT */
-#endif /* HAVE_CAIRO_XLIB */
     }
 
   *iface = &cairo_image_viewer_iface;

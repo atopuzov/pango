@@ -14,14 +14,6 @@ if build_pangoft2
   pango_view_deps += libpangoft2_dep
 endif
 
-if xft_dep.found() and build_pangoft2
-  pango_view_sources += [
-    'viewer-pangoxft.c',
-    'viewer-x.c',
-  ]
-  pango_view_deps += [ libpangoft2_dep, libpangoxft_dep, ]
-endif
-
 if cairo_dep.found()
   pango_view_sources += [
     'viewer-cairo.c',

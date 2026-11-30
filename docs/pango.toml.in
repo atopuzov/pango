@@ -10,10 +10,8 @@ logo_url = "pango-name.png"
 license = "LGPL-2.1-or-later"
 description = "Internationalized text layout and rendering"
 dependencies = [ "GObject-2.0", "HarfBuzz-0.0", "PangoCairo-1.0",
-                 "PangoFc-1.0", "PangoFT2-1.0", "PangoOT-1.0",
-                 "PangoXft-1.0" ]
-related = [ "PangoCairo-1.0", "PangoFc-1.0", "PangoFT2-1.0", "PangoOT-1.0",
-            "PangoXft-1.0" ]
+                 "PangoFc-1.0", "PangoFT2-1.0", "PangoOT-1.0" ]
+related = [ "PangoCairo-1.0", "PangoFc-1.0", "PangoFT2-1.0", "PangoOT-1.0" ]
 devhelp = true
 search_index = true
 
@@ -46,11 +44,6 @@ search_index = true
   name = "PangoOT"
   description = "OpenType support for Pango"
   docs_url = "../PangoOT/"
-
-  [related."PangoXft-1.0"]
-  name = "PangoXft"
-  description = "Xft support for Pango"
-  docs_url = "../PangoXft/"
 
 [theme]
 name = "basic"
