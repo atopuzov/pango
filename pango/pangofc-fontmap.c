@@ -34,6 +34,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 #include <math.h>
 
 
@@ -43,7 +44,6 @@
 #include "pangofc-fontmap-private.h"
 #include "pangofc-private.h"
 #include "pango-impl-utils.h"
-#include "pango-enum-types.h"
 #include "pango-coverage-private.h"
 #include "pango-trace-private.h"
 #include "pango-unicode-private.h"
@@ -310,19 +310,6 @@ static void ensure_families (PangoFcFontMap *fcfontmap);
 static void ensure_faces (PangoFcFamily *family);
 static int compare_face_pattern (FcPattern *p1,
                                  FcPattern *p2);
-
-gpointer get_gravity_class (void);
-
-gpointer
-get_gravity_class (void)
-{
-  static GEnumClass *class = NULL; /* MT-safe */
-
-  if (pb_once_init_enter (&class))
-    pb_once_init_leave (&class, (gpointer)g_type_class_ref (PANGO_TYPE_GRAVITY));
-
-  return class;
-}
 
 static guint
 pango_fc_font_face_data_hash (PangoFcFontFaceData *key)
@@ -2146,7 +2133,7 @@ pango_fc_make_pattern (const  PangoFontDescription *description,
 
   if (gravity != PANGO_GRAVITY_SOUTH)
     {
-      GEnumValue *value = g_enum_get_value (get_gravity_class (), gravity);
+      const PbEnumValue *value = pb_enum_get_value (PB_ENUM_TABLE (PangoGravity), gravity);
       FcPatternAddString (pattern, PANGO_FC_GRAVITY, (FcChar8*) value->value_nick);
     }
 
@@ -3165,7 +3152,7 @@ font_description_from_pattern (FcPattern *pattern,
    * the pattern */
   if (FcPatternGetString (pattern, PANGO_FC_GRAVITY, 0, (FcChar8 **)&s) == FcResultMatch)
     {
-      GEnumValue *value = g_enum_get_value_by_nick (get_gravity_class (), (char *)s);
+      const PbEnumValue *value = pb_enum_get_value_by_nick (PB_ENUM_TABLE (PangoGravity), (char *)s);
       gravity = value->value;
 
       pango_font_description_set_gravity (desc, gravity);

@@ -23,6 +23,7 @@
 #define __PANGO_UTILS_INTERNAL_H__
 
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 #include <stdio.h>
 #include <glib.h>
 #include <pango/pango-font.h>
@@ -32,12 +33,12 @@ G_BEGIN_DECLS
 gboolean _pango_scan_int                (const char **pos,
 	         	                 int         *out);
 
-gboolean _pango_parse_enum              (GType       type,
+gboolean _pango_parse_enum              (const PbEnumTable *table,
                                          const char *str,
                                          int        *value,
                                          gboolean    warn,
                                          char      **possible_values);
-gboolean pango_parse_flags              (GType       type,
+gboolean pango_parse_flags              (const PbEnumTable *table,
                                          const char *str,
                                          int        *value,
                                          char      **possible_values);

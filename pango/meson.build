@@ -10,6 +10,7 @@ pango_sources = [
   'pango-context.c',
   'pango-coverage.c',
   'pango-emoji.c',
+  'pango-enum-tables.c',
   'pango-fontmap.c',
   'pango-fontset.c',
   'pango-fontset-simple.c',
@@ -87,16 +88,12 @@ pango_features_h = configure_file(
   install_dir: join_paths(pango_includedir, pango_api_path),
 )
 
-# Enumerations for GType
-pango_enums = gnome.mkenums(
-  'pango-enum-types',
-  sources: pango_headers,
-  c_template: 'pango-enum-types.c.template',
-  h_template: 'pango-enum-types.h.template',
-  install_dir: join_paths(pango_includedir, pango_api_path),
-  install_header: true,
+# Tables with the names of the values of the enumerations
+pango_enum_tables_h = custom_target('pango-enum-tables-private.h',
+  input: pango_headers,
+  output: 'pango-enum-tables-private.h',
+  command: [ find_program('python3'), files('../tools/gen-enum-tables.py'), '@OUTPUT@', '@INPUT@' ],
 )
-pango_enum_h = pango_enums[1]
 
 if host_system == 'windows'
   pango_rc = configure_file(
@@ -120,7 +117,7 @@ pango_inc = include_directories('.')
 
 libpango = library(
   pango_api_name,
-  sources: pango_sources + pango_enums,
+  sources: pango_sources + [ pango_enum_tables_h ],
   version: pango_libversion,
   soversion: pango_soversion,
   darwin_versions : pango_osxversion,
@@ -131,7 +128,7 @@ libpango = library(
   link_args: common_ldflags,
 )
 
-pango_dep_sources = [pango_enum_h]
+pango_dep_sources = [pango_enum_tables_h]
 
 libpango_dep = declare_dependency(
   link_with: libpango,

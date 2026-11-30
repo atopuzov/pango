@@ -28,13 +28,6 @@
 
 G_BEGIN_DECLS
 
-PANGO_DEPRECATED
-gboolean pango_parse_enum     (GType       type,
-			       const char *str,
-			       int        *value,
-			       gboolean    warn,
-			       char      **possible_values);
-
 /* Functions for parsing textual representations
  * of PangoFontDescription fields. They return TRUE if the input string
  * contains a valid value, which then has been assigned to the corresponding

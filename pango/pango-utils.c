@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
@@ -412,57 +413,18 @@ parse_int (const char *word,
   return FALSE;
 }
 
-/**
- * pango_parse_enum:
- * @type: enum type to parse, eg. %PANGO_TYPE_ELLIPSIZE_MODE
- * @str: (nullable): string to parse
- * @value: (out) (optional): integer to store the result in
- * @warn: if %TRUE, issue a pb_warning() on bad input
- * @possible_values: (out) (optional): place to store list of possible
- *   values on failure
- *
- * Parses an enum type and stores the result in @value.
- *
- * If @str does not match the nick name of any of the possible values
- * for the enum and is not an integer, %FALSE is returned, a warning
- * is issued if @warn is %TRUE, and a string representing the list of
- * possible values is stored in @possible_values. The list is
- * slash-separated, eg. "none/start/middle/end".
- *
- * If failed and @possible_values is not %NULL, returned string should
- * be freed using free().
- *
- * Returns: %TRUE if @str was successfully parsed
- *
- * Deprecated: 1.38
- *
- * Since: 1.16
- */
 gboolean
-pango_parse_enum (GType       type,
-		  const char *str,
-		  int        *value,
-		  gboolean    warn,
-		  char      **possible_values)
-{
-  return _pango_parse_enum (type, str, value, warn, possible_values);
-}
-
-gboolean
-_pango_parse_enum (GType       type,
+_pango_parse_enum (const PbEnumTable *table,
 		   const char *str,
  		   int        *value,
 		   gboolean    warn,
 		   char      **possible_values)
 {
-  GEnumClass *class = NULL;
   gboolean ret = TRUE;
-  GEnumValue *v = NULL;
-
-  class = g_type_class_ref (type);
+  const PbEnumValue *v = NULL;
 
   if (PB_LIKELY (str))
-    v = g_enum_get_value_by_nick (class, str);
+    v = pb_enum_get_value_by_nick (table, str);
 
   if (v)
     {
@@ -477,8 +439,8 @@ _pango_parse_enum (GType       type,
 	  int i;
 	  PbString *s = pb_string_new (NULL);
 
-	  for (i = 0, v = g_enum_get_value (class, i); v;
-	       i++  , v = g_enum_get_value (class, i))
+	  for (i = 0, v = pb_enum_get_value (table, i); v;
+	       i++  , v = pb_enum_get_value (table, i))
 	    {
 	      if (i)
 		pb_string_append_c (s, '/');
@@ -487,7 +449,7 @@ _pango_parse_enum (GType       type,
 
 	  if (warn)
 	    pb_warning ("%s must be one of %s",
-		       G_ENUM_CLASS_TYPE_NAME(class),
+		       table->name,
 		       s->str);
 
 	  if (possible_values)
@@ -497,24 +459,19 @@ _pango_parse_enum (GType       type,
 	}
     }
 
-  g_type_class_unref (class);
-
   return ret;
 }
 
 gboolean
-pango_parse_flags (GType        type,
-                   const char  *str,
-                   int         *value,
-                   char       **possible_values)
+pango_parse_flags (const PbEnumTable *table,
+                   const char        *str,
+                   int               *value,
+                   char             **possible_values)
 {
-  GFlagsClass *class = NULL;
   gboolean ret = TRUE;
-  GFlagsValue *v = NULL;
+  const PbEnumValue *v = NULL;
 
-  class = g_type_class_ref (type);
-
-  v = g_flags_get_value_by_nick (class, str);
+  v = pb_enum_get_value_by_nick (table, str);
 
   if (v)
     {
@@ -530,7 +487,7 @@ pango_parse_flags (GType        type,
       for (i = 0; strv[i]; i++)
         {
           strv[i] = pb_strstrip (strv[i]);
-          v = g_flags_get_value_by_nick (class, strv[i]);
+          v = pb_enum_get_value_by_nick (table, strv[i]);
           if (!v)
             {
               ret = FALSE;
@@ -545,9 +502,9 @@ pango_parse_flags (GType        type,
 	  int i;
 	  PbString *s = pb_string_new (NULL);
 
-          for (i = 0; i < class->n_values; i++)
+          for (i = 0; i < (int) table->n_values; i++)
             {
-              v = &class->values[i];
+              v = &table->values[i];
               if (i)
                 pb_string_append_c (s, '/');
               pb_string_append (s, v->value_nick);
@@ -556,8 +513,6 @@ pango_parse_flags (GType        type,
           *possible_values = pb_string_free (s, FALSE);
 	}
     }
-
-  g_type_class_unref (class);
 
   return ret;
 }

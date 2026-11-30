@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 #include <string.h>
 
 #include "pango-attributes.h"
@@ -2602,48 +2603,42 @@ pango_attr_list_filter (PangoAttrList       *list,
 static const char *
 get_attr_type_nick (PangoAttrType attr_type)
 {
-  GEnumClass *enum_class;
-  GEnumValue *enum_value;
+  const PbEnumValue *enum_value;
 
-  enum_class = g_type_class_ref (pango_attr_type_get_type ());
-  enum_value = g_enum_get_value (enum_class, attr_type);
-  g_type_class_unref (enum_class);
+  enum_value = pb_enum_get_value (PB_ENUM_TABLE (PangoAttrType), attr_type);
 
   return enum_value->value_nick;
 }
 
-static GType
+static const PbEnumTable *
 get_attr_value_type (PangoAttrType type)
 {
   switch ((int)type)
     {
-    case PANGO_ATTR_STYLE: return PANGO_TYPE_STYLE;
-    case PANGO_ATTR_WEIGHT: return PANGO_TYPE_WEIGHT;
-    case PANGO_ATTR_VARIANT: return PANGO_TYPE_VARIANT;
-    case PANGO_ATTR_STRETCH: return PANGO_TYPE_STRETCH;
-    case PANGO_ATTR_WIDTH: return PANGO_TYPE_WIDTH;
-    case PANGO_ATTR_GRAVITY: return PANGO_TYPE_GRAVITY;
-    case PANGO_ATTR_GRAVITY_HINT: return PANGO_TYPE_GRAVITY_HINT;
-    case PANGO_ATTR_UNDERLINE: return PANGO_TYPE_UNDERLINE;
-    case PANGO_ATTR_OVERLINE: return PANGO_TYPE_OVERLINE;
-    case PANGO_ATTR_BASELINE_SHIFT: return PANGO_TYPE_BASELINE_SHIFT;
-    case PANGO_ATTR_FONT_SCALE: return PANGO_TYPE_FONT_SCALE;
-    case PANGO_ATTR_TEXT_TRANSFORM: return PANGO_TYPE_TEXT_TRANSFORM;
-    default: return G_TYPE_INVALID;
+    case PANGO_ATTR_STYLE: return PB_ENUM_TABLE (PangoStyle);
+    case PANGO_ATTR_WEIGHT: return PB_ENUM_TABLE (PangoWeight);
+    case PANGO_ATTR_VARIANT: return PB_ENUM_TABLE (PangoVariant);
+    case PANGO_ATTR_STRETCH: return PB_ENUM_TABLE (PangoStretch);
+    case PANGO_ATTR_WIDTH: return PB_ENUM_TABLE (PangoWidth);
+    case PANGO_ATTR_GRAVITY: return PB_ENUM_TABLE (PangoGravity);
+    case PANGO_ATTR_GRAVITY_HINT: return PB_ENUM_TABLE (PangoGravityHint);
+    case PANGO_ATTR_UNDERLINE: return PB_ENUM_TABLE (PangoUnderline);
+    case PANGO_ATTR_OVERLINE: return PB_ENUM_TABLE (PangoOverline);
+    case PANGO_ATTR_BASELINE_SHIFT: return PB_ENUM_TABLE (PangoBaselineShift);
+    case PANGO_ATTR_FONT_SCALE: return PB_ENUM_TABLE (PangoFontScale);
+    case PANGO_ATTR_TEXT_TRANSFORM: return PB_ENUM_TABLE (PangoTextTransform);
+    default: return NULL;
     }
 }
 
 static void
-append_enum_value (PbString *str,
-                   GType    type,
-                   int      value)
+append_enum_value (PbString           *str,
+                   const PbEnumTable  *table,
+                   int                 value)
 {
-  GEnumClass *enum_class;
-  GEnumValue *enum_value;
+  const PbEnumValue *enum_value;
 
-  enum_class = g_type_class_ref (type);
-  enum_value = g_enum_get_value (enum_class, value);
-  g_type_class_unref (enum_class);
+  enum_value = pb_enum_get_value (table, value);
 
   if (enum_value)
     pb_string_append_printf (str, " %s", enum_value->value_nick);
@@ -2793,19 +2788,16 @@ static PangoAttrType
 get_attr_type_by_nick (const char *nick,
                        int         len)
 {
-  GEnumClass *enum_class;
+  const PbEnumTable *table = PB_ENUM_TABLE (PangoAttrType);
 
-  enum_class = g_type_class_ref (pango_attr_type_get_type ());
-  for (GEnumValue *ev = enum_class->values; ev->value_name; ev++)
+  for (unsigned int i = 0; i < table->n_values; i++)
     {
-      if (ev->value_nick && strncmp (ev->value_nick, nick, len) == 0)
-        {
-          g_type_class_unref (enum_class);
-          return (PangoAttrType) ev->value;
-        }
+      const PbEnumValue *ev = &table->values[i];
+
+      if (strncmp (ev->value_nick, nick, len) == 0)
+        return (PangoAttrType) ev->value;
     }
 
-  g_type_class_unref (enum_class);
   return PANGO_ATTR_INVALID;
 }
 
@@ -2814,20 +2806,17 @@ get_attr_value (PangoAttrType  type,
                 const char    *str,
                 int            len)
 {
-  GEnumClass *enum_class;
+  const PbEnumTable *table = get_attr_value_type (type);
   char *endp;
   int value;
 
-  enum_class = g_type_class_ref (get_attr_value_type (type));
-  for (GEnumValue *ev = enum_class->values; ev->value_name; ev++)
+  for (unsigned int i = 0; table && i < table->n_values; i++)
     {
-      if (ev->value_nick && strncmp (ev->value_nick, str, len) == 0)
-        {
-          g_type_class_unref (enum_class);
-          return ev->value;
-        }
+      const PbEnumValue *ev = &table->values[i];
+
+      if (strncmp (ev->value_nick, str, len) == 0)
+        return ev->value;
     }
-  g_type_class_unref (enum_class);
 
   value = pb_ascii_strtoll (str, &endp, 10);
   if (endp - str == len)

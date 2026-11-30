@@ -20,6 +20,7 @@
  */
 
 #include <pango/pango.h>
+#include "pango/pango-enum-tables-private.h"
 
 static void
 test_copy (PangoAttribute *attr)
@@ -102,19 +103,16 @@ static void
 test_attributes_register (void)
 {
   PangoAttrType type;
-  GEnumClass *class;
+  const PbEnumTable *table = PB_ENUM_TABLE (PangoAttrType);
 
   type = pango_attr_type_register ("my-attribute");
   g_assert_cmpstr (pango_attr_type_get_name (type), ==, "my-attribute");
 
-  class = g_type_class_ref (PANGO_TYPE_ATTR_TYPE);
-  for (int i = 0; i < class->n_values; i++)
+  for (unsigned int i = 0; i < table->n_values; i++)
     {
-      g_assert_cmpint (type, !=, class->values[i].value);
-      g_assert_null (pango_attr_type_get_name (class->values[i].value));
+      g_assert_cmpint (type, !=, table->values[i].value);
+      g_assert_null (pango_attr_type_get_name (table->values[i].value));
     }
-
-  g_type_class_unref (class);
 }
 
 static void

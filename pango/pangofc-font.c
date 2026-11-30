@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 
 #include "pango-font-private.h"
 #include "pangofc-font-private.h"
@@ -806,7 +807,6 @@ pango_fc_font_get_features (PangoFont    *font,
     }
 }
 
-extern gpointer get_gravity_class (void);
 
 static PangoGravity
 pango_fc_font_key_get_gravity (PangoFcFontKey *key)
@@ -818,7 +818,7 @@ pango_fc_font_key_get_gravity (PangoFcFontKey *key)
   pattern = pango_fc_font_key_get_pattern (key);
   if (FcPatternGetString (pattern, PANGO_FC_GRAVITY, 0, (FcChar8 **)&s) == FcResultMatch)
     {
-      GEnumValue *value = g_enum_get_value_by_nick (get_gravity_class (), (char *)s);
+      const PbEnumValue *value = pb_enum_get_value_by_nick (PB_ENUM_TABLE (PangoGravity), (char *)s);
       gravity = value->value;
     }
 

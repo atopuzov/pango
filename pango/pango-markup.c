@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 #include "pango-markup-parser-private.h"
 #include <string.h>
 #include <stdlib.h>
@@ -30,7 +31,6 @@
 
 #include "pango-attributes.h"
 #include "pango-font.h"
-#include "pango-enum-types.h"
 #include "pango-impl-utils.h"
 #include "pango-utils-internal.h"
 
@@ -1149,7 +1149,7 @@ span_parse_alpha (const char  *attr_name,
 static gboolean
 span_parse_enum (const char *attr_name,
 		 const char *attr_val,
-		 GType type,
+		 const PbEnumTable *type,
 		 int *val,
 		 int line_number,
 		 PangoError **error)
@@ -1175,7 +1175,7 @@ span_parse_enum (const char *attr_name,
 static gboolean
 span_parse_flags (const char  *attr_name,
                   const char  *attr_val,
-                  GType        type,
+                  const PbEnumTable *type,
                   int         *val,
                   int          line_number,
                   PangoError     **error)
@@ -1600,7 +1600,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoUnderline ul = PANGO_UNDERLINE_NONE;
 
-      if (!span_parse_enum ("underline", underline, PANGO_TYPE_UNDERLINE, (int*)(void*)&ul, line_number, error))
+      if (!span_parse_enum ("underline", underline, PB_ENUM_TABLE (PangoUnderline), (int*)(void*)&ul, line_number, error))
 	goto error;
 
       add_attribute (tag, pango_attr_underline_new (ul));
@@ -1620,7 +1620,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoOverline ol = PANGO_OVERLINE_NONE;
 
-      if (!span_parse_enum ("overline", overline, PANGO_TYPE_OVERLINE, (int*)(void*)&ol, line_number, error))
+      if (!span_parse_enum ("overline", overline, PB_ENUM_TABLE (PangoOverline), (int*)(void*)&ol, line_number, error))
 	goto error;
 
       add_attribute (tag, pango_attr_overline_new (ol));
@@ -1640,7 +1640,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoGravity gr = PANGO_GRAVITY_SOUTH;
 
-      if (!span_parse_enum ("gravity", gravity, PANGO_TYPE_GRAVITY, (int*)(void*)&gr, line_number, error))
+      if (!span_parse_enum ("gravity", gravity, PB_ENUM_TABLE (PangoGravity), (int*)(void*)&gr, line_number, error))
 	goto error;
 
       if (gr == PANGO_GRAVITY_AUTO)
@@ -1663,7 +1663,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoGravityHint hint = PANGO_GRAVITY_HINT_NATURAL;
 
-      if (!span_parse_enum ("gravity_hint", gravity_hint, PANGO_TYPE_GRAVITY_HINT, (int*)(void*)&hint, line_number, error))
+      if (!span_parse_enum ("gravity_hint", gravity_hint, PB_ENUM_TABLE (PangoGravityHint), (int*)(void*)&hint, line_number, error))
 	goto error;
 
       add_attribute (tag, pango_attr_gravity_hint_new (hint));
@@ -1703,7 +1703,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoShowFlags flags;
 
-      if (!span_parse_flags ("show", show, PANGO_TYPE_SHOW_FLAGS, (int*)(void*)&flags, line_number, error))
+      if (!span_parse_flags ("show", show, PB_ENUM_TABLE (PangoShowFlags), (int*)(void*)&flags, line_number, error))
 	goto error;
 
       add_attribute (tag, pango_attr_show_new (flags));
@@ -1713,7 +1713,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoTextTransform tf;
 
-      if (!span_parse_enum ("text_transform", text_transform, PANGO_TYPE_TEXT_TRANSFORM, (int*)(void*)&tf, line_number, error))
+      if (!span_parse_enum ("text_transform", text_transform, PB_ENUM_TABLE (PangoTextTransform), (int*)(void*)&tf, line_number, error))
 	goto error;
 
       add_attribute (tag, pango_attr_text_transform_new (tf));
@@ -1742,7 +1742,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       gint shift = 0;
 
-      if (span_parse_enum ("baseline_shift", baseline_shift, PANGO_TYPE_BASELINE_SHIFT, (int*)(void*)&shift, line_number, NULL))
+      if (span_parse_enum ("baseline_shift", baseline_shift, PB_ENUM_TABLE (PangoBaselineShift), (int*)(void*)&shift, line_number, NULL))
         add_attribute (tag, pango_attr_baseline_shift_new (shift));
       else if (parse_length (baseline_shift, &shift) && (shift > 1024 || shift < -1024))
         add_attribute (tag, pango_attr_baseline_shift_new (shift));
@@ -1764,7 +1764,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
     {
       PangoFontScale scale;
 
-      if (!span_parse_enum ("font_scale", font_scale, PANGO_TYPE_FONT_SCALE, (int*)(void*)&scale, line_number, error))
+      if (!span_parse_enum ("font_scale", font_scale, PB_ENUM_TABLE (PangoFontScale), (int*)(void*)&scale, line_number, error))
 	goto error;
 
       add_attribute (tag, pango_attr_font_scale_new (scale));

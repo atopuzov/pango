@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 
 /* FreeType has undefined macros in its header */
 #pragma GCC diagnostic push
@@ -211,17 +212,6 @@ get_font_size (const FcPattern *pattern)
   return 18.;
 }
 
-static gpointer
-get_gravity_class (void)
-{
-  static GEnumClass *class = NULL; /* MT-safe */
-
-  if (pb_once_init_enter (&class))
-    pb_once_init_leave(&class, (gpointer)g_type_class_ref (PANGO_TYPE_GRAVITY));
-
-  return class;
-}
-
 static PangoGravity
 get_gravity (const FcPattern *pattern)
 {
@@ -229,7 +219,7 @@ get_gravity (const FcPattern *pattern)
 
   if (FcPatternGetString (pattern, PANGO_FC_GRAVITY, 0, (FcChar8 **)(void *)&s) == FcResultMatch)
     {
-      GEnumValue *value = g_enum_get_value_by_nick (get_gravity_class (), s);
+      const PbEnumValue *value = pb_enum_get_value_by_nick (PB_ENUM_TABLE (PangoGravity), s);
       return value->value;
     }
 

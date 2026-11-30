@@ -21,12 +21,12 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-enum-tables-private.h"
 #include "pango-object-private.h"
 
 #include <pango/pango-layout.h>
 #include <pango/pango-layout-private.h>
 #include <pango/pango-context-private.h>
-#include <pango/pango-enum-types.h>
 #include <pango/pango-font-private.h>
 
 #include <hb-ot.h>
@@ -248,12 +248,9 @@ static const char *attr_type_names[] = {
 static const char *
 get_script_name (PangoScript script)
 {
-  GEnumClass *enum_class;
-  GEnumValue *enum_value;
+  const PbEnumValue *enum_value;
 
-  enum_class = g_type_class_ref (PANGO_TYPE_SCRIPT);
-  enum_value = g_enum_get_value (enum_class, script);
-  g_type_class_unref (enum_class);
+  enum_value = pb_enum_get_value (PB_ENUM_TABLE (PangoScript), script);
 
   if (enum_value)
     return enum_value->value_nick;

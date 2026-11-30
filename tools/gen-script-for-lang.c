@@ -26,7 +26,6 @@
 #include <string.h>
 #include <time.h>
 
-#include <pango/pango-enum-types.h>
 #include <pango/pango-script.h>
 #include <pango/pango-types.h>
 
