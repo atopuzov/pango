@@ -183,7 +183,6 @@ reference:
     - mv _build/docs/PangoCairo/ _reference/
     - mv _build/docs/PangoFc/ _reference/
     - mv _build/docs/PangoFT2/ _reference/
-    - mv _build/docs/PangoOT/ _reference/
   artifacts:
     paths:
       - _reference

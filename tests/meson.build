@@ -36,7 +36,6 @@ endif
 if build_pangoft2
   test_cflags += '-DHAVE_FREETYPE'
   tests += [
-    [ 'test-ot-tags', [ 'test-ot-tags.c' ], [ libpangoft2_dep ] ],
   ]
   common_deps += [ libpangoft2_dep ]
 endif

@@ -41,8 +41,6 @@ pango_layout_get_type
 pango_layout_iter_get_type
 pango_layout_line_get_type
 pango_matrix_get_type
-pango_ot_info_get_type
-pango_ot_ruleset_get_type
 pango_render_part_get_type
 pango_renderer_get_type
 pango_script_get_type
