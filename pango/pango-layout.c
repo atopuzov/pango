@@ -88,6 +88,7 @@
 #include "pango-layout-private.h"
 #include "pango-attributes-private.h"
 #include "pango-font-private.h"
+#include "pango-unicode-private.h"
 
 
 typedef struct _ItemProperties ItemProperties;
@@ -4480,7 +4481,7 @@ process_item (PangoLayout     *layout,
   else
     processing_new_item = FALSE;
 
-  /* Only one character has type G_UNICODE_LINE_SEPARATOR in Unicode 5.0;
+  /* Only one character has type PB_UNICODE_LINE_SEPARATOR in Unicode 5.0;
    * update this if that changes.
    */
 #define LINE_SEPARATOR 0x2028
@@ -7257,7 +7258,7 @@ apply_baseline_shift (PangoLayoutLine *line,
 #if HB_VERSION_ATLEAST(4,0,0)
       hb_font = pango_font_get_hb_font (item->analysis.font);
 
-      script = (hb_script_t) g_unicode_script_to_iso15924 (item->analysis.script);
+      script = (hb_script_t) pb_script_to_iso15924 (item->analysis.script);
       language = hb_language_from_string (pango_language_to_string (item->analysis.language), -1);
       hb_ot_tags_from_script_and_language (script, language,
                                            &script_count, script_tags,
