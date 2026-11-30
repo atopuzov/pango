@@ -46,6 +46,7 @@
 #include "pango-enum-types.h"
 #include "pango-coverage-private.h"
 #include "pango-trace-private.h"
+#include "pango-unicode-private.h"
 #include <hb-ft.h>
 #include <fontconfig/fcfreetype.h>
 
@@ -2743,7 +2744,7 @@ pango_fc_coverage_real_get (PangoCoverage *coverage,
   if (FcCharSetHasChar (fc_coverage->not_covered, index))
     return PANGO_COVERAGE_NONE;
 
-  if (g_unichar_decompose ((gunichar) index, &ch1, &ch2))
+  if (pb_unichar_decompose ((gunichar) index, &ch1, &ch2))
     {
       if ((pango_coverage_get (coverage, ch1) == PANGO_COVERAGE_EXACT) &&
           (ch2 == 0 || pango_coverage_get (coverage, ch2) == PANGO_COVERAGE_EXACT))
