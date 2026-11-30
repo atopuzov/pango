@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <string.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -52,10 +53,10 @@ typedef struct _MarkupData MarkupData;
 struct _MarkupData
 {
   PangoAttrList *attr_list;
-  GString *text;
-  GSList *tag_stack;
+  PbString *text;
+  PangoSList *tag_stack;
   gsize index;
-  GSList *to_apply;
+  PangoSList *to_apply;
   gunichar accel_marker;
   gunichar accel_char;
 };
@@ -64,7 +65,7 @@ typedef struct _OpenTag OpenTag;
 
 struct _OpenTag
 {
-  GSList *attrs;
+  PangoSList *attrs;
   gsize start_index;
   /* Current total scale level; reset whenever
    * an absolute size is set.
@@ -89,74 +90,74 @@ typedef gboolean (*TagParseFunc) (MarkupData            *md,
 				  const gchar          **names,
 				  const gchar          **values,
 				  GMarkupParseContext   *context,
-				  GError               **error);
+				  PangoError               **error);
 
 static gboolean b_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean big_parse_func      (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean span_parse_func     (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean i_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean markup_parse_func   (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean s_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean sub_parse_func      (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean sup_parse_func      (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean small_parse_func    (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean tt_parse_func       (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 static gboolean u_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
 				     GMarkupParseContext  *context,
-				     GError              **error);
+				     PangoError              **error);
 
 static double
 scale_factor (int scale_level, double base)
@@ -193,9 +194,9 @@ scale_factor (int scale_level, double base)
 static void
 open_tag_free (OpenTag *ot)
 {
-  g_slist_foreach (ot->attrs, (GFunc) pango_attribute_destroy, NULL);
-  g_slist_free (ot->attrs);
-  g_slice_free (OpenTag, ot);
+  pb_slist_foreach (ot->attrs, (PbFunc) pango_attribute_destroy, NULL);
+  pb_slist_free (ot->attrs);
+  pb_free (ot);
 }
 
 static void
@@ -230,7 +231,7 @@ markup_data_open_tag (MarkupData   *md)
   if (md->tag_stack)
     parent = md->tag_stack->data;
 
-  ot = g_slice_new (OpenTag);
+  ot = pb_new (OpenTag, 1);
   ot->attrs = NULL;
   ot->start_index = md->index;
   ot->scale_level_delta = 0;
@@ -250,7 +251,7 @@ markup_data_open_tag (MarkupData   *md)
       ot->scale_level = parent->scale_level;
     }
 
-  md->tag_stack = g_slist_prepend (md->tag_stack, ot);
+  md->tag_stack = pb_slist_prepend (md->tag_stack, ot);
 
   return ot;
 }
@@ -259,14 +260,14 @@ static void
 markup_data_close_tag (MarkupData *md)
 {
   OpenTag *ot;
-  GSList *tmp_list;
+  PangoSList *tmp_list;
 
   if (md->attr_list == NULL)
     return;
 
   /* pop the stack */
   ot = md->tag_stack->data;
-  md->tag_stack = g_slist_delete_link (md->tag_stack,
+  md->tag_stack = pb_slist_delete_link (md->tag_stack,
 				       md->tag_stack);
 
   /* Adjust end indexes, and push each attr onto the front of the
@@ -282,9 +283,9 @@ markup_data_close_tag (MarkupData *md)
       a->start_index = ot->start_index;
       a->end_index = md->index;
 
-      md->to_apply = g_slist_prepend (md->to_apply, a);
+      md->to_apply = pb_slist_prepend (md->to_apply, a);
 
-      tmp_list = g_slist_next (tmp_list);
+      tmp_list = pb_slist_next (tmp_list);
     }
 
   if (ot->scale_level_delta != 0)
@@ -319,11 +320,11 @@ markup_data_close_tag (MarkupData *md)
       a->start_index = ot->start_index;
       a->end_index = md->index;
 
-      md->to_apply = g_slist_prepend (md->to_apply, a);
+      md->to_apply = pb_slist_prepend (md->to_apply, a);
     }
 
-  g_slist_free (ot->attrs);
-  g_slice_free (OpenTag, ot);
+  pb_slist_free (ot->attrs);
+  pb_free (ot);
 }
 
 static void
@@ -332,7 +333,7 @@ start_element_handler  (GMarkupParseContext *context,
 			const gchar        **attribute_names,
 			const gchar        **attribute_values,
 			gpointer             user_data,
-			GError             **error)
+			PangoError             **error)
 {
   TagParseFunc parse_func = NULL;
   OpenTag *ot;
@@ -390,7 +391,7 @@ start_element_handler  (GMarkupParseContext *context,
       g_markup_parse_context_get_position (context,
 					   &line_number, &char_number);
 
-      g_set_error (error,
+      pb_set_error (error,
 		   G_MARKUP_ERROR,
 		   G_MARKUP_ERROR_UNKNOWN_ELEMENT,
 		   _("Unknown tag '%s' on line %d char %d"),
@@ -415,20 +416,20 @@ start_element_handler  (GMarkupParseContext *context,
 }
 
 static void
-end_element_handler    (GMarkupParseContext *context G_GNUC_UNUSED,
-			const gchar         *element_name G_GNUC_UNUSED,
+end_element_handler    (GMarkupParseContext *context PB_UNUSED,
+			const gchar         *element_name PB_UNUSED,
 			gpointer             user_data,
-			GError             **error G_GNUC_UNUSED)
+			PangoError             **error PB_UNUSED)
 {
   markup_data_close_tag (user_data);
 }
 
 static void
-text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
+text_handler           (GMarkupParseContext *context PB_UNUSED,
 			const gchar         *text,
 			gsize                text_len,
 			gpointer             user_data,
-			GError             **error G_GNUC_UNUSED)
+			PangoError             **error PB_UNUSED)
 {
   MarkupData *md = user_data;
 
@@ -438,7 +439,7 @@ text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
 
       md->index += text_len;
 
-      g_string_append_len (md->text, text, text_len);
+      pb_string_append_len (md->text, text, text_len);
     }
   else
     {
@@ -459,7 +460,7 @@ text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
 	{
 	  gunichar c;
 
-	  c = g_utf8_get_char (p);
+	  c = pb_utf8_get_char (p);
 
 	  if (range_end)
 	    {
@@ -469,14 +470,14 @@ text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
 		   * past the accel marker that came before,
 		   * append the whole thing
 		   */
-		  range_end = g_utf8_next_char (range_end);
-		  g_string_append_len (md->text,
+		  range_end = pb_utf8_next_char (range_end);
+		  pb_string_append_len (md->text,
 				       range_start,
 				       range_end - range_start);
 		  md->index += range_end - range_start;
 
 		  /* set next range_start, skipping accel marker */
-		  range_start = g_utf8_next_char (p);
+		  range_start = pb_utf8_next_char (p);
 		}
 	      else
 		{
@@ -487,7 +488,7 @@ text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
 		  if (md->accel_char == 0)
 		    md->accel_char = c;
 
-		  g_string_append_len (md->text,
+		  pb_string_append_len (md->text,
 				       range_start,
 				       range_end - range_start);
 		  md->index += range_end - range_start;
@@ -503,7 +504,7 @@ text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
                       attr = pango_attr_underline_new (PANGO_UNDERLINE_LOW);
 
                       uline_index = md->index;
-                      uline_len = g_utf8_next_char (p) - p;
+                      uline_len = pb_utf8_next_char (p) - p;
 
                       attr->start_index = uline_index;
                       attr->end_index = uline_index + uline_len;
@@ -523,10 +524,10 @@ text_handler           (GMarkupParseContext *context G_GNUC_UNUSED,
 	      range_end = p;
 	    }
 
-	  p = g_utf8_next_char (p);
+	  p = pb_utf8_next_char (p);
         }
 
-      g_string_append_len (md->text,
+      pb_string_append_len (md->text,
                            range_start,
                            end - range_start);
                            md->index += end - range_start;
@@ -550,26 +551,26 @@ static const GMarkupParser pango_markup_parser = {
 static void
 destroy_markup_data (MarkupData *md)
 {
-  g_slist_free_full (md->tag_stack, (GDestroyNotify) open_tag_free);
-  g_slist_free_full (md->to_apply, (GDestroyNotify) pango_attribute_destroy);
+  pb_slist_free_full (md->tag_stack, (GDestroyNotify) open_tag_free);
+  pb_slist_free_full (md->to_apply, (GDestroyNotify) pango_attribute_destroy);
   if (md->text)
-      g_string_free (md->text, TRUE);
+      pb_string_free (md->text, TRUE);
 
   if (md->attr_list)
     pango_attr_list_unref (md->attr_list);
 
-  g_slice_free (MarkupData, md);
+  pb_free (md);
 }
 
 static GMarkupParseContext *
 pango_markup_parser_new_internal (char       accel_marker,
-				  GError   **error,
+				  PangoError   **error,
 				  gboolean   want_attr_list)
 {
   MarkupData *md;
   GMarkupParseContext *context;
 
-  md = g_slice_new (MarkupData);
+  md = pb_new (MarkupData, 1);
 
   /* Don't bother creating these if they weren't requested;
    * might be useful e.g. if you just want to validate
@@ -580,7 +581,7 @@ pango_markup_parser_new_internal (char       accel_marker,
   else
     md->attr_list = NULL;
 
-  md->text = g_string_new (NULL);
+  md->text = pb_string_new (NULL);
 
   md->accel_marker = accel_marker;
   md->accel_char = 0;
@@ -594,7 +595,7 @@ pango_markup_parser_new_internal (char       accel_marker,
                                         (GDestroyNotify)destroy_markup_data);
 
   if (!g_markup_parse_context_parse (context, "<markup>", -1, error))
-    g_clear_pointer (&context, g_markup_parse_context_free);
+    pb_clear_pointer (&context, g_markup_parse_context_free);
 
   return context;
 }
@@ -636,14 +637,14 @@ pango_parse_markup (const char                 *markup_text,
 		    PangoAttrList             **attr_list,
 		    char                      **text,
 		    gunichar                   *accel_char,
-		    GError                    **error)
+		    PangoError                    **error)
 {
   GMarkupParseContext *context = NULL;
   gboolean ret = FALSE;
   const char *p;
   const char *end;
 
-  g_return_val_if_fail (markup_text != NULL, FALSE);
+  pb_return_val_if_fail (markup_text != NULL, FALSE);
 
   if (length < 0)
     length = strlen (markup_text);
@@ -740,11 +741,11 @@ pango_markup_parser_finish (GMarkupParseContext   *context,
                             PangoAttrList        **attr_list,
                             char                 **text,
                             gunichar              *accel_char,
-                            GError               **error)
+                            PangoError               **error)
 {
   gboolean ret = FALSE;
   MarkupData *md = g_markup_parse_context_get_user_data (context);
-  GSList *tmp_list;
+  PangoSList *tmp_list;
 
   if (!g_markup_parse_context_parse (context,
                                      "</markup>",
@@ -768,9 +769,9 @@ pango_markup_parser_finish (GMarkupParseContext   *context,
 	  /* Innermost tags before outermost */
 	  pango_attr_list_insert (md->attr_list, attr);
 
-	  tmp_list = g_slist_next (tmp_list);
+	  tmp_list = pb_slist_next (tmp_list);
 	}
-      g_slist_free (md->to_apply);
+      pb_slist_free (md->to_apply);
       md->to_apply = NULL;
     }
 
@@ -782,14 +783,14 @@ pango_markup_parser_finish (GMarkupParseContext   *context,
 
   if (text)
     {
-      *text = g_string_free (md->text, FALSE);
+      *text = pb_string_free (md->text, FALSE);
       md->text = NULL;
     }
 
   if (accel_char)
     *accel_char = md->accel_char;
 
-  g_assert (md->tag_stack == NULL);
+  pb_assert (md->tag_stack == NULL);
   ret = TRUE;
 
  out:
@@ -797,7 +798,7 @@ pango_markup_parser_finish (GMarkupParseContext   *context,
 }
 
 static void
-set_bad_attribute (GError             **error,
+set_bad_attribute (PangoError             **error,
 		   GMarkupParseContext *context,
 		   const char          *element_name,
 		   const char          *attribute_name)
@@ -807,7 +808,7 @@ set_bad_attribute (GError             **error,
   g_markup_parse_context_get_position (context,
 				       &line_number, &char_number);
 
-  g_set_error (error,
+  pb_set_error (error,
 	       G_MARKUP_ERROR,
 	       G_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
 	       _("Tag '%s' does not support attribute '%s' on line %d char %d"),
@@ -823,22 +824,22 @@ add_attribute (OpenTag        *ot,
   if (ot == NULL)
     pango_attribute_destroy (attr);
   else
-    ot->attrs = g_slist_prepend (ot->attrs, attr);
+    ot->attrs = pb_slist_prepend (ot->attrs, attr);
 }
 
-#define CHECK_NO_ATTRS(elem) G_STMT_START {                    \
+#define CHECK_NO_ATTRS(elem) PB_STMT_START {                    \
 	 if (*names != NULL) {                                 \
 	   set_bad_attribute (error, context, (elem), *names); \
 	   return FALSE;                                       \
-	 } }G_STMT_END
+	 } }PB_STMT_END
 
 static gboolean
-b_parse_func        (MarkupData            *md G_GNUC_UNUSED,
+b_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("b");
   add_attribute (tag, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
@@ -846,12 +847,12 @@ b_parse_func        (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-big_parse_func      (MarkupData            *md G_GNUC_UNUSED,
+big_parse_func      (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("big");
 
@@ -872,7 +873,7 @@ parse_percentage (const char *input,
   double v;
   char *end;
 
-  v = g_ascii_strtod (input, &end);
+  v = pb_ascii_strtod (input, &end);
   if (errno == 0 && strcmp (end, "%") == 0 && v > 0)
     {
       *val = v;
@@ -962,13 +963,13 @@ span_parse_int (const char *attr_name,
 		const char *attr_val,
 		int *val,
 		int line_number,
-		GError **error)
+		PangoError **error)
 {
   const char *end = attr_val;
 
   if (!_pango_scan_int (&end, val) || *end != '\0')
     {
-      g_set_error (error,
+      pb_set_error (error,
 		   G_MARKUP_ERROR,
 		   G_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
@@ -986,12 +987,12 @@ span_parse_float (const char  *attr_name,
                   const char  *attr_val,
                   double      *val,
                   int          line_number,
-                  GError     **error)
+                  PangoError     **error)
 {
-  *val = g_ascii_strtod (attr_val, NULL);
+  *val = pb_ascii_strtod (attr_val, NULL);
   if (errno != 0)
     {
-      g_set_error (error,
+      pb_set_error (error,
                    G_MARKUP_ERROR,
                    G_MARKUP_ERROR_INVALID_CONTENT,
                    _("Value of '%s' attribute on <span> tag "
@@ -1009,7 +1010,7 @@ span_parse_boolean (const char *attr_name,
 		    const char *attr_val,
 		    gboolean *val,
 		    int line_number,
-		    GError **error)
+		    PangoError **error)
 {
   if (strcmp (attr_val, "true") == 0 ||
       strcmp (attr_val, "yes") == 0 ||
@@ -1023,7 +1024,7 @@ span_parse_boolean (const char *attr_name,
     *val = FALSE;
   else
     {
-      g_set_error (error,
+      pb_set_error (error,
 		   G_MARKUP_ERROR,
 		   G_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
@@ -1042,11 +1043,11 @@ span_parse_color (const char *attr_name,
 		  PangoColor *color,
                   guint16 *alpha,
 		  int line_number,
-		  GError **error)
+		  PangoError **error)
 {
   if (!pango_color_parse_with_alpha (color, alpha, attr_val))
     {
-      g_set_error (error,
+      pb_set_error (error,
 		   G_MARKUP_ERROR,
 		   G_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
@@ -1064,7 +1065,7 @@ span_parse_alpha (const char  *attr_name,
                   const char  *attr_val,
                   guint16     *val,
                   int          line_number,
-                  GError     **error)
+                  PangoError     **error)
 {
   const char *end = attr_val;
   int int_val;
@@ -1083,7 +1084,7 @@ span_parse_alpha (const char  *attr_name,
         }
       else
         {
-          g_set_error (error,
+          pb_set_error (error,
                        G_MARKUP_ERROR,
                        G_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of '%s' attribute on <span> tag "
@@ -1096,7 +1097,7 @@ span_parse_alpha (const char  *attr_name,
     }
   else
     {
-      g_set_error (error,
+      pb_set_error (error,
 		   G_MARKUP_ERROR,
 		   G_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
@@ -1115,20 +1116,20 @@ span_parse_enum (const char *attr_name,
 		 GType type,
 		 int *val,
 		 int line_number,
-		 GError **error)
+		 PangoError **error)
 {
   char *possible_values = NULL;
 
   if (!_pango_parse_enum (type, attr_val, val, FALSE, &possible_values))
     {
-      g_set_error (error,
+      pb_set_error (error,
 		   G_MARKUP_ERROR,
 		   G_MARKUP_ERROR_INVALID_CONTENT,
 		   _("'%s' is not a valid value for the '%s' "
 		     "attribute on <span> tag, line %d; valid "
 		     "values are %s"),
 		   attr_val, attr_name, line_number, possible_values);
-      g_free (possible_values);
+      pb_free (possible_values);
       return FALSE;
     }
 
@@ -1141,20 +1142,20 @@ span_parse_flags (const char  *attr_name,
                   GType        type,
                   int         *val,
                   int          line_number,
-                  GError     **error)
+                  PangoError     **error)
 {
   char *possible_values = NULL;
 
   if (!pango_parse_flags (type, attr_val, val, &possible_values))
     {
-      g_set_error (error,
+      pb_set_error (error,
                    G_MARKUP_ERROR,
                    G_MARKUP_ERROR_INVALID_CONTENT,
                    _("'%s' is not a valid value for the '%s' "
                      "attribute on <span> tag, line %d; valid "
                      "values are %s or combinations with |"),
                    attr_val, attr_name, line_number, possible_values);
-      g_free (possible_values);
+      pb_free (possible_values);
       return FALSE;
     }
 
@@ -1179,7 +1180,7 @@ parse_length (const char *attr_val,
       double val;
       char *end;
 
-      val = g_ascii_strtod (attr_val, &end);
+      val = pb_ascii_strtod (attr_val, &end);
       if (errno == 0 && strcmp (end, "pt") == 0)
         {
           *result = val * PANGO_SCALE;
@@ -1191,12 +1192,12 @@ parse_length (const char *attr_val,
 }
 
 static gboolean
-span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
+span_parse_func     (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   int line_number, char_number;
   int i;
@@ -1238,15 +1239,15 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
   g_markup_parse_context_get_position (context,
 				       &line_number, &char_number);
 
-#define CHECK_DUPLICATE(var) G_STMT_START{                              \
+#define CHECK_DUPLICATE(var) PB_STMT_START{                              \
 	  if ((var) != NULL) {                                          \
-	    g_set_error (error, G_MARKUP_ERROR,                         \
+	    pb_set_error (error, G_MARKUP_ERROR,                         \
 			 G_MARKUP_ERROR_INVALID_CONTENT,                \
 			 _("Attribute '%s' occurs twice on <span> tag " \
 			   "on line %d char %d, may only occur once"),  \
 			 names[i], line_number, char_number);           \
 	    return FALSE;                                               \
-	  }}G_STMT_END
+	  }}PB_STMT_END
 #define CHECK_ATTRIBUTE2(var, name) \
 	if (attr_strcmp (names[i], (name)) == 0) { \
 	  CHECK_DUPLICATE (var); \
@@ -1344,7 +1345,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 
       if (!found)
 	{
-	  g_set_error (error, G_MARKUP_ERROR,
+	  pb_set_error (error, G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
 		       _("Attribute '%s' is not allowed on the <span> tag "
 			 "on line %d char %d"),
@@ -1356,7 +1357,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
     }
 
   /* Parse desc first, then modify it with other font-related attributes. */
-  if (G_UNLIKELY (desc))
+  if (PB_UNLIKELY (desc))
     {
       PangoFontDescription *parsed;
 
@@ -1370,12 +1371,12 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
-  if (G_UNLIKELY (family))
+  if (PB_UNLIKELY (family))
     {
       add_attribute (tag, pango_attr_family_new (family));
     }
 
-  if (G_UNLIKELY (size))
+  if (PB_UNLIKELY (size))
     {
       int n;
 
@@ -1405,7 +1406,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	; /* nothing */
       else
 	{
-	  g_set_error (error,
+	  pb_set_error (error,
 		       G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_INVALID_CONTENT,
 		       _("Value of 'size' attribute on <span> tag on line %d "
@@ -1416,7 +1417,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
-  if (G_UNLIKELY (style))
+  if (PB_UNLIKELY (style))
     {
       PangoStyle pango_style;
 
@@ -1424,7 +1425,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	add_attribute (tag, pango_attr_style_new (pango_style));
       else
 	{
-	  g_set_error (error,
+	  pb_set_error (error,
 		       G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'style' attribute "
@@ -1435,7 +1436,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
-  if (G_UNLIKELY (weight))
+  if (PB_UNLIKELY (weight))
     {
       PangoWeight pango_weight;
 
@@ -1444,7 +1445,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 		       pango_attr_weight_new (pango_weight));
       else
 	{
-	  g_set_error (error,
+	  pb_set_error (error,
 		       G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'weight' "
@@ -1455,7 +1456,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
-  if (G_UNLIKELY (variant))
+  if (PB_UNLIKELY (variant))
     {
       PangoVariant pango_variant;
 
@@ -1463,7 +1464,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	add_attribute (tag, pango_attr_variant_new (pango_variant));
       else
 	{
-	  g_set_error (error,
+	  pb_set_error (error,
 		       G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'variant' "
@@ -1474,7 +1475,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
-  if (G_UNLIKELY (stretch))
+  if (PB_UNLIKELY (stretch))
     {
       PangoStretch pango_stretch;
 
@@ -1482,7 +1483,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	add_attribute (tag, pango_attr_stretch_new (pango_stretch));
       else
 	{
-	  g_set_error (error,
+	  pb_set_error (error,
 		       G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'stretch' "
@@ -1494,7 +1495,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 	}
     }
 
-  if (G_UNLIKELY (width))
+  if (PB_UNLIKELY (width))
     {
       PangoWidth pango_width;
 
@@ -1502,7 +1503,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         add_attribute (tag, pango_attr_width_new (pango_width));
       else
         {
-          g_set_error (error,
+          pb_set_error (error,
                        G_MARKUP_ERROR,
                        G_MARKUP_ERROR_INVALID_CONTENT,
                        _("'%s' is not a valid value for the 'width' "
@@ -1513,7 +1514,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         }
     }
 
-  if (G_UNLIKELY (foreground))
+  if (PB_UNLIKELY (foreground))
     {
       PangoColor color;
       guint16 alpha;
@@ -1526,7 +1527,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         add_attribute (tag, pango_attr_foreground_alpha_new (alpha));
     }
 
-  if (G_UNLIKELY (background))
+  if (PB_UNLIKELY (background))
     {
       PangoColor color;
       guint16 alpha;
@@ -1539,7 +1540,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         add_attribute (tag, pango_attr_background_alpha_new (alpha));
     }
 
-  if (G_UNLIKELY (alpha))
+  if (PB_UNLIKELY (alpha))
     {
       guint16 val;
 
@@ -1549,7 +1550,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_foreground_alpha_new (val));
     }
 
-  if (G_UNLIKELY (background_alpha))
+  if (PB_UNLIKELY (background_alpha))
     {
       guint16 val;
 
@@ -1559,7 +1560,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_background_alpha_new (val));
     }
 
-  if (G_UNLIKELY (underline))
+  if (PB_UNLIKELY (underline))
     {
       PangoUnderline ul = PANGO_UNDERLINE_NONE;
 
@@ -1569,7 +1570,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_underline_new (ul));
     }
 
-  if (G_UNLIKELY (underline_color))
+  if (PB_UNLIKELY (underline_color))
     {
       PangoColor color;
 
@@ -1579,7 +1580,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_underline_color_new (color.red, color.green, color.blue));
     }
 
-  if (G_UNLIKELY (overline))
+  if (PB_UNLIKELY (overline))
     {
       PangoOverline ol = PANGO_OVERLINE_NONE;
 
@@ -1589,7 +1590,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_overline_new (ol));
     }
 
-  if (G_UNLIKELY (overline_color))
+  if (PB_UNLIKELY (overline_color))
     {
       PangoColor color;
 
@@ -1599,7 +1600,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_overline_color_new (color.red, color.green, color.blue));
     }
 
-  if (G_UNLIKELY (gravity))
+  if (PB_UNLIKELY (gravity))
     {
       PangoGravity gr = PANGO_GRAVITY_SOUTH;
 
@@ -1608,7 +1609,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 
       if (gr == PANGO_GRAVITY_AUTO)
         {
-	  g_set_error (error,
+	  pb_set_error (error,
 		       G_MARKUP_ERROR,
 		       G_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'gravity' "
@@ -1622,7 +1623,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_gravity_new (gr));
     }
 
-  if (G_UNLIKELY (gravity_hint))
+  if (PB_UNLIKELY (gravity_hint))
     {
       PangoGravityHint hint = PANGO_GRAVITY_HINT_NATURAL;
 
@@ -1632,7 +1633,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_gravity_hint_new (hint));
     }
 
-  if (G_UNLIKELY (strikethrough))
+  if (PB_UNLIKELY (strikethrough))
     {
       gboolean b = FALSE;
 
@@ -1642,7 +1643,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_strikethrough_new (b));
     }
 
-  if (G_UNLIKELY (strikethrough_color))
+  if (PB_UNLIKELY (strikethrough_color))
     {
       PangoColor color;
 
@@ -1652,7 +1653,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_strikethrough_color_new (color.red, color.green, color.blue));
     }
 
-  if (G_UNLIKELY (fallback))
+  if (PB_UNLIKELY (fallback))
     {
       gboolean b = FALSE;
 
@@ -1662,7 +1663,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_fallback_new (b));
     }
 
-  if (G_UNLIKELY (show))
+  if (PB_UNLIKELY (show))
     {
       PangoShowFlags flags;
 
@@ -1672,7 +1673,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_show_new (flags));
     }
 
-  if (G_UNLIKELY (text_transform))
+  if (PB_UNLIKELY (text_transform))
     {
       PangoTextTransform tf;
 
@@ -1682,13 +1683,13 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_text_transform_new (tf));
     }
 
-  if (G_UNLIKELY (rise))
+  if (PB_UNLIKELY (rise))
     {
       gint n = 0;
 
       if (!parse_length (rise, &n))
         {
-          g_set_error (error,
+          pb_set_error (error,
                        G_MARKUP_ERROR,
                        G_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of 'rise' attribute on <span> tag on line %d "
@@ -1701,7 +1702,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_rise_new (n));
     }
 
-  if (G_UNLIKELY (baseline_shift))
+  if (PB_UNLIKELY (baseline_shift))
     {
       gint shift = 0;
 
@@ -1711,7 +1712,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         add_attribute (tag, pango_attr_baseline_shift_new (shift));
       else
         {
-          g_set_error (error,
+          pb_set_error (error,
                        G_MARKUP_ERROR,
                        G_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of 'baseline_shift' attribute on <span> tag on line %d "
@@ -1723,7 +1724,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 
     }
 
-  if (G_UNLIKELY (font_scale))
+  if (PB_UNLIKELY (font_scale))
     {
       PangoFontScale scale;
 
@@ -1733,7 +1734,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_font_scale_new (scale));
     }
 
-  if (G_UNLIKELY (letter_spacing))
+  if (PB_UNLIKELY (letter_spacing))
     {
       gint n = 0;
 
@@ -1743,7 +1744,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_letter_spacing_new (n));
     }
 
-  if (G_UNLIKELY (line_height))
+  if (PB_UNLIKELY (line_height))
     {
       double f = 0;
 
@@ -1756,18 +1757,18 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         add_attribute (tag, pango_attr_line_height_new (f));
     }
 
-  if (G_UNLIKELY (lang))
+  if (PB_UNLIKELY (lang))
     {
       add_attribute (tag,
 		     pango_attr_language_new (pango_language_from_string (lang)));
     }
 
-  if (G_UNLIKELY (font_features))
+  if (PB_UNLIKELY (font_features))
     {
       add_attribute (tag, pango_attr_font_features_new (font_features));
     }
 
-  if (G_UNLIKELY (allow_breaks))
+  if (PB_UNLIKELY (allow_breaks))
     {
       gboolean b = FALSE;
 
@@ -1777,7 +1778,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_allow_breaks_new (b));
     }
 
-  if (G_UNLIKELY (insert_hyphens))
+  if (PB_UNLIKELY (insert_hyphens))
     {
       gboolean b = FALSE;
 
@@ -1787,7 +1788,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
       add_attribute (tag, pango_attr_insert_hyphens_new (b));
     }
 
-  if (G_UNLIKELY (segment))
+  if (PB_UNLIKELY (segment))
     {
       if (strcmp (segment, "word") == 0)
         add_attribute (tag, pango_attr_word_new ());
@@ -1795,7 +1796,7 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
         add_attribute (tag, pango_attr_sentence_new ());
       else
         {
-          g_set_error (error,
+          pb_set_error (error,
                        G_MARKUP_ERROR,
                        G_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of 'segment' attribute on <span> tag on line %d "
@@ -1814,12 +1815,12 @@ span_parse_func     (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-i_parse_func        (MarkupData            *md G_GNUC_UNUSED,
+i_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("i");
   add_attribute (tag, pango_attr_style_new (PANGO_STYLE_ITALIC));
@@ -1828,12 +1829,12 @@ i_parse_func        (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-markup_parse_func (MarkupData            *md G_GNUC_UNUSED,
-		   OpenTag               *tag G_GNUC_UNUSED,
-		   const gchar          **names G_GNUC_UNUSED,
-		   const gchar          **values G_GNUC_UNUSED,
-		   GMarkupParseContext   *context G_GNUC_UNUSED,
-		   GError               **error G_GNUC_UNUSED)
+markup_parse_func (MarkupData            *md PB_UNUSED,
+		   OpenTag               *tag PB_UNUSED,
+		   const gchar          **names PB_UNUSED,
+		   const gchar          **values PB_UNUSED,
+		   GMarkupParseContext   *context PB_UNUSED,
+		   PangoError               **error PB_UNUSED)
 {
   /* We don't do anything with this tag at the moment. */
   CHECK_NO_ATTRS("markup");
@@ -1842,12 +1843,12 @@ markup_parse_func (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-s_parse_func        (MarkupData            *md G_GNUC_UNUSED,
+s_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("s");
   add_attribute (tag, pango_attr_strikethrough_new (TRUE));
@@ -1856,12 +1857,12 @@ s_parse_func        (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-sub_parse_func      (MarkupData            *md G_GNUC_UNUSED,
+sub_parse_func      (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("sub");
 
@@ -1872,12 +1873,12 @@ sub_parse_func      (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-sup_parse_func      (MarkupData            *md G_GNUC_UNUSED,
+sup_parse_func      (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("sup");
 
@@ -1888,12 +1889,12 @@ sup_parse_func      (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-small_parse_func    (MarkupData            *md G_GNUC_UNUSED,
+small_parse_func    (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("small");
 
@@ -1908,12 +1909,12 @@ small_parse_func    (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-tt_parse_func       (MarkupData            *md G_GNUC_UNUSED,
+tt_parse_func       (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("tt");
 
@@ -1923,12 +1924,12 @@ tt_parse_func       (MarkupData            *md G_GNUC_UNUSED,
 }
 
 static gboolean
-u_parse_func        (MarkupData            *md G_GNUC_UNUSED,
+u_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
-		     const gchar          **values G_GNUC_UNUSED,
+		     const gchar          **values PB_UNUSED,
 		     GMarkupParseContext   *context,
-		     GError               **error)
+		     PangoError               **error)
 {
   CHECK_NO_ATTRS("u");
   add_attribute (tag, pango_attr_underline_new (PANGO_UNDERLINE_SINGLE));
