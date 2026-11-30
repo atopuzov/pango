@@ -46,6 +46,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <stdlib.h>
 #include <string.h>
 #include <stdbool.h>
@@ -83,7 +84,7 @@ _pango_Is_##name (gunichar ch) \
   return ch >= _pango_##name##_table[0].start && \
          bsearch_interval (ch, \
                            _pango_##name##_table, \
-                           G_N_ELEMENTS (_pango_##name##_table)); \
+                           PB_N_ELEMENTS (_pango_##name##_table)); \
 }
 
 DEFINE_pango_Is_(Emoji)
@@ -223,13 +224,13 @@ _pango_emoji_iter_init (PangoEmojiIter *iter,
   if (n_chars < 64)
     types = iter->types_;
   else
-    types = g_malloc (n_chars);
+    types = pb_malloc (n_chars);
 
   p = text;
   for (i = 0; i < n_chars; i++)
   {
-    types[i] = _pango_EmojiSegmentationCategory (g_utf8_get_char (p));
-    p = g_utf8_next_char (p);
+    types[i] = _pango_EmojiSegmentationCategory (pb_utf8_get_char (p));
+    p = pb_utf8_next_char (p);
   }
 
   iter->text_start = iter->start = iter->end = text;
@@ -253,7 +254,7 @@ void
 _pango_emoji_iter_fini (PangoEmojiIter *iter)
 {
   if (iter->types != iter->types_)
-    g_free (iter->types);
+    pb_free (iter->types);
 }
 
 gboolean
@@ -290,7 +291,7 @@ _pango_emoji_iter_next (PangoEmojiIter *iter)
   while (iter->is_emoji == is_emoji &&
          iter->has_vs == has_vs);
 
-  iter->end = g_utf8_offset_to_pointer (iter->start, iter->cursor - old_cursor);
+  iter->end = pb_utf8_offset_to_pointer (iter->start, iter->cursor - old_cursor);
 
   return TRUE;
 }
