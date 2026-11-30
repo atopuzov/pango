@@ -19,6 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
+#include "config.h"
 #include "pango-test.h"
 #include <string.h>
 #include <locale.h>
@@ -27,7 +28,6 @@
 #include <unistd.h>
 #endif
 
-#include "config.h"
 #include <pango/pangocairo.h>
 #include <pango/pangocairo-fc.h>
 #include <pango/pangofc-fontmap.h>

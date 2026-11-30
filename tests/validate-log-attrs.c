@@ -18,8 +18,8 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include "pango-test.h"
 #include "config.h"
+#include "pango-test.h"
 
 #include "validate-log-attrs.h"
 #include "pango/pango.h"

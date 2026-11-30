@@ -19,8 +19,8 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include "pango-test.h"
 #include "config.h"
+#include "pango-test.h"
 
 #include <locale.h>
 #include <pango/pangocairo.h>
