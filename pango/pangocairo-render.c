@@ -27,6 +27,7 @@
 #include "pangocairo-private.h"
 #include "pango-glyph-item.h"
 #include "pango-impl-utils.h"
+#include "pango-unicode-private.h"
 
 typedef struct _PangoCairoRendererClass PangoCairoRendererClass;
 
@@ -262,7 +263,7 @@ _pango_cairo_renderer_draw_unknown_glyph (PangoCairoRenderer *crenderer,
       cols = 1;
     }
   else if (ch == 0x2423 ||
-           g_unichar_type (ch) == G_UNICODE_SPACE_SEPARATOR)
+           pb_unichar_type (ch) == PB_UNICODE_SPACE_SEPARATOR)
     {
       /* We never want to show a hex box or other drawing for
        * space. If we want space to be visible, we replace 0x20
