@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <pango/pango-layout.h>
 #include <pango/pango-layout-private.h>
@@ -153,7 +154,7 @@ get_weight (int pos)
 static const char *
 get_weight_name (int weight)
 {
-  for (int i = 0; i < G_N_ELEMENTS (named_weights); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (named_weights); i++)
     {
       if (named_weights[i] == weight)
         return weight_names[i];
@@ -187,7 +188,7 @@ get_width (int pos)
 static const char *
 get_width_name (int width)
 {
-  for (int i = 0; i < G_N_ELEMENTS (named_widths); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (named_widths); i++)
     {
       if (named_widths[i] == width)
         return width_names[i];
@@ -318,7 +319,7 @@ add_attribute (GtkJsonPrinter *printer,
     {
     default:
     case PANGO_ATTR_INVALID:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
     case PANGO_ATTR_LANGUAGE:
       gtk_json_printer_add_string (printer, "value", pango_language_to_string (((PangoAttrLanguage*)attr)->value));
       break;
@@ -403,7 +404,7 @@ add_attribute (GtkJsonPrinter *printer,
     case PANGO_ATTR_FONT_DESC:
       str = pango_font_description_to_string (((PangoAttrFontDesc*)attr)->desc);
       gtk_json_printer_add_string (printer, "value", str);
-      g_free (str);
+      pb_free (str);
       break;
 
     case PANGO_ATTR_FOREGROUND:
@@ -413,7 +414,7 @@ add_attribute (GtkJsonPrinter *printer,
     case PANGO_ATTR_STRIKETHROUGH_COLOR:
       str = pango_color_to_string (&((PangoAttrColor*)attr)->color);
       gtk_json_printer_add_string (printer, "value", str);
-      g_free (str);
+      pb_free (str);
       break;
 
     case PANGO_ATTR_STRIKETHROUGH:
@@ -439,7 +440,7 @@ static void
 add_attr_list (GtkJsonPrinter *printer,
                PangoAttrList  *attrs)
 {
-  GSList *attributes, *l;
+  PangoSList *attributes, *l;
 
   if (!attrs)
     return;
@@ -456,7 +457,7 @@ add_attr_list (GtkJsonPrinter *printer,
       PangoAttribute *attr = l->data;
       add_attribute (printer, attr);
     }
-  g_slist_free_full (attributes, (GDestroyNotify) pango_attribute_destroy);
+  pb_slist_free_full (attributes, (GDestroyNotify) pango_attribute_destroy);
 
   gtk_json_printer_end (printer);
 }
@@ -505,7 +506,7 @@ add_context (GtkJsonPrinter *printer,
 
   str = pango_font_description_to_string (context->font_desc);
   gtk_json_printer_add_string (printer, "font", str);
-  g_free (str);
+  pb_free (str);
 
   if (context->set_language)
     gtk_json_printer_add_string (printer, "language", pango_language_to_string (context->set_language));
@@ -601,7 +602,7 @@ add_font (GtkJsonPrinter *printer,
   desc = pango_font_describe (font);
   str = pango_font_description_to_string (desc);
   gtk_json_printer_add_string (printer, "description", str);
-  g_free (str);
+  pb_free (str);
   pango_font_description_free (desc);
 
   hb_font = pango_font_get_hb_font (font);
@@ -613,7 +614,7 @@ add_font (GtkJsonPrinter *printer,
 
   gtk_json_printer_add_string (printer, "checksum", str);
 
-  g_free (str);
+  pb_free (str);
   hb_blob_destroy (blob);
 
   coords = hb_font_get_var_coords_normalized (hb_font, &length);
@@ -623,9 +624,9 @@ add_font (GtkJsonPrinter *printer,
       hb_ot_var_axis_info_t *axes;
 
       count = hb_ot_var_get_axis_count (face);
-      g_assert (count == length);
+      pb_assert (count == length);
 
-      axes = g_alloca (count * sizeof (hb_ot_var_axis_info_t));
+      axes = pb_alloca (count * sizeof (hb_ot_var_axis_info_t));
       hb_ot_var_get_axis_infos (face, 0, &count, axes);
 
       gtk_json_printer_start_object (printer, "variations");
@@ -642,7 +643,7 @@ add_font (GtkJsonPrinter *printer,
     }
 
   length = 0;
-  pango_font_get_features (font, features, G_N_ELEMENTS (features), &length);
+  pango_font_get_features (font, features, PB_N_ELEMENTS (features), &length);
   if (length > 0)
     {
       gtk_json_printer_start_object (printer, "features");
@@ -690,9 +691,9 @@ add_run (GtkJsonPrinter *printer,
   gtk_json_printer_add_integer (printer, "offset", run->item->offset);
   gtk_json_printer_add_integer (printer, "length", run->item->length);
 
-  str = g_strndup (layout->text + run->item->offset, run->item->length);
+  str = pb_strndup (layout->text + run->item->offset, run->item->length);
   gtk_json_printer_add_string (printer, "text", str);
-  g_free (str);
+  pb_free (str);
 
   gtk_json_printer_add_integer (printer, "bidi-level", run->item->analysis.level);
   gtk_json_printer_add_string (printer, "gravity", gravity_names[run->item->analysis.gravity]);
@@ -706,7 +707,7 @@ add_run (GtkJsonPrinter *printer,
 
   if (run->item->analysis.extra_attrs)
     {
-      GSList *l;
+      PangoSList *l;
 
       gtk_json_printer_start_array (printer, "extra-attributes");
       for (l = run->item->analysis.extra_attrs; l; l = l->next)
@@ -771,7 +772,7 @@ add_line (GtkJsonPrinter  *printer,
   gtk_json_printer_add_string (printer, "direction", direction_names[line->resolved_dir]);
 
   gtk_json_printer_start_array (printer, "runs");
-  for (GSList *l = line->runs; l; l = l->next)
+  for (PangoSList *l = line->runs; l; l = l->next)
     {
       PangoLayoutRun *run = l->data;
       add_run (printer, line->layout, run);
@@ -799,7 +800,7 @@ add_output (GtkJsonPrinter *printer,
 
   add_log_attrs (printer, layout);
   gtk_json_printer_start_array (printer, "lines");
-  for (GSList *l = layout->lines; l; l = l->next)
+  for (PangoSList *l = layout->lines; l; l = l->next)
     {
       PangoLayoutLine *line = l->data;
       add_line (printer, line);
@@ -833,7 +834,7 @@ layout_to_json (GtkJsonPrinter            *printer,
     {
       char *str = pango_font_description_to_string (layout->font_desc);
       gtk_json_printer_add_string (printer, "font", str);
-      g_free (str);
+      pb_free (str);
     }
 
   add_tab_array (printer, layout->tabs);
@@ -885,8 +886,8 @@ gstring_write (GtkJsonPrinter *printer,
                const char     *s,
                gpointer        data)
 {
-  GString *str = data;
-  g_string_append (str, s);
+  PbString *str = data;
+  pb_string_append (str, s);
 }
 
 /* }}} */
@@ -902,14 +903,14 @@ parser_select_string (GtkJsonParser  *parser,
   if (value == -1)
     {
       char *str = gtk_json_parser_get_string (parser);
-      char *opts = g_strjoinv (", ", (char **)options);
+      char *opts = pb_strjoinv (", ", (char **)options);
 
       gtk_json_parser_value_error (parser,
                                    "Failed to parse string: %s, valid options are: %s",
                                    str, opts);
 
-      g_free (opts);
-      g_free (str);
+      pb_free (opts);
+      pb_free (str);
 
       value = 0;
     }
@@ -926,7 +927,7 @@ parser_get_font_description (GtkJsonParser *parser)
   if (!desc)
     gtk_json_parser_value_error (parser,
                                  "Failed to parse font: %s", str);
-  g_free (str);
+  pb_free (str);
 
   return desc;
 }
@@ -943,7 +944,7 @@ parser_get_color (GtkJsonParser *parser,
       color->red = color->green = color->blue = 0;
     }
 
-  g_free (str);
+  pb_free (str);
 }
 
 static PangoAttribute *
@@ -960,7 +961,7 @@ attr_for_type (GtkJsonParser *parser,
   switch (type)
     {
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
 
     case PANGO_ATTR_INVALID:
       gtk_json_parser_schema_error (parser, "Missing attribute type");
@@ -969,13 +970,13 @@ attr_for_type (GtkJsonParser *parser,
     case PANGO_ATTR_LANGUAGE:
       str = gtk_json_parser_get_string (parser);
       attr = pango_attr_language_new (pango_language_from_string (str));
-      g_free (str);
+      pb_free (str);
       break;
 
     case PANGO_ATTR_FAMILY:
       str = gtk_json_parser_get_string (parser);
       attr = pango_attr_family_new (str);
-      g_free (str);
+      pb_free (str);
       break;
 
     case PANGO_ATTR_STYLE:
@@ -1078,7 +1079,7 @@ attr_for_type (GtkJsonParser *parser,
     case PANGO_ATTR_FONT_FEATURES:
       str = gtk_json_parser_get_string (parser);
       attr = pango_attr_font_features_new (str);
-      g_free (str);
+      pb_free (str);
       break;
 
     case PANGO_ATTR_FOREGROUND_ALPHA:
@@ -1364,7 +1365,7 @@ json_parser_fill_context (GtkJsonParser *parser,
           str = gtk_json_parser_get_string (parser);
           PangoLanguage *language = pango_language_from_string (str);
           pango_context_set_language (context, language);
-          g_free (str);
+          pb_free (str);
           break;
 
         case CONTEXT_FONT:
@@ -1487,13 +1488,13 @@ json_parser_fill_layout (GtkJsonParser               *parser,
 
         case LAYOUT_COMMENT:
           str = gtk_json_parser_get_string (parser);
-          g_object_set_data_full (G_OBJECT (layout), "comment", str, g_free);
+          g_object_set_data_full (G_OBJECT (layout), "comment", str, pb_free);
           break;
 
         case LAYOUT_TEXT:
           str = gtk_json_parser_get_string (parser);
           pango_layout_set_text (layout, str, -1);
-          g_free (str);
+          pb_free (str);
           break;
 
         case LAYOUT_ATTRIBUTES:
@@ -1602,7 +1603,7 @@ static const char *font_members[] = {
 static PangoFont *
 json_parser_load_font (GtkJsonParser  *parser,
                        PangoContext   *context,
-                       GError        **error)
+                       PangoError        **error)
 {
   PangoFont *font = NULL;
 
@@ -1652,24 +1653,24 @@ GBytes *
 pango_layout_serialize (PangoLayout               *layout,
                         PangoLayoutSerializeFlags  flags)
 {
-  GString *str;
+  PbString *str;
   GtkJsonPrinter *printer;
   char *data;
   gsize size;
 
-  g_return_val_if_fail (PANGO_IS_LAYOUT (layout), NULL);
+  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), NULL);
 
-  str = g_string_new ("");
+  str = pb_string_new ("");
 
   printer = gtk_json_printer_new (gstring_write, str, NULL);
   gtk_json_printer_set_flags (printer, GTK_JSON_PRINTER_PRETTY);
   layout_to_json (printer, layout, flags);
   gtk_json_printer_free (printer);
 
-  g_string_append_c (str, '\n');
+  pb_string_append_c (str, '\n');
 
   size = str->len;
-  data = g_string_free (str, FALSE);
+  data = pb_string_free (str, FALSE);
 
   return g_bytes_new_take (data, size);
 }
@@ -1699,14 +1700,14 @@ gboolean
 pango_layout_write_to_file (PangoLayout                *layout,
                             PangoLayoutSerializeFlags   flags,
                             const char                 *filename,
-                            GError                    **error)
+                            PangoError                    **error)
 {
   GBytes *bytes;
   gboolean result;
 
-  g_return_val_if_fail (PANGO_IS_LAYOUT (layout), FALSE);
-  g_return_val_if_fail (filename != NULL, FALSE);
-  g_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), FALSE);
+  pb_return_val_if_fail (filename != NULL, FALSE);
+  pb_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
   bytes = pango_layout_serialize (layout, flags);
   result = g_file_set_contents (filename,
@@ -1742,13 +1743,13 @@ PangoLayout *
 pango_layout_deserialize (PangoContext                 *context,
                           GBytes                       *bytes,
                           PangoLayoutDeserializeFlags   flags,
-                          GError                      **error)
+                          PangoError                      **error)
 {
   PangoLayout *layout;
   GtkJsonParser *parser;
-  const GError *parser_error;
+  const PangoError *parser_error;
 
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   layout = pango_layout_new (context);
 
@@ -1764,14 +1765,14 @@ pango_layout_deserialize (PangoContext                 *context,
 
       gtk_json_parser_get_error_offset (parser, &start, &end);
 
-      if (g_error_matches (parser_error, GTK_JSON_ERROR, GTK_JSON_ERROR_VALUE))
+      if (pb_error_matches (parser_error, GTK_JSON_ERROR, GTK_JSON_ERROR_VALUE))
         code = PANGO_LAYOUT_DESERIALIZE_INVALID_VALUE;
-      else if (g_error_matches (parser_error, GTK_JSON_ERROR, GTK_JSON_ERROR_SCHEMA))
+      else if (pb_error_matches (parser_error, GTK_JSON_ERROR, GTK_JSON_ERROR_SCHEMA))
         code = PANGO_LAYOUT_DESERIALIZE_MISSING_VALUE;
       else
         code = PANGO_LAYOUT_DESERIALIZE_INVALID;
 
-      g_set_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, code,
+      pb_set_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, code,
                    "%" G_GSIZE_FORMAT ":%" G_GSIZE_FORMAT ": %s", start, end, parser_error->message);
 
       g_clear_object (&layout);
@@ -1803,14 +1804,14 @@ pango_layout_deserialize (PangoContext                 *context,
 GBytes *
 pango_font_serialize (PangoFont *font)
 {
-  GString *str;
+  PbString *str;
   GtkJsonPrinter *printer;
   char *data;
   gsize size;
 
-  g_return_val_if_fail (PANGO_IS_FONT (font), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT (font), NULL);
 
-  str = g_string_new ("");
+  str = pb_string_new ("");
 
   printer = gtk_json_printer_new (gstring_write, str, NULL);
   gtk_json_printer_set_flags (printer, GTK_JSON_PRINTER_PRETTY);
@@ -1818,7 +1819,7 @@ pango_font_serialize (PangoFont *font)
   gtk_json_printer_free (printer);
 
   size = str->len;
-  data = g_string_free (str, FALSE);
+  data = pb_string_free (str, FALSE);
 
   return g_bytes_new_take (data, size);
 }
@@ -1844,12 +1845,12 @@ pango_font_serialize (PangoFont *font)
 PangoFont *
 pango_font_deserialize (PangoContext  *context,
                         GBytes        *bytes,
-                        GError       **error)
+                        PangoError       **error)
 {
   PangoFont *font;
   GtkJsonParser *parser;
 
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   parser = gtk_json_parser_new_for_bytes (bytes);
   font = json_parser_load_font (parser, context, error);
