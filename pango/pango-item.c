@@ -23,6 +23,7 @@
 #include "pango-attributes.h"
 #include "pango-item-private.h"
 #include "pango-impl-utils.h"
+#include "pango-base-private.h"
 
 /**
  * pango_item_new:
@@ -35,7 +36,7 @@
 PangoItem *
 pango_item_new (void)
 {
-  PangoItemPrivate *result = g_slice_new0 (PangoItemPrivate);
+  PangoItemPrivate *result = pb_new0 (PangoItemPrivate, 1);
 
   result->analysis.flags |= PANGO_ANALYSIS_FLAG_HAS_CHAR_OFFSET;
 
@@ -53,7 +54,7 @@ pango_item_new (void)
 PangoItem *
 pango_item_copy (PangoItem *item)
 {
-  GSList *extra_attrs, *tmp_list;
+  PangoSList *extra_attrs, *tmp_list;
   PangoItem *result;
 
   if (item == NULL)
@@ -78,11 +79,11 @@ pango_item_copy (PangoItem *item)
   tmp_list = item->analysis.extra_attrs;
   while (tmp_list)
     {
-      extra_attrs = g_slist_prepend (extra_attrs, pango_attribute_copy (tmp_list->data));
+      extra_attrs = pb_slist_prepend (extra_attrs, pango_attribute_copy (tmp_list->data));
       tmp_list = tmp_list->next;
     }
 
-  result->analysis.extra_attrs = g_slist_reverse (extra_attrs);
+  result->analysis.extra_attrs = pb_slist_reverse (extra_attrs);
 
   return result;
 }
@@ -101,8 +102,8 @@ pango_item_free (PangoItem *item)
 
   if (item->analysis.extra_attrs)
     {
-      g_slist_foreach (item->analysis.extra_attrs, (GFunc)pango_attribute_destroy, NULL);
-      g_slist_free (item->analysis.extra_attrs);
+      pb_slist_foreach (item->analysis.extra_attrs, (PbFunc)pango_attribute_destroy, NULL);
+      pb_slist_free (item->analysis.extra_attrs);
     }
 
   if (item->analysis.size_font)
@@ -112,9 +113,9 @@ pango_item_free (PangoItem *item)
     g_object_unref (item->analysis.font);
 
   if (item->analysis.flags & PANGO_ANALYSIS_FLAG_HAS_CHAR_OFFSET)
-    g_slice_free (PangoItemPrivate, (PangoItemPrivate *)item);
+    pb_free ((PangoItemPrivate *)item);
   else
-    g_slice_free (PangoItem, item);
+    pb_free (item);
 }
 
 G_DEFINE_BOXED_TYPE (PangoItem, pango_item,
@@ -151,11 +152,11 @@ pango_item_split (PangoItem *orig,
 {
   PangoItem *new_item;
 
-  g_return_val_if_fail (orig != NULL, NULL);
-  g_return_val_if_fail (split_index > 0, NULL);
-  g_return_val_if_fail (split_index < orig->length, NULL);
-  g_return_val_if_fail (split_offset > 0, NULL);
-  g_return_val_if_fail (split_offset < orig->num_chars, NULL);
+  pb_return_val_if_fail (orig != NULL, NULL);
+  pb_return_val_if_fail (split_index > 0, NULL);
+  pb_return_val_if_fail (split_index < orig->length, NULL);
+  pb_return_val_if_fail (split_offset > 0, NULL);
+  pb_return_val_if_fail (split_offset < orig->num_chars, NULL);
 
   new_item = pango_item_copy (orig);
   new_item->length = split_index;
@@ -232,7 +233,7 @@ pango_item_apply_attrs (PangoItem         *item,
                         PangoAttrIterator *iter)
 {
   int start, end;
-  GSList *attrs = NULL;
+  PangoSList *attrs = NULL;
 
   do
     {
@@ -243,16 +244,16 @@ pango_item_apply_attrs (PangoItem         *item,
 
       if (end >= item->offset)
         {
-          GSList *list, *l;
+          PangoSList *list, *l;
 
           list = pango_attr_iterator_get_attrs (iter);
           for (l = list; l; l = l->next)
             {
-              if (!g_slist_find_custom (attrs, l->data, compare_attr))
+              if (!pb_slist_find_custom (attrs, l->data, compare_attr))
 
-                attrs = g_slist_prepend (attrs, pango_attribute_copy (l->data));
+                attrs = pb_slist_prepend (attrs, pango_attribute_copy (l->data));
             }
-          g_slist_free_full (list, (GDestroyNotify)pango_attribute_destroy);
+          pb_slist_free_full (list, (GDestroyNotify)pango_attribute_destroy);
         }
 
       if (end >= item->offset + item->length)
@@ -260,7 +261,7 @@ pango_item_apply_attrs (PangoItem         *item,
     }
   while (pango_attr_iterator_next (iter));
 
-  item->analysis.extra_attrs = g_slist_concat (item->analysis.extra_attrs, attrs);
+  item->analysis.extra_attrs = pb_slist_concat (item->analysis.extra_attrs, attrs);
 }
 
 void
@@ -269,7 +270,7 @@ pango_analysis_collect_features (const PangoAnalysis *analysis,
                                  guint                length,
                                  guint               *num_features)
 {
-  GSList *l;
+  PangoSList *l;
 
   pango_font_get_features (analysis->font, features, length, num_features);
 
@@ -320,7 +321,7 @@ pango_analysis_collect_features (const PangoAnalysis *analysis,
             HB_TAG('h','l','i','g'),
           };
           int i;
-          for (i = 0; i < G_N_ELEMENTS (tags); i++)
+          for (i = 0; i < PB_N_ELEMENTS (tags); i++)
             {
               features[*num_features].tag = tags[i];
               features[*num_features].value = 0;
