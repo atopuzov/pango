@@ -27,6 +27,7 @@
 #include "pango-font-private.h"
 #include "pango-attributes-private.h"
 #include "pango-impl-utils.h"
+#include "pango-unicode-private.h"
 
 typedef struct _EllipsizeState EllipsizeState;
 typedef struct _RunInfo        RunInfo;
@@ -486,7 +487,7 @@ update_ellipsis_shape (EllipsizeState *state)
    * or vice-versa
    */
   start_wc = g_utf8_get_char (state->layout->text + state->gap_start_iter.run_iter.start_index);
-  is_cjk = g_unichar_iswide (start_wc);
+  is_cjk = pb_unichar_iswide (start_wc);
 
   if (is_cjk != state->ellipsis_is_cjk)
     {
