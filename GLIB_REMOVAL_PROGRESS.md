@@ -333,6 +333,14 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   `pb_utf8_char_len` is a `static inline` function with the same result for all 256 byte values
   (compared with the table by a test program), and the table is gone. NOT verified with MSVC:
   tests may still fail there.
+- Fifth run on GitHub: the release now has 8 archives (Android x2, Linux x2, wasm, iOS device, and
+  both MSYS2 zips). The `ios` job ran and passed. No logs for `macos-arm64`, `macos-x86_64` and
+  `ios-simulator`. MSVC (x64, x86) compiles, and the link of `pango-view` and `testattributes`
+  failed: the `pb_enum_table_*` tables are exported data, as `pb_utf8_skip` was. The generator
+  `tools/gen-enum-tables.py` now gives a function `pb_enum_table_get_<Type>` and `PB_ENUM_TABLE`
+  calls it. `libpango` exports no data symbol now (checked with `nm` on macOS). NOT verified with
+  MSVC. The UCRT64 build has a harmless GCC warning for `%zu` (`PB_SIZE_FORMAT`): the format
+  checker of GCC does not know it for the Windows printf, and the UCRT runtime does.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
