@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -68,8 +69,8 @@ _pango_ft2_font_new (PangoFT2FontMap *ft2fontmap,
   PangoFT2Font *ft2font;
   double d;
 
-  g_return_val_if_fail (fontmap != NULL, NULL);
-  g_return_val_if_fail (pattern != NULL, NULL);
+  pb_return_val_if_fail (fontmap != NULL, NULL);
+  pb_return_val_if_fail (pattern != NULL, NULL);
 
   ft2font = (PangoFT2Font *)g_object_new (PANGO_TYPE_FT2_FONT,
 					  "pattern", pattern,
@@ -118,13 +119,13 @@ load_fallback_face (PangoFT2Font *ft2font,
     {
     bail1:
       name = pango_font_description_to_string (fcfont->description);
-      g_error ("Unable to open font file %s for font %s, exiting\n", filename2, name);
+      pb_error ("Unable to open font file %s for font %s, exiting\n", filename2, name);
     }
   else
     {
       name = pango_font_description_to_string (fcfont->description);
-      g_warning ("Unable to open font file %s for font %s, falling back to %s\n", original_file, name, filename2);
-      g_free (name);
+      pb_warning ("Unable to open font file %s for font %s, falling back to %s\n", original_file, name, filename2);
+      pb_free (name);
     }
 
   FcPatternDestroy (sans);
@@ -179,7 +180,7 @@ pango_ft2_font_get_face (PangoFont *font)
   int hintstyle;
   int id;
 
-  if (G_UNLIKELY (!font))
+  if (PB_UNLIKELY (!font))
     return NULL;
 
   pattern = fcfont->font_pattern;
@@ -241,7 +242,7 @@ pango_ft2_font_get_face (PangoFont *font)
           load_fallback_face (ft2font, (char *) filename);
         }
 
-      g_assert (ft2font->face);
+      pb_assert (ft2font->face);
 
       set_transform (ft2font);
 
@@ -250,7 +251,7 @@ pango_ft2_font_get_face (PangoFont *font)
                                 PANGO_PIXELS_26_6 (ft2font->size),
                                 0, 0);
       if (error)
-        g_warning ("Error in FT_Set_Char_Size: %d", error);
+        pb_warning ("Error in FT_Set_Char_Size: %d", error);
     }
 
   return ft2font->face;
@@ -265,7 +266,7 @@ pango_ft2_font_init (PangoFT2Font *ft2font)
 
   ft2font->size = 0;
 
-  ft2font->glyph_info = g_hash_table_new (NULL, NULL);
+  ft2font->glyph_info = pb_hash_table_new (NULL, NULL);
 }
 
 static void
@@ -292,18 +293,18 @@ pango_ft2_font_get_glyph_info (PangoFont   *font,
   PangoFcFont *fcfont = (PangoFcFont *)font;
   PangoFT2GlyphInfo *info;
 
-  info = g_hash_table_lookup (ft2font->glyph_info, GUINT_TO_POINTER (glyph));
+  info = pb_hash_table_lookup (ft2font->glyph_info, PB_UINT_TO_PTR (glyph));
 
   if ((info == NULL) && create)
     {
-      info = g_slice_new0 (PangoFT2GlyphInfo);
+      info = pb_new0 (PangoFT2GlyphInfo, 1);
 
       pango_fc_font_get_raw_extents (fcfont,
 				     glyph,
 				     &info->ink_rect,
 				     &info->logical_rect);
 
-      g_hash_table_insert (ft2font->glyph_info, GUINT_TO_POINTER(glyph), info);
+      pb_hash_table_insert (ft2font->glyph_info, PB_UINT_TO_PTR(glyph), info);
     }
 
   return info;
@@ -426,12 +427,12 @@ pango_ft2_font_real_lock_face (PangoFcFont *font)
 }
 
 static void
-pango_ft2_font_real_unlock_face (PangoFcFont *font G_GNUC_UNUSED)
+pango_ft2_font_real_unlock_face (PangoFcFont *font PB_UNUSED)
 {
 }
 
-static gboolean
-pango_ft2_free_glyph_info_callback (gpointer key G_GNUC_UNUSED,
+static bool
+pango_ft2_free_glyph_info_callback (gpointer key PB_UNUSED,
 				    gpointer value,
 				    gpointer data)
 {
@@ -441,8 +442,8 @@ pango_ft2_free_glyph_info_callback (gpointer key G_GNUC_UNUSED,
   if (font->glyph_cache_destroy && info->cached_glyph)
     (*font->glyph_cache_destroy) (info->cached_glyph);
 
-  g_slice_free (PangoFT2GlyphInfo, info);
-  return TRUE;
+  pb_free (info);
+  return true;
 }
 
 static void
@@ -456,9 +457,9 @@ pango_ft2_font_finalize (GObject *object)
       ft2font->face = NULL;
     }
 
-  g_hash_table_foreach_remove (ft2font->glyph_info,
+  pb_hash_table_foreach_remove (ft2font->glyph_info,
 			       pango_ft2_free_glyph_info_callback, object);
-  g_hash_table_destroy (ft2font->glyph_info);
+  pb_hash_table_destroy (ft2font->glyph_info);
 
   G_OBJECT_CLASS (pango_ft2_font_parent_class)->finalize (object);
 }

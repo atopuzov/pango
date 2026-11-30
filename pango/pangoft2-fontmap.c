@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <glib.h>
 #include <stdio.h>
@@ -99,7 +100,7 @@ pango_ft2_font_map_init (PangoFT2FontMap *fontmap)
 
   error = FT_Init_FreeType (&fontmap->library);
   if (error != FT_Err_Ok)
-    g_critical ("pango_ft2_font_map_init: Could not initialize freetype");
+    pb_critical ("pango_ft2_font_map_init: Could not initialize freetype");
 }
 
 static void
@@ -221,7 +222,7 @@ pango_ft2_font_map_set_resolution (PangoFT2FontMap *fontmap,
 				   double           dpi_x,
 				   double           dpi_y)
 {
-  g_return_if_fail (PANGO_FT2_IS_FONT_MAP (fontmap));
+  pb_return_if_fail (PANGO_FT2_IS_FONT_MAP (fontmap));
 
   fontmap->dpi_x = dpi_x;
   fontmap->dpi_y = dpi_y;
@@ -245,7 +246,7 @@ pango_ft2_font_map_set_resolution (PangoFT2FontMap *fontmap,
 PangoContext *
 pango_ft2_font_map_create_context (PangoFT2FontMap *fontmap)
 {
-  g_return_val_if_fail (PANGO_FT2_IS_FONT_MAP (fontmap), NULL);
+  pb_return_val_if_fail (PANGO_FT2_IS_FONT_MAP (fontmap), NULL);
 
   return pango_font_map_create_context (PANGO_FONT_MAP (fontmap));
 }
@@ -363,7 +364,7 @@ _pango_ft2_font_map_default_substitute (PangoFcFontMap *fcfontmap,
 
 static double
 pango_ft2_font_map_get_resolution (PangoFcFontMap       *fcfontmap,
-				   PangoContext         *context G_GNUC_UNUSED)
+				   PangoContext         *context PB_UNUSED)
 {
   return ((PangoFT2FontMap *)fcfontmap)->dpi_y;
 }

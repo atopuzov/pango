@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <math.h>
 
 #include "pango-font-private.h"
@@ -67,7 +68,7 @@ static void pango_ft2_renderer_draw_trapezoid (PangoRenderer    *renderer,
 G_DEFINE_TYPE (PangoFT2Renderer, pango_ft2_renderer, PANGO_TYPE_RENDERER)
 
 static void
-pango_ft2_renderer_init (PangoFT2Renderer *renderer G_GNUC_UNUSED)
+pango_ft2_renderer_init (PangoFT2Renderer *renderer PB_UNUSED)
 {
 }
 
@@ -97,8 +98,8 @@ typedef struct
 static void
 pango_ft2_free_rendered_glyph (PangoFT2RenderedGlyph *rendered)
 {
-  g_free (rendered->bitmap.buffer);
-  g_slice_free (PangoFT2RenderedGlyph, rendered);
+  pb_free (rendered->bitmap.buffer);
+  pb_free (rendered);
 }
 
 static PangoFT2RenderedGlyph *
@@ -110,11 +111,11 @@ pango_ft2_font_render_box_glyph (int      width,
   PangoFT2RenderedGlyph *box;
   int i, j, offset1, offset2, line_width;
 
-  line_width = MAX ((height + 43) / 44, 1);
+  line_width = PB_MAX ((height + 43) / 44, 1);
   if (width < 1 || height < 1)
     line_width = 0;
 
-  box = g_slice_new (PangoFT2RenderedGlyph);
+  box = pb_new (PangoFT2RenderedGlyph, 1);
 
   box->bitmap_left = 0;
   box->bitmap_top = top;
@@ -125,18 +126,18 @@ pango_ft2_font_render_box_glyph (int      width,
   box->bitmap.rows = height;
   box->bitmap.pitch = width;
 
-  box->bitmap.buffer = g_malloc0_n (box->bitmap.rows, box->bitmap.pitch);
+  box->bitmap.buffer = pb_malloc0_n (box->bitmap.rows, box->bitmap.pitch);
 
-  if (G_UNLIKELY (!box->bitmap.buffer)) {
-    g_slice_free (PangoFT2RenderedGlyph, box);
+  if (PB_UNLIKELY (!box->bitmap.buffer)) {
+    pb_free (box);
     return NULL;
   }
 
   /* draw the box */
   for (j = 0; j < line_width; j++)
     {
-      offset1 = box->bitmap.pitch * (MIN (1 + j, height - 1));
-      offset2 = box->bitmap.pitch * (MAX (box->bitmap.rows - 2 - j, 0));
+      offset1 = box->bitmap.pitch * (PB_MIN (1 + j, height - 1));
+      offset2 = box->bitmap.pitch * (PB_MAX (box->bitmap.rows - 2 - j, 0));
       for (i = 1;
 	   i < (int) box->bitmap.width - 1;
 	   i++)
@@ -147,8 +148,8 @@ pango_ft2_font_render_box_glyph (int      width,
     }
   for (j = 0; j < line_width; j++)
     {
-      offset1 = MIN (1 + j, width - 1);
-      offset2 = MAX ((int) box->bitmap.width - 2 - j, 0);
+      offset1 = PB_MIN (1 + j, width - 1);
+      offset2 = PB_MAX ((int) box->bitmap.width - 2 - j, 0);
       for (i = box->bitmap.pitch;
 	   i < (int) (box->bitmap.rows - 1) * box->bitmap.pitch;
 	   i += box->bitmap.pitch)
@@ -161,9 +162,9 @@ pango_ft2_font_render_box_glyph (int      width,
   if (invalid)
     {
       /* XXX This may scrabble memory.  Didn't check close enough */
-      int inc = PANGO_SCALE * MAX (width - line_width, 0) / (height + 1);
+      int inc = PANGO_SCALE * PB_MAX (width - line_width, 0) / (height + 1);
       offset1 = PANGO_SCALE;
-      offset2 = PANGO_SCALE * MAX (width - line_width - 1, 0) ;
+      offset2 = PANGO_SCALE * PB_MAX (width - line_width - 1, 0) ;
       for (i = box->bitmap.pitch;
 	   i < (int) (box->bitmap.rows - 1) * box->bitmap.pitch;
 	   i += box->bitmap.pitch)
@@ -219,7 +220,7 @@ pango_ft2_font_render_glyph (PangoFont *font,
       PangoFT2RenderedGlyph *rendered;
       PangoFT2Font *ft2font = (PangoFT2Font *) font;
 
-      rendered = g_slice_new (PangoFT2RenderedGlyph);
+      rendered = pb_new (PangoFT2RenderedGlyph, 1);
 
       /* Draw glyph */
       FT_Load_Glyph (face, glyph_index, ft2font->load_flags);
@@ -228,13 +229,13 @@ pango_ft2_font_render_glyph (PangoFont *font,
 			ft_render_mode_mono : ft_render_mode_normal));
 
       rendered->bitmap = face->glyph->bitmap;
-      rendered->bitmap.buffer = g_memdup2 (face->glyph->bitmap.buffer,
+      rendered->bitmap.buffer = pb_memdup (face->glyph->bitmap.buffer,
                                            face->glyph->bitmap.rows * face->glyph->bitmap.pitch);
       rendered->bitmap_left = face->glyph->bitmap_left;
       rendered->bitmap_top = face->glyph->bitmap_top;
 
-      if (G_UNLIKELY (!rendered->bitmap.buffer)) {
-        g_slice_free (PangoFT2RenderedGlyph, rendered);
+      if (PB_UNLIKELY (!rendered->bitmap.buffer)) {
+        pb_free (rendered);
 	return NULL;
       }
 
@@ -277,7 +278,7 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
 
       gunichar wc = glyph & (~PANGO_GLYPH_UNKNOWN_FLAG);
 
-      if (G_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || wc > 0x10FFFF))
+      if (PB_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || wc > 0x10FFFF))
 	glyph = PANGO_GLYPH_INVALID_INPUT;
       else
 	glyph = PANGO_GLYPH_UNKNOWN_FLAG;
@@ -293,12 +294,12 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
       add_glyph_to_cache = TRUE;
     }
 
-  x_start = MAX (0, - (ixoff + rendered_glyph->bitmap_left));
-  x_limit = MIN ((int) rendered_glyph->bitmap.width,
+  x_start = PB_MAX (0, - (ixoff + rendered_glyph->bitmap_left));
+  x_limit = PB_MIN ((int) rendered_glyph->bitmap.width,
 		 (int) (bitmap->width - (ixoff + rendered_glyph->bitmap_left)));
 
-  y_start = MAX (0,  - (iyoff - rendered_glyph->bitmap_top));
-  y_limit = MIN ((int) rendered_glyph->bitmap.rows,
+  y_start = PB_MAX (0,  - (iyoff - rendered_glyph->bitmap_top));
+  y_limit = PB_MIN ((int) rendered_glyph->bitmap.rows,
 		 (int) (bitmap->rows - (iyoff - rendered_glyph->bitmap_top)));
 
   src = rendered_glyph->bitmap.buffer +
@@ -327,7 +328,7 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
 		  *d = 0xff;
                   break;
 		default:
-		  *d = MIN ((gushort) *d + (gushort) *s, 0xff);
+		  *d = PB_MIN ((gushort) *d + (gushort) *s, 0xff);
 		  break;
 		}
 
@@ -363,7 +364,7 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
       break;
 
     default:
-      g_warning ("pango_ft2_render: "
+      pb_warning ("pango_ft2_render: "
 		 "Unrecognized glyph bitmap pixel mode %d\n",
 		 rendered_glyph->bitmap.pixel_mode);
       break;
@@ -409,15 +410,15 @@ draw_simple_trap (PangoRenderer *renderer,
   else
     x2 = ceil (b->x2);
 
-  x1 = CLAMP (x1, 0, (int) bitmap->width);
-  x2 = CLAMP (x2, 0, (int) bitmap->width);
+  x1 = PB_CLAMP (x1, 0, (int) bitmap->width);
+  x2 = PB_CLAMP (x2, 0, (int) bitmap->width);
 
   for (x = x1; x < x2; x++)
     {
-      double top_left = MAX (t->x1, x);
-      double top_right = MIN (t->x2, x + 1);
-      double bottom_left = MAX (b->x1, x);
-      double bottom_right = MIN (b->x2, x + 1);
+      double top_left = PB_MAX (t->x1, x);
+      double top_right = PB_MIN (t->x2, x + 1);
+      double bottom_left = PB_MAX (b->x1, x);
+      double bottom_right = PB_MIN (b->x2, x + 1);
       double c = 0.5 * dy * ((top_right - top_left) + (bottom_right - bottom_left));
 
       /* When converting to [0,255], we round up. This is intended
@@ -426,7 +427,7 @@ draw_simple_trap (PangoRenderer *renderer,
        */
       int ic = c * 256;
 
-      dest[x] = MIN (dest[x] + ic, 255);
+      dest[x] = PB_MIN (dest[x] + ic, 255);
     }
 }
 
@@ -452,7 +453,7 @@ interpolate_position (Position *result,
  */
 static void
 pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
-				   PangoRenderPart  part G_GNUC_UNUSED,
+				   PangoRenderPart  part PB_UNUSED,
 				   double           y1,
 				   double           x11,
 				   double           x21,
@@ -604,8 +605,8 @@ pango_ft2_render_layout_subpixel (FT_Bitmap   *bitmap,
   PangoFontMap *fontmap;
   PangoRenderer *renderer;
 
-  g_return_if_fail (bitmap != NULL);
-  g_return_if_fail (PANGO_IS_LAYOUT (layout));
+  pb_return_if_fail (bitmap != NULL);
+  pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
   context = pango_layout_get_context (layout);
   fontmap = pango_context_get_font_map (context);
@@ -661,8 +662,8 @@ pango_ft2_render_layout_line_subpixel (FT_Bitmap       *bitmap,
   PangoFontMap *fontmap;
   PangoRenderer *renderer;
 
-  g_return_if_fail (bitmap != NULL);
-  g_return_if_fail (line != NULL);
+  pb_return_if_fail (bitmap != NULL);
+  pb_return_if_fail (line != NULL);
 
   context = pango_layout_get_context (line->layout);
   fontmap = pango_context_get_font_map (context);
@@ -724,9 +725,9 @@ pango_ft2_render_transformed (FT_Bitmap         *bitmap,
   PangoFontMap *fontmap;
   PangoRenderer *renderer;
 
-  g_return_if_fail (bitmap != NULL);
-  g_return_if_fail (glyphs != NULL);
-  g_return_if_fail (PANGO_FT2_IS_FONT (font));
+  pb_return_if_fail (bitmap != NULL);
+  pb_return_if_fail (glyphs != NULL);
+  pb_return_if_fail (PANGO_FT2_IS_FONT (font));
 
   fontmap = PANGO_FC_FONT (font)->fontmap;
   renderer = _pango_ft2_font_map_get_renderer (PANGO_FT2_FONT_MAP (fontmap));

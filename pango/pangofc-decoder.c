@@ -20,17 +20,18 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include "pangofc-decoder.h"
 
 G_DEFINE_ABSTRACT_TYPE (PangoFcDecoder, pango_fc_decoder, G_TYPE_OBJECT)
 
 static void
-pango_fc_decoder_init (PangoFcDecoder *decoder G_GNUC_UNUSED)
+pango_fc_decoder_init (PangoFcDecoder *decoder PB_UNUSED)
 {
 }
 
 static void
-pango_fc_decoder_class_init (PangoFcDecoderClass *klass G_GNUC_UNUSED)
+pango_fc_decoder_class_init (PangoFcDecoderClass *klass PB_UNUSED)
 {
 }
 
@@ -55,7 +56,7 @@ FcCharSet *
 pango_fc_decoder_get_charset (PangoFcDecoder *decoder,
 			      PangoFcFont    *fcfont)
 {
-  g_return_val_if_fail (PANGO_IS_FC_DECODER (decoder), NULL);
+  pb_return_val_if_fail (PANGO_IS_FC_DECODER (decoder), NULL);
 
   return PANGO_FC_DECODER_GET_CLASS (decoder)->get_charset (decoder, fcfont);
 }
@@ -84,7 +85,7 @@ pango_fc_decoder_get_glyph (PangoFcDecoder *decoder,
 			    PangoFcFont    *fcfont,
 			    guint32         wc)
 {
-  g_return_val_if_fail (PANGO_IS_FC_DECODER (decoder), 0);
+  pb_return_val_if_fail (PANGO_IS_FC_DECODER (decoder), 0);
 
   return PANGO_FC_DECODER_GET_CLASS (decoder)->get_glyph (decoder, fcfont, wc);
 }

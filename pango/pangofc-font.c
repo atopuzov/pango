@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-font-private.h"
 #include "pangofc-font-private.h"
@@ -157,7 +158,7 @@ static void
 free_metrics_info (PangoFcMetricsInfo *info)
 {
   pango_font_metrics_unref (info->metrics);
-  g_slice_free (PangoFcMetricsInfo, info);
+  pb_free (info);
 }
 
 static void
@@ -167,8 +168,8 @@ pango_fc_font_finalize (GObject *object)
   PangoFcFontPrivate *priv = fcfont->priv;
   PangoFontMap *fontmap;
 
-  g_slist_foreach (fcfont->metrics_by_lang, (GFunc)free_metrics_info, NULL);
-  g_slist_free (fcfont->metrics_by_lang);
+  pb_slist_foreach (fcfont->metrics_by_lang, (PbFunc)free_metrics_info, NULL);
+  pb_slist_free (fcfont->metrics_by_lang);
 
   fontmap = fcfont->fontmap;
   if (fontmap)
@@ -228,8 +229,8 @@ pango_fc_font_set_property (GObject       *object,
       {
         FcPattern *pattern = g_value_get_pointer (value);
 
-        g_return_if_fail (pattern != NULL);
-        g_return_if_fail (fcfont->font_pattern == NULL);
+        pb_return_if_fail (pattern != NULL);
+        pb_return_if_fail (fcfont->font_pattern == NULL);
 
         FcPatternReference (pattern);
         fcfont->font_pattern = pattern;
@@ -243,7 +244,7 @@ pango_fc_font_set_property (GObject       *object,
       {
         PangoFcFontMap *fcfontmap = PANGO_FC_FONT_MAP (g_value_get_object (value));
 
-        g_return_if_fail (fcfont->fontmap == NULL);
+        pb_return_if_fail (fcfont->fontmap == NULL);
 
         fcfont->fontmap = (PangoFontMap *) fcfontmap;
         if (fcfontmap)
@@ -333,7 +334,7 @@ pango_fc_font_get_variant (PangoFont *font)
 
 static PangoCoverage *
 pango_fc_font_get_coverage (PangoFont     *font,
-			    PangoLanguage *language G_GNUC_UNUSED)
+			    PangoLanguage *language PB_UNUSED)
 {
   PangoFcFont *fcfont = (PangoFcFont *)font;
   PangoFcFontPrivate *priv = fcfont->priv;
@@ -432,7 +433,7 @@ static int
 max_glyph_width (PangoLayout *layout)
 {
   int max_width = 0;
-  GSList *l, *r;
+  PangoSList *l, *r;
 
   for (l = pango_layout_get_lines_readonly (layout); l; l = l->next)
     {
@@ -458,7 +459,7 @@ pango_fc_font_get_metrics (PangoFont     *font,
 {
   PangoFcFont *fcfont = PANGO_FC_FONT (font);
   PangoFcMetricsInfo *info = NULL; /* Quiet gcc */
-  GSList *tmp_list;
+  PangoSList *tmp_list;
   static int in_get_metrics;
 
   const char *sample_str = pango_language_get_sample_string (language);
@@ -483,12 +484,12 @@ pango_fc_font_get_metrics (PangoFont     *font,
       if (!fontmap)
 	return pango_font_metrics_new ();
 
-      info = g_slice_new0 (PangoFcMetricsInfo);
+      info = pb_new0 (PangoFcMetricsInfo, 1);
 
       /* Note: we need to add info to the list before calling
        * into PangoLayout below, to prevent recursion
        */
-      fcfont->metrics_by_lang = g_slist_prepend (fcfont->metrics_by_lang,
+      fcfont->metrics_by_lang = pb_slist_prepend (fcfont->metrics_by_lang,
 						 info);
 
       info->sample_str = sample_str;
@@ -516,7 +517,7 @@ pango_fc_font_get_metrics (PangoFont     *font,
           pango_layout_get_extents (layout, NULL, &extents);
 
           sample_str_width = pango_utf8_strwidth (sample_str);
-          g_assert (sample_str_width > 0);
+          pb_assert (sample_str_width > 0);
           info->metrics->approximate_char_width = extents.width / sample_str_width;
 
           pango_layout_set_text (layout, "0123456789", -1);
@@ -584,7 +585,7 @@ pango_fc_font_real_get_glyph (PangoFcFont *font,
 FT_Face
 pango_fc_font_lock_face (PangoFcFont *font)
 {
-  g_return_val_if_fail (PANGO_IS_FC_FONT (font), NULL);
+  pb_return_val_if_fail (PANGO_IS_FC_FONT (font), NULL);
 
   return PANGO_FC_FONT_LOCK_FACE (font);
 }
@@ -602,7 +603,7 @@ pango_fc_font_lock_face (PangoFcFont *font)
 void
 pango_fc_font_unlock_face (PangoFcFont *font)
 {
-  g_return_if_fail (PANGO_IS_FC_FONT (font));
+  pb_return_if_fail (PANGO_IS_FC_FONT (font));
 
   PANGO_FC_FONT_UNLOCK_FACE (font);
 }
@@ -626,7 +627,7 @@ pango_fc_font_has_char (PangoFcFont *font,
   PangoFcFontPrivate *priv = font->priv;
   FcCharSet *charset;
 
-  g_return_val_if_fail (PANGO_IS_FC_FONT (font), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FC_FONT (font), FALSE);
 
   if (priv->decoder)
     {
@@ -699,7 +700,7 @@ pango_fc_font_get_unknown_glyph (PangoFcFont *font,
 void
 _pango_fc_font_shutdown (PangoFcFont *font)
 {
-  g_return_if_fail (PANGO_IS_FC_FONT (font));
+  pb_return_if_fail (PANGO_IS_FC_FONT (font));
 
   if (PANGO_FC_FONT_GET_CLASS (font)->shutdown)
     PANGO_FC_FONT_GET_CLASS (font)->shutdown (font);
@@ -813,7 +814,7 @@ pango_fc_font_get_raw_extents (PangoFcFont    *fcfont,
 			       PangoRectangle *ink_rect,
 			       PangoRectangle *logical_rect)
 {
-  g_return_if_fail (PANGO_IS_FC_FONT (fcfont));
+  pb_return_if_fail (PANGO_IS_FC_FONT (fcfont));
 
   if (glyph == PANGO_GLYPH_EMPTY)
     {
@@ -944,7 +945,7 @@ pango_fc_font_create_hb_font (PangoFont *font)
   double x_scale, y_scale;
   double pixel_size;
   double point_size;
-  double slant G_GNUC_UNUSED;
+  double slant PB_UNUSED;
 
   x_scale_inv = y_scale_inv = 1.0;
   pixel_size = 1.0;
@@ -1019,8 +1020,8 @@ pango_fc_font_create_hb_font (PangoFont *font)
       if (n_axes == 0)
         goto done;
 
-      axes = g_new0 (hb_ot_var_axis_info_t, n_axes);
-      coords = g_new (float, n_axes);
+      axes = pb_new0 (hb_ot_var_axis_info_t, n_axes);
+      coords = pb_new (float, n_axes);
 
       hb_ot_var_get_axis_infos (hb_face, 0, &n_axes, axes);
       for (i = 0; i < n_axes; i++)
@@ -1046,8 +1047,8 @@ pango_fc_font_create_hb_font (PangoFont *font)
 
       hb_font_set_var_coords_design (hb_font, coords, n_axes);
 
-      g_free (coords);
-      g_free (axes);
+      pb_free (coords);
+      pb_free (axes);
     }
 
 done:

@@ -23,6 +23,7 @@
 #ifndef __PANGOFT2_PRIVATE_H__
 #define __PANGOFT2_PRIVATE_H__
 
+#include "pango-base-private.h"
 #include <pango/pangoft2.h>
 #include <pango/pangofc-fontmap-private.h>
 #include <pango/pango-renderer.h>
@@ -34,14 +35,14 @@
 #if defined(DEBUGGING) && DEBUGGING
 #ifdef __GNUC__
 #define PING(printlist)					\
-(g_print ("%s:%d ", __PRETTY_FUNCTION__, __LINE__),	\
+(pb_print ("%s:%d ", __PRETTY_FUNCTION__, __LINE__),	\
  g_print printlist,					\
- g_print ("\n"))
+ pb_print ("\n"))
 #else
 #define PING(printlist)					\
-(g_print ("%s:%d ", __FILE__, __LINE__),		\
+(pb_print ("%s:%d ", __FILE__, __LINE__),		\
  g_print printlist,					\
- g_print ("\n"))
+ pb_print ("\n"))
 #endif
 #else  /* !DEBUGGING */
 #define PING(printlist)
@@ -60,9 +61,9 @@ struct _PangoFT2Font
 
   int size;
 
-  GSList *metrics_by_lang;
+  PangoSList *metrics_by_lang;
 
-  GHashTable *glyph_info;
+  PbHashTable *glyph_info;
   GDestroyNotify glyph_cache_destroy;
 };
 
