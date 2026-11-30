@@ -22,6 +22,7 @@
 #include "config.h"
 #include "pango-tabs.h"
 #include "pango-impl-utils.h"
+#include "pango-base-private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -82,19 +83,19 @@ pango_tab_array_new (gint     initial_size,
 {
   PangoTabArray *array;
 
-  g_return_val_if_fail (initial_size >= 0, NULL);
+  pb_return_val_if_fail (initial_size >= 0, NULL);
 
   /* alloc enough to treat array->tabs as an array of length
    * size, though it's declared as an array of length 1.
    * If we allowed tab array resizing we'd need to drop this
    * optimization.
    */
-  array = g_slice_new (PangoTabArray);
+  array = pb_new (PangoTabArray, 1);
   array->size = initial_size; array->allocated = initial_size;
 
   if (array->allocated > 0)
     {
-      array->tabs = g_new (PangoTab, array->allocated);
+      array->tabs = pb_new (PangoTab, array->allocated);
       init_tabs (array, 0, array->allocated);
     }
   else
@@ -132,7 +133,7 @@ pango_tab_array_new_with_positions (gint           size,
   va_list args;
   int i;
 
-  g_return_val_if_fail (size >= 0, NULL);
+  pb_return_val_if_fail (size >= 0, NULL);
 
   array = pango_tab_array_new (size, positions_in_pixels);
 
@@ -184,7 +185,7 @@ pango_tab_array_copy (PangoTabArray *src)
 {
   PangoTabArray *copy;
 
-  g_return_val_if_fail (src != NULL, NULL);
+  pb_return_val_if_fail (src != NULL, NULL);
 
   copy = pango_tab_array_new (src->size, src->positions_in_pixels);
 
@@ -203,11 +204,11 @@ pango_tab_array_copy (PangoTabArray *src)
 void
 pango_tab_array_free (PangoTabArray *tab_array)
 {
-  g_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_array != NULL);
 
-  g_free (tab_array->tabs);
+  pb_free (tab_array->tabs);
 
-  g_slice_free (PangoTabArray, tab_array);
+  pb_free (tab_array);
 }
 
 /**
@@ -221,7 +222,7 @@ pango_tab_array_free (PangoTabArray *tab_array)
 gint
 pango_tab_array_get_size (PangoTabArray *tab_array)
 {
-  g_return_val_if_fail (tab_array != NULL, 0);
+  pb_return_val_if_fail (tab_array != NULL, 0);
 
   return tab_array->size;
 }
@@ -251,7 +252,7 @@ pango_tab_array_resize (PangoTabArray *tab_array,
       while (new_size > tab_array->allocated)
         tab_array->allocated = tab_array->allocated * 2;
 
-      tab_array->tabs = g_renew (PangoTab, tab_array->tabs,
+      tab_array->tabs = pb_renew (PangoTab, tab_array->tabs,
                                  tab_array->allocated);
 
       init_tabs (tab_array, current_end, tab_array->allocated);
@@ -275,9 +276,9 @@ pango_tab_array_set_tab (PangoTabArray *tab_array,
                          PangoTabAlign  alignment,
                          gint           location)
 {
-  g_return_if_fail (tab_array != NULL);
-  g_return_if_fail (tab_index >= 0);
-  g_return_if_fail (location >= 0);
+  pb_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_index >= 0);
+  pb_return_if_fail (location >= 0);
 
   if (tab_index >= tab_array->size)
     pango_tab_array_resize (tab_array, tab_index + 1);
@@ -301,9 +302,9 @@ pango_tab_array_get_tab (PangoTabArray *tab_array,
                          PangoTabAlign *alignment,
                          gint          *location)
 {
-  g_return_if_fail (tab_array != NULL);
-  g_return_if_fail (tab_index < tab_array->size);
-  g_return_if_fail (tab_index >= 0);
+  pb_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_index < tab_array->size);
+  pb_return_if_fail (tab_index >= 0);
 
   if (alignment)
     *alignment = tab_array->tabs[tab_index].alignment;
@@ -333,13 +334,13 @@ pango_tab_array_get_tabs (PangoTabArray *tab_array,
 {
   gint i;
 
-  g_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_array != NULL);
 
   if (alignments)
-    *alignments = g_new (PangoTabAlign, tab_array->size);
+    *alignments = pb_new (PangoTabAlign, tab_array->size);
 
   if (locations)
-    *locations = g_new (gint, tab_array->size);
+    *locations = pb_new (gint, tab_array->size);
 
   i = 0;
   while (i < tab_array->size)
@@ -365,7 +366,7 @@ pango_tab_array_get_tabs (PangoTabArray *tab_array,
 gboolean
 pango_tab_array_get_positions_in_pixels (PangoTabArray *tab_array)
 {
-  g_return_val_if_fail (tab_array != NULL, FALSE);
+  pb_return_val_if_fail (tab_array != NULL, FALSE);
 
   return tab_array->positions_in_pixels;
 }
@@ -384,7 +385,7 @@ void
 pango_tab_array_set_positions_in_pixels (PangoTabArray *tab_array,
                                          gboolean       positions_in_pixels)
 {
-  g_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_array != NULL);
 
   tab_array->positions_in_pixels = positions_in_pixels;
 }
@@ -420,37 +421,37 @@ pango_tab_array_set_positions_in_pixels (PangoTabArray *tab_array,
 char *
 pango_tab_array_to_string (PangoTabArray *tab_array)
 {
-  GString *s;
+  PbString *s;
 
-  s = g_string_new ("");
+  s = pb_string_new ("");
 
   for (int i = 0; i < tab_array->size; i++)
     {
       if (i > 0)
-        g_string_append_c (s, '\n');
+        pb_string_append_c (s, '\n');
 
       if (tab_array->tabs[i].alignment == PANGO_TAB_RIGHT)
-        g_string_append (s, "right:");
+        pb_string_append (s, "right:");
       else if (tab_array->tabs[i].alignment == PANGO_TAB_CENTER)
-        g_string_append (s, "center:");
+        pb_string_append (s, "center:");
       else if (tab_array->tabs[i].alignment == PANGO_TAB_DECIMAL)
-        g_string_append (s, "decimal:");
+        pb_string_append (s, "decimal:");
 
-      g_string_append_printf (s, "%d", tab_array->tabs[i].location);
+      pb_string_append_printf (s, "%d", tab_array->tabs[i].location);
       if (tab_array->positions_in_pixels)
-        g_string_append (s, "px");
+        pb_string_append (s, "px");
 
       if (tab_array->tabs[i].decimal_point != 0)
-        g_string_append_printf (s, ":%d", tab_array->tabs[i].decimal_point);
+        pb_string_append_printf (s, ":%d", tab_array->tabs[i].decimal_point);
     }
 
-  return g_string_free (s, FALSE);
+  return pb_string_free (s, FALSE);
 }
 
 static const char *
 skip_whitespace (const char *p)
 {
-  while (g_ascii_isspace (*p))
+  while (pb_ascii_isspace (*p))
     p++;
   return p;
 }
@@ -488,22 +489,22 @@ pango_tab_array_from_string (const char *text)
       gint64 pos;
       PangoTabAlign align;
 
-      if (g_str_has_prefix (p, "left:"))
+      if (pb_str_has_prefix (p, "left:"))
         {
           align = PANGO_TAB_LEFT;
           p += strlen ("left:");
         }
-      else if (g_str_has_prefix (p, "right:"))
+      else if (pb_str_has_prefix (p, "right:"))
         {
           align = PANGO_TAB_RIGHT;
           p += strlen ("right:");
         }
-      else if (g_str_has_prefix (p, "center:"))
+      else if (pb_str_has_prefix (p, "center:"))
         {
           align = PANGO_TAB_CENTER;
           p += strlen ("center:");
         }
-      else if (g_str_has_prefix (p, "decimal:"))
+      else if (pb_str_has_prefix (p, "decimal:"))
         {
           align = PANGO_TAB_DECIMAL;
           p += strlen ("decimal:");
@@ -513,10 +514,10 @@ pango_tab_array_from_string (const char *text)
           align = PANGO_TAB_LEFT;
         }
 
-      pos = g_ascii_strtoll (p, &endp, 10);
+      pos = pb_ascii_strtoll (p, &endp, 10);
       if (pos < 0 ||
           (pixels && *endp != 'p') ||
-          (!pixels && !g_ascii_isspace (*endp) && *endp != ':' && *endp != '\0')) goto fail;
+          (!pixels && !pb_ascii_isspace (*endp) && *endp != ':' && *endp != '\0')) goto fail;
 
       pango_tab_array_set_tab (array, i, align, pos);
 
@@ -532,8 +533,8 @@ pango_tab_array_from_string (const char *text)
           gunichar ch;
 
           p++;
-          ch = g_ascii_strtoll (p, &endp, 10);
-          if (!g_ascii_isspace (*endp) && *endp != '\0') goto fail;
+          ch = pb_ascii_strtoll (p, &endp, 10);
+          if (!pb_ascii_isspace (*endp) && *endp != '\0') goto fail;
 
           pango_tab_array_set_decimal_point (array, i, ch);
 
@@ -577,8 +578,8 @@ pango_tab_array_set_decimal_point (PangoTabArray *tab_array,
                                    int            tab_index,
                                    gunichar       decimal_point)
 {
-  g_return_if_fail (tab_array != NULL);
-  g_return_if_fail (tab_index >= 0);
+  pb_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_index >= 0);
 
   if (tab_index >= tab_array->size)
     pango_tab_array_resize (tab_array, tab_index + 1);
@@ -606,9 +607,9 @@ gunichar
 pango_tab_array_get_decimal_point (PangoTabArray *tab_array,
                                    int            tab_index)
 {
-  g_return_val_if_fail (tab_array != NULL, 0);
-  g_return_val_if_fail (tab_index < tab_array->size, 0);
-  g_return_val_if_fail (tab_index >= 0, 0);
+  pb_return_val_if_fail (tab_array != NULL, 0);
+  pb_return_val_if_fail (tab_index < tab_array->size, 0);
+  pb_return_val_if_fail (tab_index >= 0, 0);
 
   return tab_array->tabs[tab_index].decimal_point;
 }
@@ -633,7 +634,7 @@ compare_tabs (const void *p1, const void *p2)
 void
 pango_tab_array_sort (PangoTabArray *tab_array)
 {
-  g_return_if_fail (tab_array != NULL);
+  pb_return_if_fail (tab_array != NULL);
 
   qsort (tab_array->tabs, tab_array->size, sizeof (PangoTab), compare_tabs);
 }
