@@ -27,6 +27,7 @@
 #include <glib-object.h>
 #include <pango/pango.h>
 #include <hb-ot.h>
+#include "pango-unicode-private.h"
 
 G_BEGIN_DECLS
 
@@ -62,8 +63,8 @@ GSList *_pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
 static inline G_GNUC_UNUSED int
 pango_unichar_width (gunichar c)
 {
-  return G_UNLIKELY (g_unichar_iszerowidth (c)) ? 0 :
-	   G_UNLIKELY (g_unichar_iswide (c)) ? 2 : 1;
+  return G_UNLIKELY (pb_unichar_iszerowidth (c)) ? 0 :
+	   G_UNLIKELY (pb_unichar_iswide (c)) ? 2 : 1;
 }
 
 static G_GNUC_UNUSED glong
