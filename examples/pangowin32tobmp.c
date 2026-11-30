@@ -22,18 +22,13 @@
 
 #include "config.h"
 
-#include <glib.h>
 #include <stdlib.h>
-#include "pango.h"
-#include "pango-impl-utils.h"
-#include "pangowin32.h"
+#include <pango/pango.h>
+#include <pango/pangowin32.h>
 
 
 #include <errno.h>
 #include <string.h>
-#ifndef G_OS_WIN32
-#include <unistd.h>
-#endif
 #include <stdio.h>
 #include <locale.h>
 
@@ -42,16 +37,22 @@
 static HDC pre_render (int width, int height);
 static void post_render (HDC hdc, const char* sFile);
 
-static float
-calc_duration (GTimeVal *tv1, GTimeVal *tv0)
+/* The time in seconds. */
+static double
+now (void)
 {
-  return (  ((float)tv1->tv_sec - tv0->tv_sec)
-	  + (tv1->tv_usec - tv0->tv_usec) / 1000000.0);
+  return GetTickCount64 () / 1000.0;
+}
+
+static float
+calc_duration (double t1, double t0)
+{
+  return (float) (t1 - t0);
 }
 
 static int
-compare_font_family (gconstpointer a,
-                     gconstpointer b)
+compare_font_family (const void *a,
+                     const void *b)
 {
   PangoFontFamily **aa = (PangoFontFamily **)a;
   PangoFontFamily **bb = (PangoFontFamily **)b;
@@ -68,11 +69,11 @@ int main (int argc, char **argv)
   PangoFontFamily** families = NULL;
   PangoFontFace** faces = NULL;
   int nb, i;
-  gchar* family_name = NULL;
-  PangoLanguage *lang = pango_language_from_string (g_win32_getlocale ());
+  char* family_name = NULL;
+  PangoLanguage *lang = pango_language_get_default ();
   HDC hdc = NULL;
   int line = 0;
-  GTimeVal tv0, tv1;
+  double tv0, tv1;
   int my_font_size = 12;
 
   printf ("# Pango Font Test\n"
@@ -91,7 +92,7 @@ int main (int argc, char **argv)
       char *std_fonts[] = {"Sans 12", "Serif 12", "Monospace 12"};
 
       /* try to load some fonts often hardcoded */
-      for (i = 0; i < G_N_ELEMENTS (std_fonts); i++)
+      for (i = 0; i < (int) (sizeof (std_fonts) / sizeof (std_fonts[0])); i++)
 	{
 	  PangoFontDescription *desc = pango_font_description_from_string(std_fonts[i]);
 
@@ -104,20 +105,26 @@ int main (int argc, char **argv)
   else
     {
       PangoFontDescription *desc = NULL;
-      GString *s;
+      size_t total = 1;
+      char *s;
 
-      s = g_string_new (argv[1]);
+      for (i = 1; i < argc; i++)
+	total += strlen (argv[i]) + 1;
+
+      s = malloc (total);
+      strcpy (s, argv[1]);
       for (i = 2; i < argc; i++)
 	{
-	  s = g_string_append_c (s, ' ');
-	  s = g_string_append (s, argv[i]);
+	  strcat (s, " ");
+	  strcat (s, argv[i]);
 
 	  if (0 != atoi (argv[i]))
 	    my_font_size = atoi (argv[i]);
 	}
 
-      desc = pango_font_description_from_string(s->str);
-      family_name = g_strdup (pango_font_description_get_family (desc));
+      desc = pango_font_description_from_string (s);
+      free (s);
+      family_name = _strdup (pango_font_description_get_family (desc));
 
       font = pango_font_map_load_font (fontmap, context, desc);
 
@@ -141,16 +148,16 @@ int main (int argc, char **argv)
       /* Get on the family faces. No simple way ? */
       for (i = 0; i < nb; i++)
 	{
-	  if (0 == g_ascii_strcasecmp (pango_font_family_get_name (families[i]), family_name))
+	  if (0 == _stricmp (pango_font_family_get_name (families[i]), family_name))
 	    {
 	      pango_font_family_list_faces (families[i], &faces, &nb);
 	      /* now nb is the number of faces */
 	      break;
 	    }
 	}
-      g_free (families);
+      free (families);
       families = NULL;
-      g_free (family_name);
+      free (family_name);
       family_name = NULL;
     }
 
@@ -179,16 +186,16 @@ int main (int argc, char **argv)
       weight = pango_font_description_get_weight (desc);
       style  = pango_font_description_get_style  (desc);
 
-      g_print ("%s; Style: %d; Weight: %d\n",
+      printf ("%s; Style: %d; Weight: %d\n",
 	       f_name, style, weight);
 
       /* give it an arbitray size to load it */
       pango_font_description_set_size (desc, my_font_size * PANGO_SCALE);
 
-      g_get_current_time (&tv0);
+      tv0 = now ();
       font = pango_font_map_load_font (fontmap, context, desc);
-      g_get_current_time (&tv1);
-      g_print ("\tpango_font_map_load_font took %.3f sec\n", calc_duration (&tv1, &tv0));
+      tv1 = now ();
+      printf ("\tpango_font_map_load_font took %.3f sec\n", calc_duration (tv1, tv0));
 
       if (font)
 	{
@@ -198,10 +205,10 @@ int main (int argc, char **argv)
 		     "abcdefghijklmnopqrstuvwxyz"
 		     "1234567890 -+*/!\xc2\xa7$%&()[]{}<>|#=?@";
 
-	  g_get_current_time (&tv0);
+	  tv0 = now ();
 	  coverage = pango_font_get_coverage (font, lang);
-	  g_get_current_time (&tv1);
-	  g_print ("\tpango_font_get_coverage took %.3f sec\n", calc_duration (&tv1, &tv0));
+	  tv1 = now ();
+	  printf ("\tpango_font_get_coverage took %.3f sec\n", calc_duration (tv1, tv0));
 
 	  /* ... */
 	  pango_context_set_language (context, lang);
@@ -217,22 +224,25 @@ int main (int argc, char **argv)
 	  if (hdc)
 	    {
 	      /* the positioning isn't correct */
-	      char* name = g_strdup_printf ("%s (%s%s)",
-					    f_name,
-					    weight == PANGO_WEIGHT_NORMAL ? "n" :
-					      (weight == PANGO_WEIGHT_HEAVY ? "h" :
-					      (weight > PANGO_WEIGHT_NORMAL ? "b" : "l")),
-					    style == PANGO_STYLE_OBLIQUE ? "o" :
-					      (style == PANGO_STYLE_ITALIC ? "i" : "n"));
+	      size_t name_len = strlen (f_name) + 16;
+	      char* name = malloc (name_len);
+
+	      snprintf (name, name_len, "%s (%s%s)",
+			f_name,
+			weight == PANGO_WEIGHT_NORMAL ? "n" :
+			  (weight == PANGO_WEIGHT_HEAVY ? "h" :
+			  (weight > PANGO_WEIGHT_NORMAL ? "b" : "l")),
+			style == PANGO_STYLE_OBLIQUE ? "o" :
+			  (style == PANGO_STYLE_ITALIC ? "i" : "n"));
 
 	      TextOut (hdc, 0, line, name, strlen(name));
-	      g_get_current_time (&tv0);
+	      tv0 = now ();
 	      pango_win32_render (hdc, font, glyphs, 200, line);
-	      g_get_current_time (&tv1);
-	      g_print ("\tpango_win32_render took %.3f sec\n",
-		       calc_duration (&tv1, &tv0));
+	      tv1 = now ();
+	      printf ("\tpango_win32_render took %.3f sec\n",
+		       calc_duration (tv1, tv0));
 	      line += (3 * my_font_size / 2);
-	      g_free(name);
+	      free (name);
 	    }
 
 	  /* free glyphs, ... */
@@ -248,8 +258,8 @@ int main (int argc, char **argv)
   if (hdc)
     post_render (hdc, "pango-fonts.bmp");
 
-  g_free (families);
-  g_free (faces);
+  free (families);
+  free (faces);
 
   return 0;
 }
