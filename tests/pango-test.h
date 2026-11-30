@@ -174,6 +174,7 @@ typedef struct { const char *name; PangoTestOptKind kind; void *arg; const char 
 /* The options start with --. A bool option has no value. A string option has
  * the value in the next argument or after "=". The options that are not in the
  * list stay in argv. */
+void  pango_test_setenv (const char *name, const char *value);
 void  pango_test_usleep (unsigned long microseconds);
 
 void  pango_test_parse_options (int *argc, char ***argv, const PangoTestOption *options);

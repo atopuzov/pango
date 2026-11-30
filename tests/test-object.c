@@ -67,10 +67,10 @@ static int class_inits;
 typedef struct { PangoObject parent; } TestSpeakerDummy;
 typedef struct { PangoObjectClass parent_class; } TestSpeakerDummyClass;
 
+PANGO_DEFINE_ABSTRACT_TYPE (TestSpeakerDummy, test_speaker_dummy, PANGO_TYPE_OBJECT)
+
 static void test_speaker_dummy_init (TestSpeakerDummy *self) { }
 static void test_speaker_dummy_class_init (TestSpeakerDummyClass *klass) { }
-
-PANGO_DEFINE_ABSTRACT_TYPE (TestSpeakerDummy, test_speaker_dummy, PANGO_TYPE_OBJECT)
 
 static PangoType
 test_speaker_get_type (void)
@@ -480,6 +480,8 @@ typedef struct { PangoObjectClass parent_class; } TestLazyClass;
 
 static int lazy_class_inits;
 
+PANGO_DEFINE_TYPE (TestLazy, test_lazy, PANGO_TYPE_OBJECT)
+
 static void test_lazy_init (TestLazy *self) { }
 static void
 test_lazy_class_init (TestLazyClass *klass)
@@ -487,8 +489,6 @@ test_lazy_class_init (TestLazyClass *klass)
   pb_atomic_int_inc (&lazy_class_inits);
   pango_test_usleep (20000);
 }
-
-PANGO_DEFINE_TYPE (TestLazy, test_lazy, PANGO_TYPE_OBJECT)
 
 static int lazy_created;
 

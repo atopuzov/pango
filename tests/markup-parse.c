@@ -280,7 +280,7 @@ main (int argc, char *argv[])
   const char *name;
   char *path;
 
-  setenv ("LC_ALL", "en_US.UTF8", true);
+  pango_test_setenv ("LC_ALL", "en_US.UTF8");
   setlocale (LC_ALL, "");
 
   /* allow to easily generate expected output for new test cases */

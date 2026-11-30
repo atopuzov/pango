@@ -207,6 +207,7 @@ if build_pangoft2
   golden_backends += 'fc'
 endif
 
+if pango_cairo_backends.contains('png')
 golden_render = executable('golden-render', 'golden-render.c',
                            dependencies: [ libpangocairo_dep ] + (build_pangoft2 ? [ libpangoft2_dep ] : []),
                            include_directories: root_inc,
@@ -221,3 +222,4 @@ foreach backend : golden_backends
        env: test_env,
        suite: 'pango')
 endforeach
+endif

@@ -277,6 +277,16 @@ pango_test_rand_bit (void)
 }
 
 void
+pango_test_setenv (const char *name, const char *value)
+{
+#ifdef _WIN32
+  _putenv_s (name, value);
+#else
+  setenv (name, value, 1);
+#endif
+}
+
+void
 pango_test_usleep (unsigned long microseconds)
 {
 #ifdef _WIN32
@@ -470,7 +480,22 @@ pango_test_run_command (const char *const *argv, PangoError **error)
   char buf[4096];
   size_t n;
   int status;
+  bool not_found;
 
+#ifdef _WIN32
+  /* cmd.exe: quote each argument with double quotes. The whole command
+   * has one more pair of quotes. */
+  pb_string_append_c (cmd, '"');
+  for (int i = 0; argv[i]; i++)
+    {
+      if (i)
+        pb_string_append_c (cmd, ' ');
+      pb_string_append_c (cmd, '"');
+      pb_string_append (cmd, argv[i]);
+      pb_string_append_c (cmd, '"');
+    }
+  pb_string_append_c (cmd, '"');
+#else
   for (int i = 0; argv[i]; i++)
     {
       if (i)
@@ -485,8 +510,13 @@ pango_test_run_command (const char *const *argv, PangoError **error)
         }
       pb_string_append_c (cmd, '\'');
     }
+#endif
 
+#ifdef _WIN32
+  p = _popen (cmd->str, "r");
+#else
   p = popen (cmd->str, "r");
+#endif
   pb_string_free (cmd, true);
   if (!p)
     {
@@ -502,10 +532,17 @@ pango_test_run_command (const char *const *argv, PangoError **error)
 
   while ((n = fread (buf, 1, sizeof buf, p)) > 0)
     pb_string_append_len (out, buf, (ptrdiff_t) n);
+#ifdef _WIN32
+  status = _pclose (p);
+  /* cmd.exe gives the exit status 1 and no output for a command that it
+   * does not find. diff has output when it gives the status 1. */
+  not_found = (status == 1 && out->len == 0);
+#else
   status = pclose (p);
-
   /* The shell uses the exit status 127 for a command that it does not find. */
-  if (status != -1 && WIFEXITED (status) && WEXITSTATUS (status) == 127)
+  not_found = (status != -1 && WIFEXITED (status) && WEXITSTATUS (status) == 127);
+#endif
+  if (not_found)
     {
       PangoError *e = NULL;
 
