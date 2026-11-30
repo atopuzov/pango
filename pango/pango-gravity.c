@@ -22,6 +22,7 @@
 #include "config.h"
 
 #include "pango-gravity.h"
+#include "pango-base-private.h"
 
 #include <math.h>
 
@@ -33,7 +34,7 @@
  *
  * Note that [method@Pango.Matrix.rotate] takes angle in degrees, not radians.
  * So, to call [method@Pango.Matrix,rotate] with the output of this function
- * you should multiply it by (180. / G_PI).
+ * you should multiply it by (180. / PB_PI).
  *
  * Return value: the rotation value corresponding to @gravity.
  *
@@ -44,16 +45,16 @@ pango_gravity_to_rotation (PangoGravity gravity)
 {
   double rotation;
 
-  g_return_val_if_fail (gravity != PANGO_GRAVITY_AUTO, 0);
+  pb_return_val_if_fail (gravity != PANGO_GRAVITY_AUTO, 0);
 
   switch (gravity)
     {
       default:
       case PANGO_GRAVITY_AUTO: /* shut gcc up */
       case PANGO_GRAVITY_SOUTH:	rotation =  0;		break;
-      case PANGO_GRAVITY_NORTH:	rotation =  G_PI;	break;
-      case PANGO_GRAVITY_EAST:	rotation = -G_PI_2;	break;
-      case PANGO_GRAVITY_WEST:	rotation = +G_PI_2;	break;
+      case PANGO_GRAVITY_NORTH:	rotation =  PB_PI;	break;
+      case PANGO_GRAVITY_EAST:	rotation = -PB_PI_2;	break;
+      case PANGO_GRAVITY_WEST:	rotation = +PB_PI_2;	break;
     }
 
   return rotation;
@@ -340,9 +341,9 @@ const PangoScriptProperties script_properties[] =
 static PangoScriptProperties
 get_script_properties (PangoScript script)
 {
-  g_return_val_if_fail (script >= 0, script_properties[0]);
+  pb_return_val_if_fail (script >= 0, script_properties[0]);
 
-  if ((guint)script >= G_N_ELEMENTS (script_properties))
+  if ((guint)script >= PB_N_ELEMENTS (script_properties))
     return script_properties[0];
 
   return script_properties[script];
@@ -415,7 +416,7 @@ pango_gravity_get_for_script_and_width (PangoScript      script,
   PangoScriptProperties props = get_script_properties (script);
   gboolean vertical;
 
-  if (G_UNLIKELY (base_gravity == PANGO_GRAVITY_AUTO))
+  if (PB_UNLIKELY (base_gravity == PANGO_GRAVITY_AUTO))
     base_gravity = props.preferred_gravity;
 
   vertical = PANGO_GRAVITY_IS_VERTICAL (base_gravity);
@@ -426,7 +427,7 @@ pango_gravity_get_for_script_and_width (PangoScript      script,
    *
    * Wide characters are always upright.
    */
-  if (G_LIKELY (!vertical || wide))
+  if (PB_LIKELY (!vertical || wide))
     return base_gravity;
 
   /* If here, we have a narrow character in a vertical gravity setting.
