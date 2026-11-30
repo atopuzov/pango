@@ -19,17 +19,17 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include <math.h>
 
 #define matrix_equal(m1, m2) \
-  (G_APPROX_VALUE ((m1)->xx, (m2)->xx, 0.0001) && \
-   G_APPROX_VALUE ((m1)->xy, (m2)->xy, 0.0001) && \
-   G_APPROX_VALUE ((m1)->yx, (m2)->yx, 0.0001) && \
-   G_APPROX_VALUE ((m1)->yy, (m2)->yy, 0.0001) && \
-   G_APPROX_VALUE ((m1)->x0, (m2)->x0, 0.0001) && \
-   G_APPROX_VALUE ((m1)->y0, (m2)->y0, 0.0001))
+  (PANGO_APPROX_VALUE ((m1)->xx, (m2)->xx, 0.0001) && \
+   PANGO_APPROX_VALUE ((m1)->xy, (m2)->xy, 0.0001) && \
+   PANGO_APPROX_VALUE ((m1)->yx, (m2)->yx, 0.0001) && \
+   PANGO_APPROX_VALUE ((m1)->yy, (m2)->yy, 0.0001) && \
+   PANGO_APPROX_VALUE ((m1)->x0, (m2)->x0, 0.0001) && \
+   PANGO_APPROX_VALUE ((m1)->y0, (m2)->y0, 0.0001))
 
 static void
 test_matrix_translate (void)
@@ -40,7 +40,7 @@ test_matrix_translate (void)
   pango_matrix_translate (&m, 10, 10);
   pango_matrix_translate (&m, -10, -10);
 
-  g_assert_true (matrix_equal (&m, &m2));
+  pango_assert_true (matrix_equal (&m, &m2));
 }
 
 static void
@@ -54,7 +54,7 @@ test_matrix_rotate (void)
   pango_matrix_rotate (&m, 90);
   pango_matrix_rotate (&m, 90);
 
-  g_assert_true (matrix_equal (&m, &m2));
+  pango_assert_true (matrix_equal (&m, &m2));
 }
 
 static void
@@ -67,7 +67,7 @@ test_matrix_scale(void)
   m2.xx = 4;
   m2.yy = 5;
 
-  g_assert_true (matrix_equal (&m, &m2));
+  pango_assert_true (matrix_equal (&m, &m2));
 }
 
 static void
@@ -82,7 +82,7 @@ test_matrix_concat (void)
   pango_matrix_concat (m2, &m);
   pango_matrix_concat (m2, &m);
 
-  g_assert_true (matrix_equal (&id, m2));
+  pango_assert_true (matrix_equal (&id, m2));
 
   pango_matrix_free (m2);
 }
@@ -96,14 +96,14 @@ test_matrix_font_scale (void)
   pango_matrix_scale (&m, 2, 3);
 
   pango_matrix_get_font_scale_factors (&m, &x, &y);
-  g_assert_cmpfloat (x, ==, 2);
-  g_assert_cmpfloat (y, ==, 3);
-  g_assert_cmpfloat (pango_matrix_get_font_scale_factor (&m), ==, 3);
+  pango_assert_cmpfloat (x, ==, 2);
+  pango_assert_cmpfloat (y, ==, 3);
+  pango_assert_cmpfloat (pango_matrix_get_font_scale_factor (&m), ==, 3);
 
   pango_matrix_rotate (&m, 90);
   pango_matrix_get_font_scale_factors (&m, &x, &y);
-  g_assert_cmpfloat (x, ==, 3);
-  g_assert_cmpfloat (y, ==, 2);
+  pango_assert_cmpfloat (x, ==, 3);
+  pango_assert_cmpfloat (y, ==, 2);
 }
 
 static void
@@ -121,8 +121,8 @@ test_matrix_transform_point (void)
 
   pango_matrix_transform_point (&m, &x, &y);
 
-  g_assert_cmpfloat_with_epsilon (x, 1, 0.001);
-  g_assert_cmpfloat_with_epsilon (y, 5, 0.001);
+  pango_assert_cmpfloat_with_epsilon (x, 1, 0.001);
+  pango_assert_cmpfloat_with_epsilon (y, 5, 0.001);
 }
 
 static void
@@ -140,8 +140,8 @@ test_matrix_transform_distance (void)
 
   pango_matrix_transform_distance (&m, &x, &y);
 
-  g_assert_cmpfloat_with_epsilon (x, 0, 0.001);
-  g_assert_cmpfloat_with_epsilon (y, 4, 0.001);
+  pango_assert_cmpfloat_with_epsilon (x, 0, 0.001);
+  pango_assert_cmpfloat_with_epsilon (y, 4, 0.001);
 }
 
 static void
@@ -159,10 +159,10 @@ test_matrix_transform_rect (void)
 
   pango_matrix_transform_rectangle (&m, &rect);
 
-  g_assert_cmpfloat_with_epsilon (rect.x, 0, 0.5);
-  g_assert_cmpfloat_with_epsilon (rect.y, - G_SQRT2  / 2 * PANGO_SCALE, 0.5);
-  g_assert_cmpfloat_with_epsilon (rect.width, G_SQRT2 * PANGO_SCALE, 0.5);
-  g_assert_cmpfloat_with_epsilon (rect.height, G_SQRT2 * PANGO_SCALE, 0.5);
+  pango_assert_cmpfloat_with_epsilon (rect.x, 0, 0.5);
+  pango_assert_cmpfloat_with_epsilon (rect.y, - 1.41421356237309504880  / 2 * PANGO_SCALE, 0.5);
+  pango_assert_cmpfloat_with_epsilon (rect.width, 1.41421356237309504880 * PANGO_SCALE, 0.5);
+  pango_assert_cmpfloat_with_epsilon (rect.height, 1.41421356237309504880 * PANGO_SCALE, 0.5);
 }
 
 static void
@@ -180,10 +180,10 @@ test_matrix_transform_pixel_rect (void)
 
   pango_matrix_transform_pixel_rectangle (&m, &rect);
 
-  g_assert_cmpfloat_with_epsilon (rect.x, 0, 0.1);
-  g_assert_cmpfloat_with_epsilon (rect.y, -1, 0.1);
-  g_assert_cmpfloat_with_epsilon (rect.width, 2, 0.1);
-  g_assert_cmpfloat_with_epsilon (rect.height, 2, 0.1);
+  pango_assert_cmpfloat_with_epsilon (rect.x, 0, 0.1);
+  pango_assert_cmpfloat_with_epsilon (rect.y, -1, 0.1);
+  pango_assert_cmpfloat_with_epsilon (rect.width, 2, 0.1);
+  pango_assert_cmpfloat_with_epsilon (rect.height, 2, 0.1);
 }
 
 static void
@@ -194,37 +194,37 @@ test_matrix_slant_ratio (void)
   double r;
 
   r = pango_matrix_get_slant_ratio (&m);
-  g_assert_cmphex (r, ==, 0.2);
+  pango_assert_cmphex (r, ==, 0.2);
 
   pango_matrix_rotate (&m, 45);
 
   r = pango_matrix_get_slant_ratio (&m);
-  g_assert_cmphex (r, ==, 0.2);
+  pango_assert_cmphex (r, ==, 0.2);
 
   pango_matrix_scale (&m, 2, 3);
 
   r = pango_matrix_get_slant_ratio (&m);
-  g_assert_cmphex (r, ==, 0.2);
+  pango_assert_cmphex (r, ==, 0.2);
 
   r = pango_matrix_get_slant_ratio (&m2);
-  g_assert_cmphex (r, ==, 0.4);
+  pango_assert_cmphex (r, ==, 0.4);
 }
 
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/matrix/translate", test_matrix_translate);
-  g_test_add_func ("/matrix/rotate", test_matrix_rotate);
-  g_test_add_func ("/matrix/scale", test_matrix_scale);
-  g_test_add_func ("/matrix/concat", test_matrix_concat);
-  g_test_add_func ("/matrix/font-scale", test_matrix_font_scale);
-  g_test_add_func ("/matrix/transform-point", test_matrix_transform_point);
-  g_test_add_func ("/matrix/transform-distance", test_matrix_transform_distance);
-  g_test_add_func ("/matrix/transform-rect", test_matrix_transform_rect);
-  g_test_add_func ("/matrix/transform-pixel-rect", test_matrix_transform_pixel_rect);
-  g_test_add_func ("/matrix/slant-ratio", test_matrix_slant_ratio);
+  pango_test_add_func ("/matrix/translate", test_matrix_translate);
+  pango_test_add_func ("/matrix/rotate", test_matrix_rotate);
+  pango_test_add_func ("/matrix/scale", test_matrix_scale);
+  pango_test_add_func ("/matrix/concat", test_matrix_concat);
+  pango_test_add_func ("/matrix/font-scale", test_matrix_font_scale);
+  pango_test_add_func ("/matrix/transform-point", test_matrix_transform_point);
+  pango_test_add_func ("/matrix/transform-distance", test_matrix_transform_distance);
+  pango_test_add_func ("/matrix/transform-rect", test_matrix_transform_rect);
+  pango_test_add_func ("/matrix/transform-pixel-rect", test_matrix_transform_pixel_rect);
+  pango_test_add_func ("/matrix/slant-ratio", test_matrix_slant_ratio);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
