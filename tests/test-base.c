@@ -156,7 +156,8 @@ test_numbers (void)
 {
   char buf[PB_ASCII_DTOSTR_BUF_SIZE];
   char *end;
-  const char *saved = setlocale (LC_ALL, NULL);
+  /* A later setlocale call can overwrite the string: copy it. */
+  char *saved = pb_strdup (setlocale (LC_ALL, NULL));
   const char *loc = setlocale (LC_ALL, "de_DE.UTF-8");
 
   if (!loc)
@@ -181,6 +182,7 @@ test_numbers (void)
   pango_assert_cmpint (pb_ascii_strtoll ("ff", &end, 16), ==, 255);
 
   setlocale (LC_ALL, saved);
+  pb_free (saved);
 }
 
 static void
