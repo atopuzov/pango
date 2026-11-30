@@ -1619,7 +1619,7 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
       if (!buffer)
         continue;
 
-      family_name = g_utf8_casefold (buffer, -1);
+      family_name = pb_utf8_casefold (buffer, -1);
 
       family = g_hash_table_lookup (ctfontmap->families, family_name);
       if (!family)
@@ -1662,7 +1662,7 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
     if (g_ascii_strcasecmp (family->family_name, "Monospace") == 0)
       family->is_monospace = TRUE;
     g_hash_table_insert (ctfontmap->families,
-                         g_utf8_casefold (family->family_name, -1), family);
+                         pb_utf8_casefold (family->family_name, -1), family);
   }
   /* Insert .AppleSystemUIFont because it isn't included in the result
    * set from CTFontCollectionCreateFromAvailableFonts. If it's not
@@ -1671,7 +1671,7 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
   family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
   family->family_name = g_strdup (".AppleSystemUIFont");
     g_hash_table_insert (ctfontmap->families,
-                         g_utf8_casefold (family->family_name, -1), family);
+                         pb_utf8_casefold (family->family_name, -1), family);
 
 }
 
@@ -1794,7 +1794,7 @@ pango_core_text_fontset_new (PangoCoreTextFontsetKey    *key,
 
   for (i = 0; family_names[i]; ++i)
     {
-      name = g_utf8_casefold (family_names[i], -1);
+      name = pb_utf8_casefold (family_names[i], -1);
       font_family = g_hash_table_lookup (key->fontmap->families, name);
       g_free (name);
 
@@ -2066,7 +2066,7 @@ pango_core_text_font_map_find_face (PangoCoreTextFontMap       *map,
   weight = ct_font_descriptor_get_weight (desc);
   traits = ct_font_descriptor_get_traits (desc);
 
-  family = g_utf8_casefold (family_name, -1);
+  family = pb_utf8_casefold (family_name, -1);
 
   font_family = g_hash_table_lookup (map->families, family);
 
