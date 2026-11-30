@@ -161,7 +161,7 @@ Phase 12: `pv_spawn_with_stdin` on win32 (it returns an error), `utils/viewer-ut
 (`fork`, `execvp`), `examples/pangowin32tobmp.c`.
 Phase 11: the helpers of `tests/pango-test.c` for win32 (`Sleep`, `popen`, `setenv` in
 `testlanguage.c`, `mkstemp`, `opendir`). The Windows branches of `tests/test-common.c`.
-Phase 10: `build-aux/cross/wasm32-emscripten.ini`, `build-aux/cross/android-arm64.ini`, `build-aux/android/fonts.conf`, `build-aux/cross/ios-arm64.ini` (configured only).
+Phase 10: `build-aux/cross/wasm32-emscripten.ini` (configured only). iOS and Android: see "iOS and Android" below.
 Phase 6: `pango_language_get_default` (Windows branch with `GetUserDefaultLocaleName`), `pb_win32_error_message`, `pb_locale_to_utf8` in pango-base.c; their uses in pangowin32.c and pangowin32-fontmap.c.
 Phase 3.2: these files do not build on this host. They are converted with the
 same mapping as the other files.
@@ -176,13 +176,48 @@ same mapping as the other files.
 ## What is left (Phase 11 to Phase 13)
 - Fix the callback casts that clang `-fsanitize=function` reports (cast to `PbHashFunc`,
   `PbDestroyNotify`, `PbEqualFunc` and the interface init functions), if you need that check.
-- On a host with the tools: build for iOS with the wraps, build for Windows with MSVC, and
-  build for Android and emscripten. Run the Windows tests on Windows (or Wine). Only the
+- On a host with the tools: build for Windows with MSVC, and build for emscripten. Find a way
+  to build the CoreText backend for iOS (see "iOS and Android"). Run the Windows tests on Windows (or Wine). Only the
   mingw-w64 builds ran here (compile and link, see Phase 10.4).
 - Run `tools/gen-break-table.py` and `tools/gen-emoji-table.py` with the Unicode data files.
   Their output must be the same as `pango/pango-break-table.h` and
   `pango/pango-emoji-table.h` (they are changed to write C types, but not run).
 - `.gitlab-ci.yml` and `.gitlab-ci/` still install GLib. Update them.
+
+## iOS and Android (checked on this host)
+iOS (Xcode SDK 27.2, simulator runtime iOS 27.0, minimum version 16.0):
+- `libpango` builds for the device (`ios-arm64.ini`) and for the simulator
+  (`ios-simulator-arm64.ini`, new) with `-Dcairo=disabled`. `otool -L` shows no GLib.
+  `vtool` shows platform IOS and IOSSIMULATOR.
+- 12 test programs that do not need Cairo ran on the booted iPhone 17 simulator with
+  `xcrun simctl spawn`: all pass. `testlanguage` fails only because it starts a child
+  with `popen`. The simulator does not give the child the simulator environment
+  (`DYLD_ROOT_PATH not set`). The child run alone with `simctl spawn` prints `ok`.
+- STOP CONDITION, not fixed: `libpangocairo` and the CoreText backend do not build for iOS.
+  The Cairo wrap (1.18.2) needs `ApplicationServices` for its Quartz backend
+  (`subprojects/cairo/meson.build` line 452, `src/cairo-quartz.h` line 43). With a
+  throw-away patch to use CoreGraphics and CoreText, the compile still fails: the Quartz
+  files use `ATSUFontID`, `FMFont` and `Carbon/Carbon.h`, which iOS does not have. The
+  patch was removed. An iOS CoreText build needs a Cairo port or a different Cairo source.
+  The pango-view program is not built for iOS in this state (it needs Cairo).
+Android (NDK 27.3, API 24, arm64, emulator Medium_Phone API 37, arm64-v8a):
+- `libpango`, `libpangoft2` and `libpangocairo` build with the wraps for Cairo, FontConfig,
+  FreeType, HarfBuzz and FriBidi. `llvm-readelf -d` shows no GLib in `NEEDED`.
+- Two source errors found and fixed: `program_invocation_short_name` is not declared by
+  Bionic (now `getprogname`), and `liblog` was not linked (`__android_log_print`).
+  One warning fixed (`names` unused in `default_log_handler`).
+- Tests on the emulator with the system fonts: 29 of 34 programs pass without failure.
+  `test-break`, `test-fonts`, `test-itemize` and `test-layout` skip all or most cases
+  (they need the test fonts in the source tree). `test-font` and `test-font-data` fail:
+  the same two fail on `main` on macOS and in the Debian container.
+- OPEN, not understood: `testiter` aborts on Android at `testiter.c:147`
+  (`extents.width == x1 - x0`, 3584 against 1183). The test sets the font "cantarell 11",
+  which Android does not have, with Arabic and Hebrew text with vowel marks. The same test
+  passes on macOS and on Debian. I could not build `main` for Android (its GLib subproject
+  fails at `Dependency "iconv" not found`), so I have no baseline. The cause can be the
+  fallback font or a defect: I am speculating. `golden-render` was not run.
+- The macOS gate after these changes: config A 31 OK, 1 fail, 4 skip; config B 25 OK;
+  `-Dthreads=none` 30 OK, 1 fail, 4 skip. No change.
 
 ## Final acceptance (Phase 13)
 - GLib-free check of section 2.5: `otool -L` and `nm -u` on the three libraries and on the
@@ -199,7 +234,7 @@ same mapping as the other files.
   after Phase 1.1 was 14 and 13). All are in files that were not changed by the
   Phase 11 work (`pango/shape.c`, `pangofc-fontmap.c`, `pangocoretext-fontmap.c`,
   `pango-script.c`).
-- iOS: see Phase 10. The configure step and the compile of the libpango objects pass.
+- iOS and Android: see "iOS and Android" below.
 
 ## Public API changes (porting guide)
 Removed:
