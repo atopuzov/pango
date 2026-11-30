@@ -49,9 +49,9 @@ print()
 print("#ifndef PANGO_EMOJI_TABLE_H")
 print("#define PANGO_EMOJI_TABLE_H")
 print()
-print("#include <glib.h>")
+print("#include <pango/pango-version-macros.h>")
 print()
-print("struct Interval {\n  gunichar start, end;\n};")
+print("struct Interval {\n  uint32_t start, end;\n};")
 
 for typ,s in ranges.items():
 	if typ not in ['Emoji',

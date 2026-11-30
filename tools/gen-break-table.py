@@ -61,8 +61,8 @@ def print_if_branch(ranges):
                 conditions.append(condition)
         statement = "||\n".join(conditions)
         print("if (%s)" % statement)
-        print("\treturn TRUE;")
-        print("return FALSE;")
+        print("\treturn true;")
+        print("return false;")
 
 
 def print_one_line(start, end):
@@ -78,7 +78,7 @@ def print_ranges(ranges):
 
                 statement = " ||\n".join(conditions)
                 print('if (' + statement + ')')
-                print('\treturn TRUE;')
+                print('\treturn true;')
                 return
 
         start = ranges[0][0]
@@ -93,7 +93,7 @@ def print_ranges(ranges):
 def print_balanced_search(ranges):
         if 4 >= len(ranges):
                 print_ranges(ranges)
-                print("return FALSE;")
+                print("return false;")
                 return
 
         length = len(ranges)
@@ -114,7 +114,7 @@ def print_balanced_search(ranges):
         newranges = ranges[third:]
         print_ranges(newranges)
 
-        print("return FALSE;")
+        print("return false;")
 
 
 def print_table():
@@ -134,7 +134,7 @@ def print_table():
         print("#ifndef PANGO_BREAK_TABLE_H")
         print("#define PANGO_BREAK_TABLE_H")
         print()
-        print("#include <glib.h>")
+        print("#include <pango/pango-version-macros.h>")
         print()
 
         for typ,s in ranges.items():
@@ -147,13 +147,13 @@ def print_table():
 	                       'Indic_Conjunct_Break_Consonant',
 	                       'Indic_Conjunct_Break_Extend']: continue
 	        print()
-	        print("static inline gboolean _pango_is_%s (gunichar wc)" % typ)
+	        print("static inline bool\n_pango_is_%s (uint32_t wc)" % typ)
 	        print("{")
 	        print_balanced_search(sorted(s))
 	        print("}")
 
         s = ranges["EastAsian_F"] + ranges["EastAsian_W"] + ranges["EastAsian_H"]
-        print("static inline gboolean _pango_is_EastAsianWide (gunichar wc)")
+        print("static inline bool\n_pango_is_EastAsianWide (uint32_t wc)")
         print("{")
         print_balanced_search(sorted(s))
         print("}")
