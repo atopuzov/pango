@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include "pango-coverage-private.h"
+#include "pango-unicode-private.h"
 
 G_DEFINE_TYPE (PangoCoverage, pango_coverage, G_TYPE_OBJECT)
 
@@ -56,7 +57,7 @@ pango_coverage_real_get (PangoCoverage *coverage,
   if (hb_set_has (coverage->chars, (hb_codepoint_t)index))
     return PANGO_COVERAGE_EXACT;
 
-  if (g_unichar_decompose ((gunichar) index, &ch1, &ch2))
+  if (pb_unichar_decompose ((gunichar) index, &ch1, &ch2))
     {
       if ((pango_coverage_get (coverage, ch1) == PANGO_COVERAGE_EXACT) &&
           (ch2 == 0 || pango_coverage_get (coverage, ch2) == PANGO_COVERAGE_EXACT))
