@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-break.h"
 
@@ -108,7 +109,7 @@ break_indic (const char          *text,
 	     int                  length,
 	     const PangoAnalysis *analysis,
 	     PangoLogAttr        *attrs,
-	     int                  attrs_len G_GNUC_UNUSED)
+	     int                  attrs_len PB_UNUSED)
 {
   const gchar *p, *next = NULL, *next_next;
   gunichar prev_wc, this_wc, next_wc, next_next_wc;
@@ -119,18 +120,18 @@ break_indic (const char          *text,
        p != NULL && p < (text + length);
        p = next, prev_wc = this_wc, i++)
     {
-      this_wc = g_utf8_get_char (p);
-      next = g_utf8_next_char (p);
+      this_wc = pb_utf8_get_char (p);
+      next = pb_utf8_next_char (p);
 
-    if (G_UNLIKELY (
+    if (PB_UNLIKELY (
                IS_COMPOSITE_WITH_BRAHMI_NUKTA(this_wc) || IS_SPLIT_MATRA_BRAHMI(this_wc))) {
          attrs[i+1].backspace_deletes_character = FALSE;
       }
 
       if (next != NULL && next < (text + length))
 	{
-	  next_wc = g_utf8_get_char (next);
-	  next_next = g_utf8_next_char (next);
+	  next_wc = pb_utf8_get_char (next);
+	  next_next = pb_utf8_next_char (next);
 	}
       else
 	{
@@ -138,7 +139,7 @@ break_indic (const char          *text,
 	  next_next = NULL;
 	}
       if (next_next != NULL && next_next < (text + length))
-	next_next_wc = g_utf8_get_char (next_next);
+	next_next_wc = pb_utf8_get_char (next_next);
       else
 	next_next_wc = 0;
 
