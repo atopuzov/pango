@@ -120,6 +120,17 @@ test('test-markup-parser', test_markup_parser,
      suite: 'pango',
      protocol: 'tap')
 
+test_base_thread = executable('test-base-thread',
+                              [ 'test-base-thread.c', '../pango/pango-base.c', '../pango/pango-base-thread.c' ],
+                              dependencies: [ glib_dep, gobject_dep, threads_dep ],
+                              include_directories: [ root_inc, pango_inc ],
+                              c_args: common_cflags + test_cflags)
+test('test-base-thread', test_base_thread,
+     args: ['-k', '--tap'],
+     env: test_env,
+     suite: 'pango',
+     protocol: 'tap')
+
 test_env_de = environment()
 test_env_de.set('srcdir', meson.current_source_dir())
 test_env_de.set('G_TEST_SRCDIR', meson.current_source_dir())

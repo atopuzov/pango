@@ -25,6 +25,7 @@ pango_sources = [
   'pango-script.c',
   'pango-tabs.c',
   'pango-base.c',
+  'pango-base-thread.c',
   'pango-unicode.c',
   'pango-utils.c',
   'reorder-items.c',

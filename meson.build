@@ -181,6 +181,27 @@ if get_option('default_library') != 'static'
   endif
 endif
 
+# Thread platform
+threads_opt = get_option('threads')
+if threads_opt == 'auto'
+  if host_system == 'windows'
+    threads_opt = 'win32'
+  elif host_system == 'emscripten' and not cc.has_define('__EMSCRIPTEN_PTHREADS__')
+    threads_opt = 'none'
+  else
+    threads_opt = 'posix'
+  endif
+endif
+
+threads_dep = []
+if threads_opt == 'posix'
+  threads_dep = dependency('threads')
+  common_cflags += [ '-DPANGO_THREADS_POSIX' ]
+elif threads_opt == 'win32'
+  common_cflags += [ '-DPANGO_THREADS_WIN32' ]
+else
+  common_cflags += [ '-DPANGO_THREADS_NONE' ]
+endif
 # Check all compiler flags
 common_cflags += cc.get_supported_arguments(test_cflags)
 
@@ -238,7 +259,7 @@ glib_dep = dependency('glib-2.0', version: glib_req)
 gobject_dep = dependency('gobject-2.0', version: glib_req)
 gio_dep = dependency('gio-2.0', version: glib_req)
 fribidi_dep = dependency('fribidi', version: fribidi_req, default_options: ['docs=false'])
-pango_deps += [mathlib_dep, glib_dep, gobject_dep, gio_dep, fribidi_dep]
+pango_deps += [mathlib_dep, glib_dep, gobject_dep, gio_dep, fribidi_dep, threads_dep]
 
 thai_dep = dependency('libthai', version: libthai_req, required: get_option('libthai'))
 if thai_dep.found()
@@ -554,6 +575,7 @@ summary('C Compiler', cc.get_id(), section: 'Toolchain')
 summary('C++ Compiler', cpp.get_id(), section: 'Toolchain')
 summary('Linker', cc.get_linker_id(), section: 'Toolchain')
 
+summary('Threads', threads_opt, section: 'Build')
 summary('Debugging', get_option('debug'), section: 'Build')
 summary('Optimization', get_option('optimization'), section: 'Build')
 summary('Man pages', get_option('man-pages'), section: 'Build')

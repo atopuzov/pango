@@ -18,6 +18,12 @@ option('fontconfig',
        type: 'feature',
        value: 'auto')
 
+option('threads',
+       type : 'combo',
+       choices : [ 'auto', 'posix', 'win32', 'none' ],
+       value : 'auto',
+       description : 'Thread platform. With "none" all locks do nothing and fontconfig runs in the calling thread')
+
 option('libthai',
        type : 'feature',
        value : 'auto',

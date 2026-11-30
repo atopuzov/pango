@@ -503,6 +503,179 @@ PB_PRIVATE bool        pb_file_set_contents (const char *filename, const char *c
 /* The result is a new string of 64 hex digits. */
 PB_PRIVATE char       *pb_compute_sha256_hex (const uint8_t *data, size_t length);
 
+/* ------------------------------------------------------------------ */
+/* Atomic operations                                                   */
+/* ------------------------------------------------------------------ */
+
+#if defined(_MSC_VER) && !defined(__clang__)
+
+/* MSVC has no GCC atomic builtins in C mode. Use the Interlocked functions. */
+#include <intrin.h>
+
+static inline int
+pb_atomic_int_get (const volatile int *atomic)
+{
+  _ReadWriteBarrier ();
+  return *atomic;
+}
+
+static inline void
+pb_atomic_int_set (volatile int *atomic, int value)
+{
+  _InterlockedExchange ((volatile long *) atomic, value);
+}
+
+static inline void
+pb_atomic_int_inc (volatile int *atomic)
+{
+  _InterlockedIncrement ((volatile long *) atomic);
+}
+
+static inline bool
+pb_atomic_int_dec_and_test (volatile int *atomic)
+{
+  return _InterlockedDecrement ((volatile long *) atomic) == 0;
+}
+
+static inline int
+pb_atomic_int_add (volatile int *atomic, int val)
+{
+  return _InterlockedExchangeAdd ((volatile long *) atomic, val);
+}
+
+static inline void *
+pb_atomic_pointer_get (void *const volatile *atomic)
+{
+  _ReadWriteBarrier ();
+  return *atomic;
+}
+
+static inline bool
+pb_atomic_pointer_compare_and_exchange (void *volatile *atomic, void *oldval, void *newval)
+{
+  return _InterlockedCompareExchangePointer (atomic, newval, oldval) == oldval;
+}
+
+#else
+
+#define pb_atomic_int_get(atomic)        __atomic_load_n ((atomic), __ATOMIC_SEQ_CST)
+#define pb_atomic_int_set(atomic, value) __atomic_store_n ((atomic), (value), __ATOMIC_SEQ_CST)
+#define pb_atomic_int_inc(atomic)        ((void) __atomic_fetch_add ((atomic), 1, __ATOMIC_SEQ_CST))
+#define pb_atomic_int_dec_and_test(atomic) (__atomic_fetch_sub ((atomic), 1, __ATOMIC_SEQ_CST) == 1)
+#define pb_atomic_int_add(atomic, val)   __atomic_fetch_add ((atomic), (val), __ATOMIC_SEQ_CST)
+#define pb_atomic_pointer_get(atomic)    __atomic_load_n ((atomic), __ATOMIC_SEQ_CST)
+#define pb_atomic_pointer_compare_and_exchange(atomic, oldval, newval) \
+  ({ void *_old = (oldval);                                            \
+     __atomic_compare_exchange_n ((atomic), &_old, (newval), false,    \
+                                  __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); })
+
+#endif
+
+/* A block of memory with an atomic reference count. */
+PB_PRIVATE void *pb_atomic_rc_box_alloc0   (size_t block_size);
+PB_PRIVATE void *pb_atomic_rc_box_acquire  (void *mem_block);
+PB_PRIVATE void  pb_atomic_rc_box_release_full (void *mem_block, PbDestroyNotify clear_func);
+
+#define pb_atomic_rc_box_new0(type) ((type *) pb_atomic_rc_box_alloc0 (sizeof (type)))
+
+/* ------------------------------------------------------------------ */
+/* Threads. The platform is chosen by the build: PANGO_THREADS_POSIX,   */
+/* PANGO_THREADS_WIN32 or PANGO_THREADS_NONE (no threads, for example   */
+/* in emscripten without -pthread).                                     */
+/* ------------------------------------------------------------------ */
+
+#if !defined(PANGO_THREADS_POSIX) && !defined(PANGO_THREADS_WIN32) && !defined(PANGO_THREADS_NONE)
+#error "No thread platform: define one of PANGO_THREADS_POSIX, PANGO_THREADS_WIN32, PANGO_THREADS_NONE"
+#endif
+
+/* All of these can be initialized with zeros, for example as static
+ * variables.
+ */
+
+typedef struct { void * volatile impl; } PbMutex;
+typedef struct { void * volatile impl; } PbRecMutex;
+typedef struct { void * volatile impl; } PbCond;
+
+PB_PRIVATE void pb_mutex_init    (PbMutex *mutex);
+PB_PRIVATE void pb_mutex_clear   (PbMutex *mutex);
+PB_PRIVATE void pb_mutex_lock    (PbMutex *mutex);
+PB_PRIVATE bool pb_mutex_trylock (PbMutex *mutex);
+PB_PRIVATE void pb_mutex_unlock  (PbMutex *mutex);
+
+PB_PRIVATE void pb_rec_mutex_init    (PbRecMutex *mutex);
+PB_PRIVATE void pb_rec_mutex_clear   (PbRecMutex *mutex);
+PB_PRIVATE void pb_rec_mutex_lock    (PbRecMutex *mutex);
+PB_PRIVATE bool pb_rec_mutex_trylock (PbRecMutex *mutex);
+PB_PRIVATE void pb_rec_mutex_unlock  (PbRecMutex *mutex);
+
+PB_PRIVATE void pb_cond_init      (PbCond *cond);
+PB_PRIVATE void pb_cond_clear     (PbCond *cond);
+PB_PRIVATE void pb_cond_wait      (PbCond *cond, PbMutex *mutex);
+PB_PRIVATE void pb_cond_signal    (PbCond *cond);
+PB_PRIVATE void pb_cond_broadcast (PbCond *cond);
+
+#define PB_LOCK_DEFINE_STATIC(name) static PbMutex pb__##name##_lock
+#define PB_LOCK(name)    pb_mutex_lock (&pb__##name##_lock)
+#define PB_UNLOCK(name)  pb_mutex_unlock (&pb__##name##_lock)
+#define PB_TRYLOCK(name) pb_mutex_trylock (&pb__##name##_lock)
+
+/* Run an initialization once.
+ *
+ *   static MyType *value;
+ *   if (pb_once_init_enter (&value))
+ *     {
+ *       ...
+ *       pb_once_init_leave (&value, new_value);
+ *     }
+ *
+ * The location must be as large as a pointer. A result of 0 is not allowed.
+ */
+PB_PRIVATE bool pb_once_init_enter_impl (volatile void *location);
+PB_PRIVATE void pb_once_init_leave_impl (volatile void *location, size_t result);
+
+#define PB_ASSERT_POINTER_SIZED(location) \
+  ((void) sizeof (char[(sizeof (*(location)) == sizeof (void *)) ? 1 : -1]))
+
+#define pb_once_init_enter(location)                                           \
+  (PB_ASSERT_POINTER_SIZED (location),                                         \
+   (__atomic_load_n ((void * volatile *) (location), __ATOMIC_ACQUIRE) == NULL \
+    && pb_once_init_enter_impl ((volatile void *) (location))))
+
+#define pb_once_init_leave(location, result)                                   \
+  (PB_ASSERT_POINTER_SIZED (location),                                         \
+   pb_once_init_leave_impl ((volatile void *) (location), (size_t) (result)))
+
+/* A per-thread value. The notify function is called when a thread ends
+ * and its value is not NULL.
+ */
+typedef struct
+{
+  void * volatile  p;       /* the key, created on first use */
+  PbDestroyNotify  notify;
+  void            *future1; /* reserved */
+} PbPrivate;
+
+#define PB_PRIVATE_INIT(notify) { NULL, (notify), NULL }
+
+PB_PRIVATE void *pb_private_get     (PbPrivate *key);
+PB_PRIVATE void  pb_private_set     (PbPrivate *key, void *value);
+PB_PRIVATE void  pb_private_replace (PbPrivate *key, void *value);
+
+typedef struct _PbThread PbThread;
+typedef void *(*PbThreadFunc) (void *data);
+
+/* Not available with PANGO_THREADS_NONE: pb_thread_new() returns NULL. */
+PB_PRIVATE PbThread *pb_thread_new   (const char *name, PbThreadFunc func, void *data);
+PB_PRIVATE void      pb_thread_unref (PbThread *thread);
+
+typedef struct _PbAsyncQueue PbAsyncQueue;
+
+PB_PRIVATE PbAsyncQueue *pb_async_queue_new   (void);
+PB_PRIVATE PbAsyncQueue *pb_async_queue_ref   (PbAsyncQueue *queue);
+PB_PRIVATE void          pb_async_queue_unref (PbAsyncQueue *queue);
+PB_PRIVATE void          pb_async_queue_push  (PbAsyncQueue *queue, void *data);
+PB_PRIVATE void         *pb_async_queue_pop   (PbAsyncQueue *queue);
+
 #ifdef _WIN32
 #define PB_DIR_SEPARATOR '\\'
 #define PB_SEARCHPATH_SEPARATOR ';'
