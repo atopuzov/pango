@@ -80,7 +80,7 @@ if cairo_dep.found()
     ]
   endif
 
-  if pango_cairo_backends.contains('png')
+  if pango_cairo_backends.contains('png') and threads_opt != 'none'
     tests += [
       [ 'test-pangocairo-threads', [ 'test-pangocairo-threads.c' ], [ libpangocairo_dep, cairo_dep ] ],
     ]

@@ -31,6 +31,9 @@ Do not pass them. Set up the build directories like this:
     meson setup _build    -Dfontconfig=enabled  -Dfreetype=enabled  -Dcairo=enabled -Dlibthai=disabled -Dbuild-examples=false -Dbuild-testsuite=true
     meson setup _build-ct -Dfontconfig=disabled -Dfreetype=disabled -Dcairo=enabled -Dlibthai=disabled -Dbuild-examples=false -Dbuild-testsuite=true
 
+## Third configuration (Phase 5.3)
+    meson setup _build-nothreads -Dthreads=none -Dfontconfig=enabled -Dfreetype=enabled -Dcairo=enabled -Dlibthai=disabled -Dbuild-examples=false -Dbuild-testsuite=true
+
 ## Steps
 - Phase 0.1 — done
 - Phase 0.2 — done
@@ -52,6 +55,7 @@ Do not pass them. Set up the build directories like this:
 - Phase 2.4 — done (all call sites in pango/ use pb_unichar_*; g_unichar_to_utf8 stays for Phase 3)
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 - Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
+- Phase 5 — done (pango-base-thread.c; the library uses pb_* threads; `-Dthreads=none` builds and passes all tests except test-fonts. test-pangocairo-threads is skipped in that config)
 - Phase 4 — done (pango-markup-parser.c replaces GMarkup; PangoMarkupParser is public and opaque)
 
 ## Known issues / deviations
