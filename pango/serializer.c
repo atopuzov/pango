@@ -1649,11 +1649,11 @@ json_parser_load_font (GtkJsonParser  *parser,
  * The intended use of this function is testing, benchmarking and debugging.
  * The format is not meant as a permanent storage format.
  *
- * Returns: a `GBytes` containing the serialized form of @layout
+ * Returns: a `hb_blob_t` containing the serialized form of @layout
  *
  * Since: 1.50
  */
-GBytes *
+hb_blob_t *
 pango_layout_serialize (PangoLayout               *layout,
                         PangoLayoutSerializeFlags  flags)
 {
@@ -1676,7 +1676,7 @@ pango_layout_serialize (PangoLayout               *layout,
   size = str->len;
   data = pb_string_free (str, FALSE);
 
-  return g_bytes_new_take (data, size);
+  return hb_blob_create (data, (unsigned int) size, HB_MEMORY_MODE_WRITABLE, data, pb_free);
 }
 
 /**
@@ -1706,19 +1706,19 @@ pango_layout_write_to_file (PangoLayout                *layout,
                             const char                 *filename,
                             PangoError                    **error)
 {
-  GBytes *bytes;
+  hb_blob_t *bytes;
   gboolean result;
+  unsigned int length;
+  const char *contents;
 
   pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), FALSE);
   pb_return_val_if_fail (filename != NULL, FALSE);
   pb_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
   bytes = pango_layout_serialize (layout, flags);
-  result = pb_file_set_contents (filename,
-                                g_bytes_get_data (bytes, NULL),
-                                g_bytes_get_size (bytes),
-                                error);
-  g_bytes_unref (bytes);
+  contents = hb_blob_get_data (bytes, &length);
+  result = pb_file_set_contents (filename, contents, length, error);
+  hb_blob_destroy (bytes);
 
   return result;
 
@@ -1745,7 +1745,7 @@ pango_layout_write_to_file (PangoLayout                *layout,
  */
 PangoLayout *
 pango_layout_deserialize (PangoContext                 *context,
-                          GBytes                       *bytes,
+                          hb_blob_t                    *bytes,
                           PangoLayoutDeserializeFlags   flags,
                           PangoError                      **error)
 {
@@ -1801,11 +1801,11 @@ pango_layout_deserialize (PangoContext                 *context,
  *
  * To recreate a font from its serialized form, use [func@Pango.Font.deserialize].
  *
- * Returns: a `GBytes` containing the serialized form of @font
+ * Returns: a `hb_blob_t` containing the serialized form of @font
  *
  * Since: 1.50
  */
-GBytes *
+hb_blob_t *
 pango_font_serialize (PangoFont *font)
 {
   PbString *str;
@@ -1825,7 +1825,7 @@ pango_font_serialize (PangoFont *font)
   size = str->len;
   data = pb_string_free (str, FALSE);
 
-  return g_bytes_new_take (data, size);
+  return hb_blob_create (data, (unsigned int) size, HB_MEMORY_MODE_WRITABLE, data, pb_free);
 }
 
 /**
@@ -1848,7 +1848,7 @@ pango_font_serialize (PangoFont *font)
  */
 PangoFont *
 pango_font_deserialize (PangoContext  *context,
-                        GBytes        *bytes,
+                        hb_blob_t     *bytes,
                         PangoError       **error)
 {
   PangoFont *font;

@@ -64,38 +64,38 @@ generate_font_map (void)
   return map;
 }
 
-static GBytes *
-strip_shape_flags (GBytes *bytes)
+static hb_blob_t *
+strip_shape_flags (hb_blob_t *bytes)
 {
   GRegex *regex;
   const char *data;
-  gsize size;
+  unsigned int size;
   char *filtered;
 
   g_assert (bytes != NULL);
 
   regex = g_regex_new ("^ *\"unsafe-to-(break|concat)\" : true,\n",
                        G_REGEX_MULTILINE, 0, NULL);
-  data = g_bytes_get_data (bytes, &size);
+  data = hb_blob_get_data (bytes, &size);
   filtered = g_regex_replace_literal (regex, data, size, 0, "", 0, NULL);
   g_regex_unref (regex);
 
-  return g_bytes_new_take (filtered, strlen (filtered));
+  return hb_blob_create (filtered, strlen (filtered), HB_MEMORY_MODE_WRITABLE, filtered, g_free);
 }
 
 static void
 test_layout (gconstpointer d)
 {
-  GBytes *filtered_orig;
-  GBytes *filtered_bytes;
+  hb_blob_t *filtered_orig;
+  hb_blob_t *filtered_bytes;
   const char *filename = d;
   PangoFontMap *fontmap;
   GError *error = NULL;
   char *diff;
-  GBytes *bytes;
+  hb_blob_t *bytes;
   char *contents;
   gsize length;
-  GBytes *orig;
+  hb_blob_t *orig;
   PangoContext *context;
   PangoLayout *layout;
 
@@ -121,7 +121,7 @@ test_layout (gconstpointer d)
 
   g_file_get_contents (filename, &contents, &length, &error);
   g_assert_no_error (error);
-  orig = g_bytes_new_take (contents, length);
+  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
 
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
@@ -138,10 +138,10 @@ test_layout (gconstpointer d)
   diff = diff_bytes (filtered_orig, filtered_bytes, &error);
   g_assert_no_error (error);
 
-  g_bytes_unref (filtered_bytes);
-  g_bytes_unref (filtered_orig);
-  g_bytes_unref (bytes);
-  g_bytes_unref (orig);
+  hb_blob_destroy (filtered_bytes);
+  hb_blob_destroy (filtered_orig);
+  hb_blob_destroy (bytes);
+  hb_blob_destroy (orig);
 
   setlocale (LC_ALL, old_locale);
   g_free (old_locale);
@@ -171,8 +171,8 @@ generate_expected_output (const char *path)
   char *contents;
   gsize length;
   GError *error = NULL;
-  GBytes *orig;
-  GBytes *bytes;
+  hb_blob_t *orig;
+  hb_blob_t *bytes;
   PangoContext *context;
   PangoLayout *layout;
 
@@ -180,7 +180,7 @@ generate_expected_output (const char *path)
 
   g_file_get_contents (path, &contents, &length, &error);
   g_assert_no_error (error);
-  orig = g_bytes_new_take (contents, length);
+  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
   g_assert_no_error (error);
@@ -190,10 +190,10 @@ generate_expected_output (const char *path)
   g_object_unref (layout);
   g_object_unref (context);
 
-  g_print ("%s", (const char *)g_bytes_get_data (bytes, NULL));
+  g_print ("%s", (const char *)hb_blob_get_data (bytes, NULL));
 
-  g_bytes_unref (bytes);
-  g_bytes_unref (orig);
+  hb_blob_destroy (bytes);
+  hb_blob_destroy (orig);
   g_object_unref (fontmap);
 }
 

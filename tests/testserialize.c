@@ -157,8 +157,8 @@ test_serialize_font (void)
   PangoFontDescription *desc;
   PangoFont *font;
   PangoFont *font2;
-  GBytes *bytes;
-  GBytes *bytes2;
+  hb_blob_t *bytes;
+  hb_blob_t *bytes2;
   GError *error = NULL;
   const char *expected =
     "{\n"
@@ -183,21 +183,28 @@ test_serialize_font (void)
   font = pango_context_load_font (context, desc);
 
   bytes = pango_font_serialize (font);
-  g_assert_cmpstr (g_bytes_get_data (bytes, NULL), ==, expected);
+  g_assert_cmpstr (hb_blob_get_data (bytes, NULL), ==, expected);
 
   font2 = pango_font_deserialize (context, bytes, &error);
   g_assert_no_error (error);
   g_assert_nonnull (font2);
 
   bytes2 = pango_font_serialize (font2);
-  g_assert_true (g_bytes_equal (bytes2, bytes));
+  {
+    unsigned int len1, len2;
+    const char *d1 = hb_blob_get_data (bytes, &len1);
+    const char *d2 = hb_blob_get_data (bytes2, &len2);
+
+    g_assert_cmpuint (len1, ==, len2);
+    g_assert_cmpint (memcmp (d1, d2, len1), ==, 0);
+  }
 
   g_object_unref (font);
   g_object_unref (font2);
   pango_font_description_free (desc);
 
-  g_bytes_unref (bytes);
-  g_bytes_unref (bytes2);
+  hb_blob_destroy (bytes);
+  hb_blob_destroy (bytes2);
   g_object_unref (context);
   g_object_unref (fontmap);
 }
@@ -212,16 +219,16 @@ test_serialize_layout_minimal (void)
 
   PangoFontMap *fontmap;
   PangoContext *context;
-  GBytes *bytes;
+  hb_blob_t *bytes;
   PangoLayout *layout;
   GError *error = NULL;
-  GBytes *out_bytes;
+  hb_blob_t *out_bytes;
   const char *str;
 
   fontmap = generate_font_map ();
   context = pango_font_map_create_context (fontmap);
 
-  bytes = g_bytes_new_static (test, strlen (test) + 1);
+  bytes = hb_blob_create (test, strlen (test) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
   g_assert_no_error (error);
@@ -234,14 +241,14 @@ test_serialize_layout_minimal (void)
   g_assert_cmpint (pango_layout_get_width (layout), ==, -1);
 
   out_bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_DEFAULT);
-  str = g_bytes_get_data (out_bytes, NULL);
+  str = hb_blob_get_data (out_bytes, NULL);
 
   g_assert_cmpstr (str, ==, test);
 
-  g_bytes_unref (out_bytes);
+  hb_blob_destroy (out_bytes);
 
   g_object_unref (layout);
-  g_bytes_unref (bytes);
+  hb_blob_destroy (bytes);
   g_object_unref (context);
   g_object_unref (fontmap);
 }
@@ -298,17 +305,17 @@ test_serialize_layout_valid (void)
 
   PangoFontMap *fontmap;
   PangoContext *context;
-  GBytes *bytes;
+  hb_blob_t *bytes;
   PangoLayout *layout;
   PangoTabArray *tabs;
   GError *error = NULL;
-  GBytes *out_bytes;
+  hb_blob_t *out_bytes;
   char *s;
 
   fontmap = generate_font_map ();
   context = pango_font_map_create_context (fontmap);
 
-  bytes = g_bytes_new_static (test, strlen (test) + 1);
+  bytes = hb_blob_create (test, strlen (test) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
   g_assert_no_error (error);
@@ -327,17 +334,17 @@ test_serialize_layout_valid (void)
 
   out_bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_DEFAULT);
 
-  if (strcmp (g_bytes_get_data (out_bytes, NULL), g_bytes_get_data (bytes, NULL)) != 0)
+  if (strcmp (hb_blob_get_data (out_bytes, NULL), hb_blob_get_data (bytes, NULL)) != 0)
     {
       g_print ("expected:\n%s\ngot:\n%s\n",
-               (char *)g_bytes_get_data (bytes, NULL),
-               (char *)g_bytes_get_data (out_bytes, NULL));
+               (char *)hb_blob_get_data (bytes, NULL),
+               (char *)hb_blob_get_data (out_bytes, NULL));
     }
 
-  g_assert_cmpstr (g_bytes_get_data (out_bytes, NULL), ==, g_bytes_get_data (bytes, NULL));
+  g_assert_cmpstr (hb_blob_get_data (out_bytes, NULL), ==, hb_blob_get_data (bytes, NULL));
 
-  g_bytes_unref (out_bytes);
-  g_bytes_unref (bytes);
+  hb_blob_destroy (out_bytes);
+  hb_blob_destroy (bytes);
 
   g_object_unref (layout);
   g_object_unref (context);
@@ -359,14 +366,14 @@ test_serialize_layout_context (void)
 
   PangoFontMap *fontmap;
   PangoContext *context;
-  GBytes *bytes;
+  hb_blob_t *bytes;
   PangoLayout *layout;
   GError *error = NULL;
 
   fontmap = generate_font_map ();
   context = pango_font_map_create_context (fontmap);
 
-  bytes = g_bytes_new_static (test, strlen (test) + 1);
+  bytes = hb_blob_create (test, strlen (test) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
   g_assert_no_error (error);
@@ -378,7 +385,7 @@ test_serialize_layout_context (void)
   g_assert_false (pango_context_get_round_glyph_positions (context));
 
   g_object_unref (layout);
-  g_bytes_unref (bytes);
+  hb_blob_destroy (bytes);
   g_object_unref (context);
   g_object_unref (fontmap);
 }
@@ -445,18 +452,18 @@ test_serialize_layout_invalid (void)
 
   for (int i = 0; i < G_N_ELEMENTS (test); i++)
     {
-      GBytes *bytes;
+      hb_blob_t *bytes;
       PangoLayout *layout;
       GError *error = NULL;
 
-       bytes = g_bytes_new_static (test[i].json, strlen (test[i].json) + 1);
+       bytes = hb_blob_create (test[i].json, strlen (test[i].json) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
        layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
        g_assert_null (layout);
        if (test[i].expected_error)
          g_assert_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, test[i].expected_error);
        else
          g_assert_nonnull (error);
-       g_bytes_unref (bytes);
+       hb_blob_destroy (bytes);
        g_clear_error (&error);
     }
 
@@ -472,9 +479,9 @@ test_serialize_shape_flags (void)
   PangoContext *context;
   PangoLayout *layout;
   PangoFontDescription *font;
-  GBytes *bytes;
+  hb_blob_t *bytes;
   const char *data;
-  gsize size;
+  unsigned int size;
 
   fontmap = generate_font_map ();
   context = pango_font_map_create_context (fontmap);
@@ -484,11 +491,11 @@ test_serialize_shape_flags (void)
   pango_layout_set_font_description (layout, font);
   pango_layout_set_text (layout, text, -1);
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_OUTPUT);
-  data = g_bytes_get_data (bytes, &size);
+  data = hb_blob_get_data (bytes, &size);
   g_assert_nonnull (g_strstr_len (data, size, "\"unsafe-to-break\" : true"));
   g_assert_nonnull (g_strstr_len (data, size, "\"unsafe-to-concat\" : true"));
 
-  g_bytes_unref (bytes);
+  hb_blob_destroy (bytes);
   pango_font_description_free (font);
   g_object_unref (layout);
   g_object_unref (context);

@@ -6,8 +6,8 @@ char * diff_with_file (const char  *file,
                        gssize       len,
                        GError     **error);
 
-char * diff_bytes (GBytes  *b1,
-                   GBytes  *b2,
+char * diff_bytes (hb_blob_t  *b1,
+                   hb_blob_t  *b2,
                    GError **error);
 
 gboolean file_has_prefix (const char  *file,

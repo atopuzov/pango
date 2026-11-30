@@ -22,6 +22,7 @@
 #define __GTK_JSON_PARSER_H__
 
 #include <glib.h>
+#include <hb.h>
 
 G_BEGIN_DECLS
 
@@ -48,7 +49,7 @@ typedef struct _GtkJsonParser GtkJsonParser;
 #define GTK_JSON_ERROR (gtk_json_error_quark ())
 GQuark                  gtk_json_error_quark                    (void);
 
-GtkJsonParser *         gtk_json_parser_new_for_bytes           (GBytes                 *bytes);
+GtkJsonParser *         gtk_json_parser_new_for_bytes           (hb_blob_t              *bytes);
 GtkJsonParser *         gtk_json_parser_new_for_string          (const char             *string,
                                                                  gssize                  size);
 

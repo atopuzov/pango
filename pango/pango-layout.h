@@ -379,7 +379,7 @@ typedef enum {
 } PangoLayoutSerializeFlags;
 
 PANGO_AVAILABLE_IN_1_50
-GBytes *        pango_layout_serialize             (PangoLayout                *layout,
+hb_blob_t *        pango_layout_serialize             (PangoLayout                *layout,
                                                     PangoLayoutSerializeFlags   flags);
 
 PANGO_AVAILABLE_IN_1_50
@@ -431,7 +431,7 @@ typedef enum {
 
 PANGO_AVAILABLE_IN_1_50
 PangoLayout *   pango_layout_deserialize           (PangoContext                 *context,
-                                                    GBytes                       *bytes,
+                                                    hb_blob_t                    *bytes,
                                                     PangoLayoutDeserializeFlags   flags,
                                                     GError                      **error);
 

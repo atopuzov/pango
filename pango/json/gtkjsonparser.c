@@ -22,6 +22,7 @@
 #include "pango-base-private.h"
 
 #include "gtkjsonparserprivate.h"
+#include <hb.h>
 #include "pango-unicode-private.h"
 #include <stdlib.h>
 #include <errno.h>
@@ -44,7 +45,7 @@ struct _GtkJsonBlock
 
 struct _GtkJsonParser
 {
-  GBytes *bytes;
+  hb_blob_t *bytes;
   const guchar *reader; /* current read head, pointing as far as we've read */
   const guchar *start; /* pointer at start of data, after optional BOM */
   const guchar *end; /* pointer after end of data we're reading */
@@ -952,29 +953,30 @@ gtk_json_parser_new_for_string (const char *string,
                                 gssize      size)
 {
   GtkJsonParser *self;
-  GBytes *bytes;
+  hb_blob_t *bytes;
 
-  bytes = g_bytes_new (string, size >= 0 ? size : strlen (string));
+  bytes = hb_blob_create (string, (unsigned int) (size >= 0 ? size : (gssize) strlen (string)),
+                          HB_MEMORY_MODE_DUPLICATE, NULL, NULL);
 
   self = gtk_json_parser_new_for_bytes (bytes);
 
-  g_bytes_unref (bytes);
+  hb_blob_destroy (bytes);
 
   return self;
 }
 
 GtkJsonParser *
-gtk_json_parser_new_for_bytes (GBytes *bytes)
+gtk_json_parser_new_for_bytes (hb_blob_t *bytes)
 {
   GtkJsonParser *self;
-  gsize size;
+  unsigned int size;
 
   pb_return_val_if_fail (bytes != NULL, NULL);
 
   self = pb_new0 (GtkJsonParser, 1);
 
-  self->bytes = g_bytes_ref (bytes);
-  self->reader = g_bytes_get_data (bytes, &size);
+  self->bytes = hb_blob_reference (bytes);
+  self->reader = hb_blob_get_data (bytes, &size);
   self->end = self->reader + size;
 
   self->blocks = self->blocks_preallocated;
@@ -995,7 +997,7 @@ gtk_json_parser_free (GtkJsonParser *self)
   if (self == NULL)
     return;
 
-  g_bytes_unref (self->bytes);
+  hb_blob_destroy (self->bytes);
 
   if (self->blocks != self->blocks_preallocated)
     pb_free (self->blocks);
@@ -1240,7 +1242,7 @@ gtk_json_parser_get_error_offset (GtkJsonParser *self,
       return;
     }
 
-  data = g_bytes_get_data (self->bytes, NULL);
+  data = hb_blob_get_data (self->bytes, NULL);
   if (start)
     *start = self->error_start - data;
   if (end)

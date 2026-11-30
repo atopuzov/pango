@@ -35,12 +35,12 @@ static void
 test_bad_layout (void)
 {
   GError *error = NULL;
-  GBytes *orig;
+  hb_blob_t *orig;
   PangoContext *context;
   PangoLayout *layout;
-  GBytes *bytes;
+  hb_blob_t *bytes;
 
-  orig = g_bytes_new (bad_layout, sizeof (bad_layout));
+  orig = hb_blob_create (bad_layout, sizeof (bad_layout), HB_MEMORY_MODE_DUPLICATE, NULL, NULL);
 
   context = pango_font_map_create_context (pango_cairo_font_map_get_default ());
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
@@ -49,12 +49,12 @@ test_bad_layout (void)
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
   g_assert_nonnull (bytes);
-  g_bytes_unref (bytes);
+  hb_blob_destroy (bytes);
 
   g_object_unref (layout);
   g_object_unref (context);
 
-  g_bytes_unref (orig);
+  hb_blob_destroy (orig);
 }
 
 static void

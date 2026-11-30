@@ -99,11 +99,11 @@ test_fontset (gconstpointer d)
   PangoFontMap *fontmap;
   GError *error = NULL;
   char *diff;
-  GBytes *bytes;
+  hb_blob_t *bytes;
   char *contents;
   gsize length;
   char *s;
-  GBytes *orig;
+  hb_blob_t *orig;
 
   fontmap = generate_font_map ();
   if (!PANGO_IS_FC_FONT_MAP (fontmap))
@@ -130,14 +130,14 @@ test_fontset (gconstpointer d)
 
   s = list_fonts (fontmap, contents);
 
-  orig = g_bytes_new_take (contents, length);
-  bytes = g_bytes_new_take (s, strlen (s));
+  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
+  bytes = hb_blob_create (s, strlen (s), HB_MEMORY_MODE_WRITABLE, s, g_free);
 
   diff = diff_bytes (orig, bytes, &error);
   g_assert_no_error (error);
 
-  g_bytes_unref (bytes);
-  g_bytes_unref (orig);
+  hb_blob_destroy (bytes);
+  hb_blob_destroy (orig);
 
   setlocale (LC_ALL, old_locale);
   g_free (old_locale);

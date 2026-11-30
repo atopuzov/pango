@@ -110,16 +110,16 @@ make_layout(PangoContext *context,
     {
       char *data;
       gsize len;
-      GBytes *bytes;
+      hb_blob_t *bytes;
       GError *error = NULL;
 
       if (!g_file_get_contents (file_arg, &data, &len, &error))
         fail ("%s\n", error->message);
-      bytes = g_bytes_new_take (data, len);
+      bytes = hb_blob_create (data, len, HB_MEMORY_MODE_WRITABLE, data, g_free);
       layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
       if (!layout)
         fail ("%s\n", error->message);
-      g_bytes_unref (bytes);
+      hb_blob_destroy (bytes);
       goto out;
     }
 

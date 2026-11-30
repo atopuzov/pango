@@ -101,22 +101,22 @@ done:
 }
 
 char *
-diff_bytes (GBytes  *b1,
-            GBytes  *b2,
+diff_bytes (hb_blob_t  *b1,
+            hb_blob_t  *b2,
             GError **error)
 {
   const char *command[] = { "diff", "-u", "-i", NULL, NULL, NULL };
   char *diff = NULL, *tmpfile = NULL, *tmpfile2 = NULL;
   int fd;
   const char *text;
-  gsize len;
+  unsigned int len;
 
   /* write the text buffer to a temporary file */
   fd = g_file_open_tmp (NULL, &tmpfile, error);
   if (fd < 0)
     return NULL;
 
-  text = (const char *) g_bytes_get_data (b1, &len);
+  text = (const char *) hb_blob_get_data (b1, &len);
   if (write (fd, text, len) != (int) len)
     {
       close (fd);
@@ -131,7 +131,7 @@ diff_bytes (GBytes  *b1,
   if (fd < 0)
     return NULL;
 
-  text = (const char *) g_bytes_get_data (b2, &len);
+  text = (const char *) hb_blob_get_data (b2, &len);
   if (write (fd, text, len) != (int) len)
     {
       close (fd);
