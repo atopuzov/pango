@@ -20,7 +20,11 @@
 #include <dirent.h>
 #include <errno.h>
 #include <time.h>
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <sys/wait.h>
+#endif
 #include <unistd.h>
 
 typedef struct
@@ -270,6 +274,20 @@ bool
 pango_test_rand_bit (void)
 {
   return (rand () & 1) != 0;
+}
+
+void
+pango_test_usleep (unsigned long microseconds)
+{
+#ifdef _WIN32
+  Sleep ((DWORD) (microseconds / 1000));
+#else
+  struct timespec ts;
+
+  ts.tv_sec = (time_t) (microseconds / 1000000);
+  ts.tv_nsec = (long) (microseconds % 1000000) * 1000;
+  nanosleep (&ts, NULL);
+#endif
 }
 
 int

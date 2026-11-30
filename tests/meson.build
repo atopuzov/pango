@@ -23,7 +23,8 @@ pango_test_lib = static_library('pango-test', 'pango-test.c',
                                 include_directories: [ root_inc, pango_inc ],
                                 c_args: common_cflags + test_cflags)
 pango_test_dep = declare_dependency(link_with: pango_test_lib,
-                                    include_directories: [ pango_inc ])
+                                    include_directories: [ pango_inc ],
+                                    dependencies: [ harfbuzz_dep ])
 
 tests = [
   [ 'test-coverage' ],
@@ -36,8 +37,7 @@ tests = [
   [ 'testtabs' ],
 ]
 
-# deps for test-common.c. TEMPORARY (until Phase 11): it uses GObject for script names.
-common_deps = [ gobject_dep ]
+common_deps = []
 
 if host_system == 'windows'
   common_deps += [ libpangowin32_dep ]
@@ -63,14 +63,14 @@ if cairo_dep.found()
     [ 'test-shape', [ 'test-shape.c', 'test-common.c' ], [ libpangocairo_dep ] + common_deps ],
     [ 'test-font', [ 'test-font.c', 'test-common.c' ], [ libpangocairo_dep ] + common_deps ],
     [ 'testattributes', [ 'testattributes.c', 'test-common.c' ], [ libpangocairo_dep ] + common_deps ],
-    [ 'cxx-test', [ 'cxx-test.cpp' ], [ libpangocairo_dep, gobject_dep, harfbuzz_dep ] ],
-    [ 'test-harfbuzz', [ 'test-harfbuzz.c' ], [ libpangocairo_dep, gobject_dep, harfbuzz_dep ] ],
-    [ 'test-break', [ 'test-break.c', 'test-common.c', 'validate-log-attrs.c' ], [libpangocairo_dep, glib_dep, harfbuzz_dep ] + common_deps ],
+    [ 'cxx-test', [ 'cxx-test.cpp' ], [ libpangocairo_dep, harfbuzz_dep ] ],
+    [ 'test-harfbuzz', [ 'test-harfbuzz.c' ], [ libpangocairo_dep, harfbuzz_dep ] ],
+    [ 'test-break', [ 'test-break.c', 'test-common.c', 'validate-log-attrs.c' ], [libpangocairo_dep, harfbuzz_dep ] + common_deps ],
   ]
 
   if build_pangoft2
     tests += [
-      [ 'testmisc', [ 'testmisc.c' ], [ libpangocairo_dep, libpangoft2_dep, glib_dep, harfbuzz_dep ] ],
+      [ 'testmisc', [ 'testmisc.c' ], [ libpangocairo_dep, libpangoft2_dep, harfbuzz_dep ] ],
       [ 'testserialize', [ 'testserialize.c' ], [ libpangocairo_dep, libpangoft2_dep ] ],
     ]
 
@@ -109,7 +109,7 @@ custom_target('all-unicode',
 # only for the other Pango libraries.
 test_base = executable('test-base',
                        [ 'test-base.c', '../pango/pango-base.c' ],
-                       dependencies: [ glib_dep, gobject_dep ],
+                       dependencies: [ pango_test_dep ],
                        include_directories: [ root_inc, pango_inc ],
                        c_args: common_cflags + test_cflags)
 test('test-base', test_base,
@@ -121,7 +121,7 @@ test('test-base', test_base,
 test_markup_parser = executable('test-markup-parser',
                                 [ 'test-markup-parser.c', '../pango/pango-markup-parser.c',
                                   '../pango/pango-base.c', '../pango/pango-unicode.c' ],
-                                dependencies: [ glib_dep, gobject_dep, harfbuzz_dep ],
+                                dependencies: [ pango_test_dep, harfbuzz_dep ],
                                 include_directories: [ root_inc, pango_inc ],
                                 c_args: common_cflags + test_cflags)
 test('test-markup-parser', test_markup_parser,
@@ -132,7 +132,7 @@ test('test-markup-parser', test_markup_parser,
 
 test_base_thread = executable('test-base-thread',
                               [ 'test-base-thread.c', '../pango/pango-base.c', '../pango/pango-base-thread.c' ],
-                              dependencies: [ glib_dep, gobject_dep, threads_dep ],
+                              dependencies: [ pango_test_dep, threads_dep ],
                               include_directories: [ root_inc, pango_inc ],
                               c_args: common_cflags + test_cflags)
 test('test-base-thread', test_base_thread,
@@ -146,7 +146,7 @@ test('test-base-thread', test_base_thread,
 test_object = executable('test-object',
                          [ 'test-object.c', '../pango/pango-object.c', '../pango/pango-base.c',
                            '../pango/pango-base-thread.c' ],
-                         dependencies: [ glib_dep, gobject_dep, threads_dep ],
+                         dependencies: [ pango_test_dep, threads_dep ],
                          include_directories: [ root_inc, pango_inc ],
                          c_args: common_cflags + test_cflags)
 test('test-object', test_object,
@@ -181,7 +181,7 @@ test('test-base-de', test_base,
 foreach t: tests
   name = t[0]
   src = t.get(1, [ '@0@.c'.format(name) ])
-  deps = t.get(2, [ libpango_dep ]) + [ glib_dep, gobject_dep, pango_test_dep ]
+  deps = t.get(2, [ libpango_dep ]) + [ pango_test_dep ]
 
   bin = executable(name, src,
                    dependencies: deps,

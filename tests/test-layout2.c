@@ -22,7 +22,6 @@
 #include <string.h>
 #include "pango-test.h"
 #include <pango/pango.h>
-#include "test-error.h"
 #include <pango/pangocairo.h>
 
 const char bad_layout[] =
@@ -69,7 +68,7 @@ test_large_wrapped_item (const void * data)
   PangoSList *lines;
   int char_width;
   int offset = 0;
-  const int n_chars = GPOINTER_TO_INT (data);
+  const int n_chars = PB_PTR_TO_INT (data);
   const int chars_per_line = 20;
 
   context = pango_font_map_create_context (pango_cairo_font_map_get_default ());
@@ -260,7 +259,7 @@ test_wrapping_broken_syllables (void)
   pango_attr_list_unref (attrs);
 
   reference = pango_layout_copy (layout);
-  pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
+  pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", PB_INT_TO_PTR (1));
   compare_layouts (layout, reference, true);
 
   pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
@@ -334,7 +333,7 @@ test_wrapping_arabic_context (void)
   pango_layout_set_wrap (layout, PANGO_WRAP_WORD);
 
   reference = pango_layout_copy (layout);
-  pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
+  pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", PB_INT_TO_PTR (1));
   compare_layouts (layout, reference, true);
 
   pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
@@ -457,7 +456,7 @@ test_wrapping_reuse (void)
             pango_layout_set_attributes (actual, attrs);
             pango_attr_list_unref (attrs);
             reference = pango_layout_copy (actual);
-            pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
+            pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", PB_INT_TO_PTR (1));
             pango_test_message ("text %d width %d wrap %d variant %d", t, widths[w], wrap, variant);
             compare_layouts (actual, reference, variant != 4 || (t != 3 && t != 4));
             pango_object_unref (reference);
@@ -472,9 +471,9 @@ main (int argc, char *argv[])
   pango_test_init (&argc, &argv);
 
   pango_test_add_func ("/layout/bad.layout", test_bad_layout);
-  pango_test_add_data_func ("/layout/large-wrapped-item", GINT_TO_POINTER (500000), test_large_wrapped_item);
-  pango_test_add_data_func ("/layout/wrapped-item-125000", GINT_TO_POINTER (125000), test_large_wrapped_item);
-  pango_test_add_data_func ("/layout/wrapped-item-250000", GINT_TO_POINTER (250000), test_large_wrapped_item);
+  pango_test_add_data_func ("/layout/large-wrapped-item", PB_INT_TO_PTR (500000), test_large_wrapped_item);
+  pango_test_add_data_func ("/layout/wrapped-item-125000", PB_INT_TO_PTR (125000), test_large_wrapped_item);
+  pango_test_add_data_func ("/layout/wrapped-item-250000", PB_INT_TO_PTR (250000), test_large_wrapped_item);
 
   pango_test_add_func ("/layout/wrapping-reuse", test_wrapping_reuse);
   pango_test_add_func ("/layout/wrapping-broken-syllables", test_wrapping_broken_syllables);

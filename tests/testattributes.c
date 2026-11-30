@@ -21,7 +21,6 @@
 
 #include "pango-test.h"
 #include <pango/pango.h>
-#include "test-error.h"
 #include "pango/pango-enum-tables-private.h"
 
 static void

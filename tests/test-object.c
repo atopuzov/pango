@@ -1,6 +1,6 @@
 /* Tests for the object system. */
 
-#include <glib.h>
+#include "pango-test.h"
 
 #include "pango-object-private.h"
 
@@ -155,7 +155,7 @@ PANGO_DEFINE_TYPE_WITH_PRIVATE (TestDog, test_dog, TEST_TYPE_ANIMAL)
 static void
 dog_sound (void *self, char *buf, size_t len)
 {
-  g_snprintf (buf, len, "Woof");
+  pb_snprintf (buf, len, "Woof");
 }
 
 static void
@@ -235,20 +235,20 @@ test_basic (void)
 
   reset ();
   dog = pango_object_new (TEST_TYPE_DOG);
-  g_assert_nonnull (dog);
-  g_assert_cmpint (n_init, ==, 2);
-  g_assert_cmpint (init_order[0], ==, 1);
-  g_assert_cmpint (init_order[1], ==, 2);
-  g_assert_cmpint (TEST_ANIMAL (dog)->legs, ==, 4);
-  g_assert_cmpfloat (dog->weight, ==, 12.5);
-  g_assert_cmpstr (dog->name, ==, "Rex");
+  pango_assert_nonnull (dog);
+  pango_assert_cmpint (n_init, ==, 2);
+  pango_assert_cmpint (init_order[0], ==, 1);
+  pango_assert_cmpint (init_order[1], ==, 2);
+  pango_assert_cmpint (TEST_ANIMAL (dog)->legs, ==, 4);
+  pango_assert_cmpfloat (dog->weight, ==, 12.5);
+  pango_assert_cmpstr (dog->name, ==, "Rex");
 
-  g_assert_true (pango_object_ref (dog) == dog);
+  pango_assert_true (pango_object_ref (dog) == dog);
   pango_object_unref (dog);
-  g_assert_cmpint (finalized, ==, 0);
+  pango_assert_cmpint (finalized, ==, 0);
   pango_object_unref (dog);
-  g_assert_cmpint (disposed, ==, 1);
-  g_assert_cmpint (finalized, ==, 1);
+  pango_assert_cmpint (disposed, ==, 1);
+  pango_assert_cmpint (finalized, ==, 1);
 }
 
 static void
@@ -256,34 +256,49 @@ test_types (void)
 {
   TestPuppy *puppy = pango_object_new (TEST_TYPE_PUPPY);
 
-  g_assert_true (pango_object_is_a (puppy, TEST_TYPE_PUPPY));
-  g_assert_true (pango_object_is_a (puppy, TEST_TYPE_DOG));
-  g_assert_true (pango_object_is_a (puppy, TEST_TYPE_ANIMAL));
-  g_assert_true (pango_object_is_a (puppy, PANGO_TYPE_OBJECT));
-  g_assert_false (pango_object_is_a (puppy, TEST_TYPE_PLANT));
-  g_assert_false (pango_object_is_a (NULL, PANGO_TYPE_OBJECT));
-  g_assert_true (pango_type_is_a (TEST_TYPE_DOG, TEST_TYPE_ANIMAL));
-  g_assert_false (pango_type_is_a (TEST_TYPE_ANIMAL, TEST_TYPE_DOG));
-  g_assert_cmpstr (pango_type_name (TEST_TYPE_PUPPY), ==, "TestPuppy");
-  g_assert_true (pango_object_get_type_of (puppy) == TEST_TYPE_PUPPY);
+  pango_assert_true (pango_object_is_a (puppy, TEST_TYPE_PUPPY));
+  pango_assert_true (pango_object_is_a (puppy, TEST_TYPE_DOG));
+  pango_assert_true (pango_object_is_a (puppy, TEST_TYPE_ANIMAL));
+  pango_assert_true (pango_object_is_a (puppy, PANGO_TYPE_OBJECT));
+  pango_assert_false (pango_object_is_a (puppy, TEST_TYPE_PLANT));
+  pango_assert_false (pango_object_is_a (NULL, PANGO_TYPE_OBJECT));
+  pango_assert_true (pango_type_is_a (TEST_TYPE_DOG, TEST_TYPE_ANIMAL));
+  pango_assert_false (pango_type_is_a (TEST_TYPE_ANIMAL, TEST_TYPE_DOG));
+  pango_assert_cmpstr (pango_type_name (TEST_TYPE_PUPPY), ==, "TestPuppy");
+  pango_assert_true (pango_object_get_type_of (puppy) == TEST_TYPE_PUPPY);
 
   /* An interface counts as an ancestor. */
-  g_assert_true (pango_object_is_a (puppy, TEST_TYPE_SPEAKER));
-  g_assert_false (pango_object_is_a (pango_object_new (TEST_TYPE_PLANT), TEST_TYPE_SPEAKER));
+  pango_assert_true (pango_object_is_a (puppy, TEST_TYPE_SPEAKER));
+  pango_assert_false (pango_object_is_a (pango_object_new (TEST_TYPE_PLANT), TEST_TYPE_SPEAKER));
 
   /* The type objects are the same each time. */
-  g_assert_true (test_dog_get_type () == test_dog_get_type ());
+  pango_assert_true (test_dog_get_type () == test_dog_get_type ());
 
   pango_object_unref (puppy);
+}
+
+/* Store the level (C for critical) and the text of the messages. */
+static void
+log_to_buffer (PangoLogLevel level, const char *message, void *data)
+{
+  PbString *log = data;
+
+  pb_string_append_c (log, level >= PANGO_LOG_CRITICAL ? 'C' : 'W');
+  pb_string_append (log, message);
 }
 
 static void
 test_abstract (void)
 {
-  g_test_expect_message (NULL, G_LOG_LEVEL_CRITICAL, "*abstract*");
-  /* The runtime logs through its own handler: install one that calls GLib. */
-  g_assert_null (pango_object_new (TEST_TYPE_ANIMAL));
-  g_test_assert_expected_messages ();
+  PbString *log = pb_string_new (NULL);
+
+  pango_set_log_handler (log_to_buffer, log);
+  pango_assert_null (pango_object_new (TEST_TYPE_ANIMAL));
+  pango_set_log_handler (NULL, NULL);
+
+  pango_assert_nonnull (strstr (log->str, "abstract"));
+  pango_assert_true (log->str[0] == 'C');
+  pb_string_free (log, true);
 }
 
 static void
@@ -295,10 +310,10 @@ test_virtual_and_chaining (void)
   TestAnimalPrivate *pp = test_animal_get_instance_private (TEST_ANIMAL (puppy));
 
   TEST_ANIMAL_GET_CLASS (dog)->feed (TEST_ANIMAL (dog), 3);
-  g_assert_cmpint (dp->hunger, ==, 7);
+  pango_assert_cmpint (dp->hunger, ==, 7);
   TEST_ANIMAL_GET_CLASS (puppy)->feed (TEST_ANIMAL (puppy), 3);
-  g_assert_cmpint (pp->hunger, ==, 4);
-  g_assert_cmpint (TEST_ANIMAL_GET_CLASS (puppy)->count_legs (TEST_ANIMAL (puppy)), ==, 4);
+  pango_assert_cmpint (pp->hunger, ==, 4);
+  pango_assert_cmpint (TEST_ANIMAL_GET_CLASS (puppy)->count_legs (TEST_ANIMAL (puppy)), ==, 4);
 
   pango_object_unref (dog);
   pango_object_unref (puppy);
@@ -314,17 +329,17 @@ test_private (void)
   /* The private data of two types are two different blocks, and they do not
    * overlap the fields of the types, which are in subclasses.
    */
-  g_assert_cmpint (ap->hunger, ==, 10);
-  g_assert_cmpint (dp->tricks, ==, 3);
-  g_assert_true ((void *) ap != (void *) dp);
-  g_assert_true ((char *) ap >= (char *) puppy + sizeof (TestPuppy));
-  g_assert_true ((char *) dp >= (char *) puppy + sizeof (TestPuppy));
+  pango_assert_cmpint (ap->hunger, ==, 10);
+  pango_assert_cmpint (dp->tricks, ==, 3);
+  pango_assert_true ((void *) ap != (void *) dp);
+  pango_assert_true ((char *) ap >= (char *) puppy + sizeof (TestPuppy));
+  pango_assert_true ((char *) dp >= (char *) puppy + sizeof (TestPuppy));
 
   puppy->age = 99;
   TEST_DOG (puppy)->weight = 1.0;
   ap->note = pb_strdup ("note");
-  g_assert_cmpint (ap->hunger, ==, 10);
-  g_assert_cmpint (dp->tricks, ==, 3);
+  pango_assert_cmpint (ap->hunger, ==, 10);
+  pango_assert_cmpint (dp->tricks, ==, 3);
 
   pango_object_unref (puppy);
 }
@@ -339,16 +354,16 @@ test_interface (void)
   char buf[16];
 
   iface = pango_object_get_iface (dog, TEST_TYPE_SPEAKER);
-  g_assert_nonnull (iface);
-  g_assert_nonnull (iface->sound);
+  pango_assert_nonnull (iface);
+  pango_assert_nonnull (iface->sound);
   iface->sound (dog, buf, sizeof buf);
-  g_assert_cmpstr (buf, ==, "Woof");
+  pango_assert_cmpstr (buf, ==, "Woof");
 
   /* The class of the puppy has the vtable of the dog. */
   iface = pango_object_get_iface (puppy, TEST_TYPE_SPEAKER);
-  g_assert_nonnull (iface->sound);
+  pango_assert_nonnull (iface->sound);
 
-  g_assert_null (pango_object_get_iface (plant, TEST_TYPE_SPEAKER));
+  pango_assert_null (pango_object_get_iface (plant, TEST_TYPE_SPEAKER));
 
   pango_object_unref (dog);
   pango_object_unref (puppy);
@@ -370,12 +385,12 @@ test_weak_pointer (void)
 
   pango_object_ref (dog);
   pango_object_unref (dog);
-  g_assert_true (weak == dog);
+  pango_assert_true (weak == dog);
 
   pango_object_unref (dog);
-  g_assert_null (weak);
-  g_assert_null (weak3);
-  g_assert_nonnull (weak2); /* it was removed, nothing cleared it */
+  pango_assert_null (weak);
+  pango_assert_null (weak3);
+  pango_assert_nonnull (weak2); /* it was removed, nothing cleared it */
 }
 
 static int destroyed;
@@ -395,26 +410,26 @@ test_qdata (void)
   PbDestroyNotify old_destroy = NULL;
 
   destroyed = 0;
-  g_assert_null (pb_object_get_qdata (o, a));
+  pango_assert_null (pb_object_get_qdata (o, a));
   pb_object_set_qdata_full (o, a, PB_INT_TO_PTR (1), destroy_data);
   pb_object_set_qdata (o, b, PB_INT_TO_PTR (7));
-  g_assert_cmpint (PB_PTR_TO_INT (pb_object_get_qdata (o, a)), ==, 1);
-  g_assert_cmpint (PB_PTR_TO_INT (pb_object_get_qdata (o, b)), ==, 7);
+  pango_assert_cmpint (PB_PTR_TO_INT (pb_object_get_qdata (o, a)), ==, 1);
+  pango_assert_cmpint (PB_PTR_TO_INT (pb_object_get_qdata (o, b)), ==, 7);
 
   /* Setting again destroys the old value. */
   pb_object_set_qdata_full (o, a, PB_INT_TO_PTR (2), destroy_data);
-  g_assert_cmpint (destroyed, ==, 1);
+  pango_assert_cmpint (destroyed, ==, 1);
 
   /* Replace succeeds only with the right old value. */
-  g_assert_false (pb_object_replace_qdata (o, a, PB_INT_TO_PTR (5), PB_INT_TO_PTR (3), destroy_data, &old_destroy));
-  g_assert_true (pb_object_replace_qdata (o, a, PB_INT_TO_PTR (2), PB_INT_TO_PTR (4), destroy_data, &old_destroy));
-  g_assert_true (old_destroy == destroy_data);
-  g_assert_cmpint (PB_PTR_TO_INT (pb_object_get_qdata (o, a)), ==, 4);
-  g_assert_cmpint (destroyed, ==, 1);
+  pango_assert_false (pb_object_replace_qdata (o, a, PB_INT_TO_PTR (5), PB_INT_TO_PTR (3), destroy_data, &old_destroy));
+  pango_assert_true (pb_object_replace_qdata (o, a, PB_INT_TO_PTR (2), PB_INT_TO_PTR (4), destroy_data, &old_destroy));
+  pango_assert_true (old_destroy == destroy_data);
+  pango_assert_cmpint (PB_PTR_TO_INT (pb_object_get_qdata (o, a)), ==, 4);
+  pango_assert_cmpint (destroyed, ==, 1);
 
   /* The data is destroyed with the object. */
   pango_object_unref (o);
-  g_assert_cmpint (destroyed, ==, 1 + 4);
+  pango_assert_cmpint (destroyed, ==, 1 + 4);
 }
 
 #ifndef PANGO_THREADS_NONE
@@ -447,15 +462,15 @@ test_concurrent_ref (void)
   for (int i = 0; i < N_THREADS; i++)
     threads[i] = pb_thread_new ("ref", ref_thread, NULL);
   for (int i = 0; i < 1000 && pb_atomic_int_get (&released) < N_THREADS; i++)
-    g_usleep (10000);
-  g_assert_cmpint (released, ==, N_THREADS);
+    pango_test_usleep (10000);
+  pango_assert_cmpint (released, ==, N_THREADS);
   for (int i = 0; i < N_THREADS; i++)
     pb_thread_unref (threads[i]);
 
-  g_assert_cmpint (finalized, ==, 0);
-  g_assert_cmpint (shared->ref_count, ==, 1);
+  pango_assert_cmpint (finalized, ==, 0);
+  pango_assert_cmpint (shared->ref_count, ==, 1);
   pango_object_unref (shared);
-  g_assert_cmpint (finalized, ==, 1);
+  pango_assert_cmpint (finalized, ==, 1);
 }
 
 /* A type that nobody has used is made by many threads at the same time. */
@@ -470,7 +485,7 @@ static void
 test_lazy_class_init (TestLazyClass *klass)
 {
   pb_atomic_int_inc (&lazy_class_inits);
-  g_usleep (20000);
+  pango_test_usleep (20000);
 }
 
 PANGO_DEFINE_TYPE (TestLazy, test_lazy, PANGO_TYPE_OBJECT)
@@ -482,7 +497,7 @@ lazy_thread (void *data)
 {
   PangoObject *o = pango_object_new (test_lazy_get_type ());
 
-  g_assert_nonnull (o);
+  pango_assert_nonnull (o);
   pango_object_unref (o);
   pb_atomic_int_inc (&lazy_created);
 
@@ -497,39 +512,32 @@ test_lazy_types (void)
   for (int i = 0; i < N_THREADS; i++)
     threads[i] = pb_thread_new ("lazy", lazy_thread, NULL);
   for (int i = 0; i < 1000 && pb_atomic_int_get (&lazy_created) < N_THREADS; i++)
-    g_usleep (10000);
-  g_assert_cmpint (lazy_created, ==, N_THREADS);
+    pango_test_usleep (10000);
+  pango_assert_cmpint (lazy_created, ==, N_THREADS);
   for (int i = 0; i < N_THREADS; i++)
     pb_thread_unref (threads[i]);
-  g_assert_cmpint (lazy_class_inits, ==, 1);
+  pango_assert_cmpint (lazy_class_inits, ==, 1);
 }
 
 #endif /* PANGO_THREADS_NONE */
 
-static void
-log_to_glib (PangoLogLevel level, const char *message, void *data)
-{
-  g_log (NULL, level >= PANGO_LOG_CRITICAL ? G_LOG_LEVEL_CRITICAL : G_LOG_LEVEL_WARNING, "%s", message);
-}
-
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
-  pango_set_log_handler (log_to_glib, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/object/basic", test_basic);
-  g_test_add_func ("/object/types", test_types);
-  g_test_add_func ("/object/abstract", test_abstract);
-  g_test_add_func ("/object/virtual-and-chaining", test_virtual_and_chaining);
-  g_test_add_func ("/object/private", test_private);
-  g_test_add_func ("/object/interface", test_interface);
-  g_test_add_func ("/object/weak-pointer", test_weak_pointer);
-  g_test_add_func ("/object/qdata", test_qdata);
+  pango_test_add_func ("/object/basic", test_basic);
+  pango_test_add_func ("/object/types", test_types);
+  pango_test_add_func ("/object/abstract", test_abstract);
+  pango_test_add_func ("/object/virtual-and-chaining", test_virtual_and_chaining);
+  pango_test_add_func ("/object/private", test_private);
+  pango_test_add_func ("/object/interface", test_interface);
+  pango_test_add_func ("/object/weak-pointer", test_weak_pointer);
+  pango_test_add_func ("/object/qdata", test_qdata);
 #ifndef PANGO_THREADS_NONE
-  g_test_add_func ("/object/concurrent-ref", test_concurrent_ref);
-  g_test_add_func ("/object/lazy-types", test_lazy_types);
+  pango_test_add_func ("/object/concurrent-ref", test_concurrent_ref);
+  pango_test_add_func ("/object/lazy-types", test_lazy_types);
 #endif
 
-  return g_test_run ();
+  return pango_test_run ();
 }

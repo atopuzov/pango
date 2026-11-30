@@ -25,7 +25,6 @@
 
 #include "pango-test.h"
 #include <pango/pango.h>
-#include "test-error.h"
 
 #ifndef _WIN32
 #include <unistd.h>

@@ -22,7 +22,6 @@
 
 #include "pango-test.h"
 #include <pango/pangocairo.h>
-#include "test-error.h"
 #include <pango/pangocairo-fc.h>
 
 static PangoFontMap *generate_font_map (void);
