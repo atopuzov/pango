@@ -22,7 +22,7 @@
 #ifndef __PANGO_COVERAGE_H__
 #define __PANGO_COVERAGE_H__
 
-#include <glib-object.h>
+#include <glib.h>
 #include <pango/pango-object.h>
 
 #include <pango/pango-version-macros.h>
@@ -102,7 +102,6 @@ PANGO_DEPRECATED_IN_1_44
 PangoCoverage *pango_coverage_from_bytes (guchar         *bytes,
 					  int             n_bytes);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoCoverage, pango_object_unref)
 
 G_END_DECLS
 

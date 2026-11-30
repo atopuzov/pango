@@ -42,7 +42,6 @@ PangoType      pango_core_text_font_get_type         (void);
 PANGO_AVAILABLE_IN_1_24
 CTFontRef  pango_core_text_font_get_ctfont  (PangoCoreTextFont *font);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCoreTextFont, pango_object_unref)
 
 G_END_DECLS
 

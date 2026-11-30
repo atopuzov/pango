@@ -143,12 +143,6 @@ pango_script_iter_new (const char *text,
   return _pango_script_iter_init (pb_new (PangoScriptIter, 1), text, length);
 }
 
-static PangoScriptIter *
-pango_script_iter_copy (PangoScriptIter *iter)
-{
-  return pb_memdup (iter, sizeof (PangoScriptIter));
-}
-
 void
 _pango_script_iter_fini (PangoScriptIter *iter)
 {

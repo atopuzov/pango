@@ -163,7 +163,6 @@ GList *                 pango_itemize_with_base_dir_and_embedding_levels
                                                       const guint8      *embedding_levels,
                                                       int                n_embedding_levels);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoItem, pango_item_free)
 
 G_END_DECLS
 

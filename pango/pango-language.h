@@ -23,7 +23,7 @@
 #define __PANGO_LANGUAGE_H__
 
 #include <glib.h>
-#include <glib-object.h>
+#include <glib.h>
 
 #include <pango/pango-types.h>
 #include <pango/pango-version-macros.h>

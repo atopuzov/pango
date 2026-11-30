@@ -26,8 +26,8 @@ tests = [
   [ 'testtabs' ],
 ]
 
-# deps for test-common.c
-common_deps = []
+# deps for test-common.c. TEMPORARY (until Phase 11): it uses GObject for script names.
+common_deps = [ gobject_dep ]
 
 if host_system == 'windows'
   common_deps += [ libpangowin32_dep ]

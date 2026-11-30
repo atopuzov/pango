@@ -23,7 +23,7 @@
 #define __PANGO_COLOR_H__
 
 #include <pango/pango-types.h>
-#include <glib-object.h>
+#include <glib.h>
 
 G_BEGIN_DECLS
 
@@ -65,7 +65,6 @@ gboolean    pango_color_parse_with_alpha (PangoColor       *color,
 PANGO_AVAILABLE_IN_1_16
 char       *pango_color_to_string        (const PangoColor *color);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoColor, pango_color_free)
 
 G_END_DECLS
 

@@ -976,7 +976,7 @@ gtk_json_parser_new_for_bytes (hb_blob_t *bytes)
   self = pb_new0 (GtkJsonParser, 1);
 
   self->bytes = hb_blob_reference (bytes);
-  self->reader = hb_blob_get_data (bytes, &size);
+  self->reader = (const guchar *) hb_blob_get_data (bytes, &size);
   self->end = self->reader + size;
 
   self->blocks = self->blocks_preallocated;
@@ -1242,7 +1242,7 @@ gtk_json_parser_get_error_offset (GtkJsonParser *self,
       return;
     }
 
-  data = hb_blob_get_data (self->bytes, NULL);
+  data = (const guchar *) hb_blob_get_data (self->bytes, NULL);
   if (start)
     *start = self->error_start - data;
   if (end)

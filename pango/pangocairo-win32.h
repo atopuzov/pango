@@ -47,7 +47,6 @@ PangoFont *_pango_cairo_win32_font_new (PangoCairoWin32FontMap       *cwfontmap,
 					PangoWin32Face               *face,
 					const PangoFontDescription   *desc);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoWin32FontMap, pango_object_unref)
 
 G_END_DECLS
 

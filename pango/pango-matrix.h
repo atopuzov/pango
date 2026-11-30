@@ -23,7 +23,7 @@
 #define __PANGO_MATRIX_H__
 
 #include <glib.h>
-#include <glib-object.h>
+#include <glib.h>
 
 G_BEGIN_DECLS
 
@@ -120,7 +120,6 @@ void pango_matrix_get_font_scale_factors (const PangoMatrix *matrix,
 PANGO_AVAILABLE_IN_1_50
 double pango_matrix_get_slant_ratio (const PangoMatrix *matrix) G_GNUC_PURE;
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoMatrix, pango_matrix_free)
 
 G_END_DECLS
 

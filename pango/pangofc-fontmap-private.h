@@ -116,7 +116,7 @@ struct _PangoFcFontMap
  * @new_font: Creates a new `PangoFcFont` for the specified
  *  pattern of the appropriate type for this font map. The
  *  @pattern argument must be passed to the "pattern" property
- *  of `PangoFcFont` when you call g_object_new(). Deprecated
+ *  of `PangoFcFont` when you call pango_object_new(). Deprecated
  *  in favor of @create_font().
  * @get_resolution: Gets the resolution (the scale factor
  *  between logical and absolute font sizes) that the backend
@@ -146,7 +146,7 @@ struct _PangoFcFontMap
  *  passed in. The @pattern member of @font_key can be
  *  retrieved using pango_fc_font_key_get_pattern() and must
  *  be passed to the "pattern" property of `PangoFcFont` when
- *  you call g_object_new().  If %NULL, new_font() is used.
+ *  you call pango_object_new().  If %NULL, new_font() is used.
  *  (Since: 1.24)
  *
  * Class structure for `PangoFcFontMap`.

@@ -143,7 +143,6 @@ PangoCoverage *pango_ft2_font_get_coverage (PangoFont       *font,
 					    PangoLanguage   *language);
 #endif /* PANGO_DISABLE_DEPRECATED */
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFT2FontMap, pango_object_unref)
 
 G_END_DECLS
 

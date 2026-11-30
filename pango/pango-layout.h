@@ -546,10 +546,7 @@ PANGO_AVAILABLE_IN_1_50
 int  pango_layout_iter_get_run_baseline    (PangoLayoutIter *iter);
 
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoLayout, pango_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoLayoutIter, pango_layout_iter_free)
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoLayoutLine, pango_layout_line_unref)
 
 G_END_DECLS
 

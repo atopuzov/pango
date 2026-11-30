@@ -138,7 +138,7 @@ libpango_dep = declare_dependency(
 )
 meson.override_dependency('pango', libpango_dep)
 
-pango_pkg_requires = ['gobject-2.0', 'harfbuzz']
+pango_pkg_requires = ['glib-2.0', 'harfbuzz']
 
 pkgconfig.generate(libpango,
   name: 'Pango',

@@ -335,7 +335,6 @@ PANGO_AVAILABLE_IN_1_58
 PangoRenderComponent  pango_renderer_get_components (PangoRenderer         *renderer);
 
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoRenderer, pango_object_unref)
 
 G_END_DECLS
 

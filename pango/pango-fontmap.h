@@ -144,7 +144,6 @@ gboolean      pango_font_map_add_font_file (PangoFontMap                 *fontma
                                             const char                   *filename,
                                             GError                      **error);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontMap, pango_object_unref)
 
 G_END_DECLS
 

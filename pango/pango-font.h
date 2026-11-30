@@ -25,7 +25,7 @@
 #include <pango/pango-coverage.h>
 #include <pango/pango-types.h>
 
-#include <glib-object.h>
+#include <glib.h>
 #include <hb.h>
 
 G_BEGIN_DECLS
@@ -797,12 +797,7 @@ PangoFont *           pango_font_deserialize       (PangoContext     *context,
 #endif
 #endif
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontFamily, pango_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontFace, pango_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFont, pango_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontDescription, pango_font_description_free)
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontMetrics, pango_font_metrics_unref)
 
 G_END_DECLS
 

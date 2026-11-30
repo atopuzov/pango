@@ -25,7 +25,7 @@
 #include <pango/pango-coverage.h>
 #include <pango/pango-types.h>
 
-#include <glib-object.h>
+#include <glib.h>
 
 G_BEGIN_DECLS
 
@@ -128,7 +128,6 @@ void                    pango_fontset_foreach           (PangoFontset           
                                                          PangoFontsetForeachFunc         func,
                                                          gpointer                        data);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontset, pango_object_unref)
 
 G_END_DECLS
 

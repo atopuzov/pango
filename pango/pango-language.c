@@ -122,18 +122,6 @@ lang_hash (gconstpointer key)
   return h;
 }
 
-static PangoLanguage *
-pango_language_copy (PangoLanguage *language)
-{
-  return language; /* language tags are const */
-}
-
-static void
-pango_language_free (PangoLanguage *language PB_UNUSED)
-{
-  return; /* nothing */
-}
-
 /**
  * PangoLanguage:
  *

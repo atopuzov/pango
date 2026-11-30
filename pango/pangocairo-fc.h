@@ -42,7 +42,6 @@ typedef struct _PangoCairoFcFontMap PangoCairoFcFontMap;
 PANGO_AVAILABLE_IN_ALL
 PangoType pango_cairo_fc_font_map_get_type (void);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFcFontMap, pango_object_unref)
 
 G_END_DECLS
 

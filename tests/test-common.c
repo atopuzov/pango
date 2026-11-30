@@ -43,6 +43,7 @@
 #endif
 
 #include "test-common.h"
+#include <glib-object.h>
 
 
 char *

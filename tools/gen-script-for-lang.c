@@ -26,6 +26,7 @@
 #include <string.h>
 #include <time.h>
 
+#include <glib-object.h>
 #include <pango/pango-script.h>
 #include <pango/pango-types.h>
 

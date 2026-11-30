@@ -219,8 +219,6 @@ void pango_cairo_error_underline_path (cairo_t       *cr,
 				       double         width,
 				       double         height);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFont, pango_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFontMap, pango_object_unref)
 
 G_END_DECLS
 

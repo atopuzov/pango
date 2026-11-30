@@ -25,7 +25,7 @@
 
 #include "pango-base-private.h"
 #include <glib.h>
-#include <glib-object.h>
+#include <glib.h>
 #include <pango/pango.h>
 #include <hb-ot.h>
 #include "pango-unicode-private.h"
