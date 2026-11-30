@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -45,7 +46,7 @@
  */
 
 typedef struct {
-  GHashTable *hash;
+  PbHashTable *hash;
 } FontCache;
 
 typedef struct {
@@ -56,8 +57,8 @@ typedef struct {
 static void
 font_cache_destroy (FontCache *cache)
 {
-  g_hash_table_destroy (cache->hash);
-  g_slice_free (FontCache, cache);
+  pb_hash_table_destroy (cache->hash);
+  pb_free (cache);
 }
 
 static void
@@ -65,7 +66,7 @@ font_element_destroy (FontElement *element)
 {
   if (element->font)
     g_object_unref (element->font);
-  g_slice_free (FontElement, element);
+  pb_free (element);
 }
 
 static FontCache *
@@ -73,16 +74,16 @@ get_font_cache (PangoFontset *fontset)
 {
   FontCache *cache;
 
-  static GQuark cache_quark = 0; /* MT-safe */
-  if (G_UNLIKELY (!cache_quark))
-    cache_quark = g_quark_from_static_string ("pango-font-cache");
+  static PbQuark cache_quark = 0; /* MT-safe */
+  if (PB_UNLIKELY (!cache_quark))
+    cache_quark = pb_quark_from_static_string ("pango-font-cache");
 
 retry:
   cache = g_object_get_qdata (G_OBJECT (fontset), cache_quark);
-  if (G_UNLIKELY (!cache))
+  if (PB_UNLIKELY (!cache))
     {
-      cache = g_slice_new (FontCache);
-      cache->hash = g_hash_table_new_full (g_direct_hash, NULL,
+      cache = pb_new (FontCache, 1);
+      cache->hash = pb_hash_table_new_full (pb_direct_hash, NULL,
                                            NULL, (GDestroyNotify)font_element_destroy);
       if (!g_object_replace_qdata (G_OBJECT (fontset), cache_quark, NULL,
                                    cache, (GDestroyNotify)font_cache_destroy,
@@ -104,7 +105,7 @@ font_cache_get (FontCache   *cache,
 {
   FontElement *element;
 
-  element = g_hash_table_lookup (cache->hash, GUINT_TO_POINTER (wc));
+  element = pb_hash_table_lookup (cache->hash, PB_UINT_TO_PTR (wc));
   if (element)
     {
       *font = element->font;
@@ -121,11 +122,11 @@ font_cache_insert (FontCache *cache,
                    PangoFont *font,
                    int        position)
 {
-  FontElement *element = g_slice_new (FontElement);
+  FontElement *element = pb_new (FontElement, 1);
   element->font = font ? g_object_ref (font) : NULL;
   element->position = position;
 
-  g_hash_table_insert (cache->hash, GUINT_TO_POINTER (wc), element);
+  pb_hash_table_insert (cache->hash, PB_UINT_TO_PTR (wc), element);
 }
 
 /* }}} */
@@ -207,18 +208,18 @@ width_iter_next (PangoWidthIter *iter)
 
   if (iter->end < iter->text_end)
     {
-      gunichar ch = g_utf8_get_char (iter->end);
+      gunichar ch = pb_utf8_get_char (iter->end);
       iter->upright = width_iter_is_upright (ch);
     }
 
   while (iter->end < iter->text_end)
     {
-      gunichar ch = g_utf8_get_char (iter->end);
+      gunichar ch = pb_utf8_get_char (iter->end);
 
       /* for zero width joiner */
       if (ch == 0x200D)
         {
-          iter->end = g_utf8_next_char (iter->end);
+          iter->end = pb_utf8_next_char (iter->end);
           met_joiner = TRUE;
           continue;
         }
@@ -226,24 +227,24 @@ width_iter_next (PangoWidthIter *iter)
       /* ignore the upright check if met joiner */
       if (met_joiner)
         {
-          iter->end = g_utf8_next_char (iter->end);
+          iter->end = pb_utf8_next_char (iter->end);
           met_joiner = FALSE;
           continue;
         }
 
       /* for variation selector, tag and emoji modifier. */
-      if (G_UNLIKELY (ch == 0xFE0EU || ch == 0xFE0FU ||
+      if (PB_UNLIKELY (ch == 0xFE0EU || ch == 0xFE0FU ||
                       (ch >= 0xE0020 && ch <= 0xE007F) ||
                       (ch >= 0x1F3FB && ch <= 0x1F3FF)))
         {
-          iter->end = g_utf8_next_char (iter->end);
+          iter->end = pb_utf8_next_char (iter->end);
           continue;
         }
 
       if (width_iter_is_upright (ch) != iter->upright)
         break;
 
-      iter->end = g_utf8_next_char (iter->end);
+      iter->end = pb_utf8_next_char (iter->end);
     }
 }
 
@@ -290,7 +291,7 @@ struct _ItemizeState
   const char *run_start;
   const char *run_end;
 
-  GList *result;
+  PangoList *result;
   PangoItem *item;
 
   guint8 *embedding_levels;
@@ -314,7 +315,7 @@ struct _ItemizeState
   PangoFontDescription *text_emoji_font_desc;
   PangoLanguage *lang;
   gboolean lang_is_explicit;
-  GSList *extra_attrs;
+  PangoSList *extra_attrs;
   gboolean copy_extra_attrs;
 
   ChangedFlags changed;
@@ -345,17 +346,17 @@ update_embedding_end (ItemizeState *state)
          state->embedding_levels[state->embedding_end_offset] == state->embedding)
     {
       state->embedding_end_offset++;
-      state->embedding_end = g_utf8_next_char (state->embedding_end);
+      state->embedding_end = pb_utf8_next_char (state->embedding_end);
     }
 
   state->changed |= EMBEDDING_CHANGED;
 }
 
 static PangoAttribute *
-find_attribute (GSList        *attr_list,
+find_attribute (PangoSList        *attr_list,
                 PangoAttrType  type)
 {
-  GSList *node;
+  PangoSList *node;
 
   for (node = attr_list; node; node = node->next)
     if (((PangoAttribute *) node->data)->klass->type == type)
@@ -459,7 +460,7 @@ itemize_state_init (ItemizeState               *state,
 {
   unsigned int n_chars;
 
-  n_chars = g_utf8_strlen (text + start_index, length);
+  n_chars = pb_utf8_strlen (text + start_index, length);
 
   state->context = context;
   state->text = text;
@@ -483,7 +484,7 @@ itemize_state_init (ItemizeState               *state,
       if (n_chars < 64)
         state->embedding_levels = state->embedding_levels_;
       else
-        state->embedding_levels = g_new (guint8, n_chars);
+        state->embedding_levels = pb_new (guint8, n_chars);
       pango_log2vis_fill_embedding_levels (text + start_index, length, n_chars,
                                            state->embedding_levels, &base_dir);
     }
@@ -550,7 +551,7 @@ itemize_state_init (ItemizeState               *state,
   if (!PANGO_GRAVITY_IS_VERTICAL (state->context->resolved_gravity))
     state->width_iter.end = state->end;
   else if (state->emoji_iter.is_emoji)
-    state->width_iter.end = MAX (state->width_iter.end, state->emoji_iter.end);
+    state->width_iter.end = PB_MAX (state->width_iter.end, state->emoji_iter.end);
 
   update_end (state);
 
@@ -601,7 +602,7 @@ itemize_state_next (ItemizeState *state)
       state->changed |= EMOJI_CHANGED;
 
       if (state->emoji_iter.is_emoji)
-        state->width_iter.end = MAX (state->width_iter.end, state->emoji_iter.end);
+        state->width_iter.end = PB_MAX (state->width_iter.end, state->emoji_iter.end);
     }
   if (state->run_end == state->width_iter.end)
     {
@@ -614,23 +615,23 @@ itemize_state_next (ItemizeState *state)
   return TRUE;
 }
 
-static GSList *
-copy_attr_slist (GSList *attr_slist)
+static PangoSList *
+copy_attr_slist (PangoSList *attr_slist)
 {
-  GSList *new_list = NULL;
-  GSList *l;
+  PangoSList *new_list = NULL;
+  PangoSList *l;
 
   for (l = attr_slist; l; l = l->next)
-    new_list = g_slist_prepend (new_list, pango_attribute_copy (l->data));
+    new_list = pb_slist_prepend (new_list, pango_attribute_copy (l->data));
 
-  return g_slist_reverse (new_list);
+  return pb_slist_reverse (new_list);
 }
 
 static void
 itemize_state_fill_font (ItemizeState *state,
                          PangoFont    *font)
 {
-  GList *l;
+  PangoList *l;
 
   for (l = state->result; l; l = l->next)
     {
@@ -691,7 +692,7 @@ itemize_state_add_character (ItemizeState *state,
       if (state->text + state->item->offset < first_space &&
           font_position < state->font_position)
         {
-          n_spaces = g_utf8_strlen (first_space, pos - first_space);
+          n_spaces = pb_utf8_strlen (first_space, pos - first_space);
           state->item->num_chars -= n_spaces;
           pos = first_space;
         }
@@ -758,7 +759,7 @@ itemize_state_add_character (ItemizeState *state,
       state->copy_extra_attrs = TRUE;
     }
 
-  state->result = g_list_prepend (state->result, state->item);
+  state->result = pb_list_prepend (state->result, state->item);
 }
 
 typedef struct {
@@ -775,7 +776,7 @@ get_font_foreach (PangoFontset *fontset,
 {
   GetFontInfo *info = data;
 
-  if (G_UNLIKELY (!font))
+  if (PB_UNLIKELY (!font))
     return FALSE;
 
   if (pango_font_has_char (font, info->wc))
@@ -886,7 +887,7 @@ itemize_state_update_for_new_run (ItemizeState *state)
           PangoGravity gravity = state->gravity;
           PangoGravityHint gravity_hint = state->gravity_hint;
 
-          if (G_LIKELY (gravity == PANGO_GRAVITY_AUTO))
+          if (PB_LIKELY (gravity == PANGO_GRAVITY_AUTO))
             gravity = state->context->resolved_gravity;
 
           state->resolved_gravity = pango_gravity_get_for_script_and_width (state->script,
@@ -1005,13 +1006,13 @@ itemize_state_process_run (ItemizeState *state)
   itemize_state_update_for_new_run (state);
 
   /* We should never get an empty run */
-  g_assert (state->run_end != state->run_start);
+  pb_assert (state->run_end != state->run_start);
 
   for (p = state->run_start;
        p < state->run_end;
-       p = g_utf8_next_char (p))
+       p = pb_utf8_next_char (p))
     {
-      gunichar wc = g_utf8_get_char (p);
+      gunichar wc = pb_utf8_get_char (p);
       gboolean is_forced_break = (wc == '\t' || wc == LINE_SEPARATOR);
       PangoFont *font;
       int font_position;
@@ -1043,22 +1044,22 @@ itemize_state_process_run (ItemizeState *state)
       PangoFont *font;
       int position;
 
-      if (G_UNLIKELY (!get_font (state, ' ', &font, &position)))
+      if (PB_UNLIKELY (!get_font (state, ' ', &font, &position)))
         {
           /* If no font was found, warn once per fontmap/script pair */
           PangoFontMap *fontmap = state->context->font_map;
-          char *script_tag = g_strdup_printf ("g-unicode-script-%d", state->script);
+          char *script_tag = pb_strdup_printf ("g-unicode-script-%d", state->script);
 
           if (!g_object_get_data (G_OBJECT (fontmap), script_tag))
             {
-              g_warning ("failed to choose a font, expect ugly output. script='%d'",
+              pb_warning ("failed to choose a font, expect ugly output. script='%d'",
                          state->script);
 
               g_object_set_data_full (G_OBJECT (fontmap), script_tag,
-                                      GINT_TO_POINTER (1), NULL);
+                                      PB_INT_TO_PTR (1), NULL);
             }
 
-          g_free (script_tag);
+          pb_free (script_tag);
 
           font = NULL;
         }
@@ -1072,7 +1073,7 @@ itemize_state_finish (ItemizeState *state)
 {
   if (state->embedding_levels_owned &&
       state->embedding_levels != state->embedding_levels_)
-    g_free (state->embedding_levels);
+    pb_free (state->embedding_levels);
   if (state->free_attr_iter)
     pango_attr_iterator_destroy (state->attr_iter);
   _pango_script_iter_fini (&state->script_iter);
@@ -1100,16 +1101,16 @@ typedef struct {
 
 static gboolean
 collect_font_scale (PangoContext  *context,
-                    GList        **stack,
+                    PangoList        **stack,
                     PangoItem     *item,
                     PangoItem     *prev,
                     double        *scale,
                     gboolean      *is_small_caps)
 {
   gboolean retval = FALSE;
-  GList *l;
+  PangoList *l;
 
-  for (GSList *l = item->analysis.extra_attrs; l; l = l->next)
+  for (PangoSList *l = item->analysis.extra_attrs; l; l = l->next)
     {
       PangoAttribute *attr = l->data;
 
@@ -1123,9 +1124,9 @@ collect_font_scale (PangoContext  *context,
               hb_position_t cap_height;
               hb_position_t x_height;
 
-              entry = g_new (ScaleItem, 1);
+              entry = pb_new (ScaleItem, 1);
               entry->attr = attr;
-              *stack = g_list_prepend (*stack, entry);
+              *stack = pb_list_prepend (*stack, entry);
 
               switch (((PangoAttrInt *)attr)->value)
                 {
@@ -1178,7 +1179,7 @@ collect_font_scale (PangoContext  *context,
                     }
                   break;
                 default:
-                  g_assert_not_reached ();
+                  pb_assert_not_reached ();
                 }
             }
         }
@@ -1200,12 +1201,12 @@ collect_font_scale (PangoContext  *context,
    while (l)
      {
        ScaleItem *entry = l->data;
-       GList *next = l->next;
+       PangoList *next = l->next;
 
        if (entry->attr->end_index == item->offset + item->length)
          {
-           *stack = g_list_delete_link (*stack, l);
-           g_free (entry);
+           *stack = pb_list_delete_link (*stack, l);
+           pb_free (entry);
          }
 
        l = next;
@@ -1245,12 +1246,12 @@ apply_scale_to_item (PangoContext *context,
 
 static void
 apply_font_scale (PangoContext *context,
-                  GList        *items)
+                  PangoList        *items)
 {
   PangoItem *prev = NULL;
-  GList *stack = NULL;
+  PangoList *stack = NULL;
 
-  for (GList *l = items; l; l = l->next)
+  for (PangoList *l = items; l; l = l->next)
     {
       PangoItem *item = l->data;
       double scale;
@@ -1264,8 +1265,8 @@ apply_font_scale (PangoContext *context,
 
   if (stack != NULL)
     {
-      g_warning ("Leftover font scales");
-      g_list_free_full (stack, g_free);
+      pb_warning ("Leftover font scales");
+      pb_list_free_full (stack, pb_free);
     }
 }
 
@@ -1346,7 +1347,7 @@ variant_supported (PangoItem    *item,
       features[num_features++] = HB_TAG ('u', 'n', 'i', 'c');
       break;
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
     }
 
   return all_features_supported (item, features, num_features);
@@ -1364,7 +1365,7 @@ get_font_variant (PangoItem *item)
 static PangoTextTransform
 find_text_transform (const PangoAnalysis *analysis)
 {
-  GSList *l;
+  PangoSList *l;
   PangoTextTransform transform = PANGO_TEXT_TRANSFORM_NONE;
 
   for (l = analysis->extra_attrs; l; l = l->next)
@@ -1388,7 +1389,7 @@ static void
 split_item_for_variant (const char   *text,
                         PangoLogAttr *log_attrs,
                         PangoVariant  variant,
-                        GList        *list_item)
+                        PangoList        *list_item)
 {
   PangoItem *item = list_item->data;
   const char *start, *end;
@@ -1406,7 +1407,7 @@ split_item_for_variant (const char   *text,
     case PANGO_VARIANT_ALL_SMALL_CAPS:
     case PANGO_VARIANT_ALL_PETITE_CAPS:
       uppercase_scale = PANGO_FONT_SCALE_SMALL_CAPS;
-      G_GNUC_FALLTHROUGH;
+      PB_FALLTHROUGH;
     case PANGO_VARIANT_SMALL_CAPS:
     case PANGO_VARIANT_PETITE_CAPS:
       transform = PANGO_TEXT_TRANSFORM_UPPERCASE;
@@ -1418,7 +1419,7 @@ split_item_for_variant (const char   *text,
     case PANGO_VARIANT_NORMAL:
     case PANGO_VARIANT_TITLE_CAPS:
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
     }
 
   item_transform = find_text_transform (&item->analysis);
@@ -1431,7 +1432,7 @@ split_item_for_variant (const char   *text,
   while (p < end)
     {
       p0 = p;
-      wc = g_utf8_get_char (p);
+      wc = pb_utf8_get_char (p);
       is_word_start = log_attrs && log_attrs[offset].is_word_start;
       while (p < end && (item_transform == PANGO_TEXT_TRANSFORM_LOWERCASE ||
                          consider_as_space (wc) ||
@@ -1439,8 +1440,8 @@ split_item_for_variant (const char   *text,
                           !(item_transform == PANGO_TEXT_TRANSFORM_UPPERCASE ||
                             (item_transform == PANGO_TEXT_TRANSFORM_CAPITALIZE && is_word_start)))))
         {
-          p = g_utf8_next_char (p);
-          wc = g_utf8_get_char (p);
+          p = pb_utf8_next_char (p);
+          wc = pb_utf8_get_char (p);
           offset++;
           is_word_start = log_attrs && log_attrs[offset].is_word_start;
         }
@@ -1453,9 +1454,9 @@ split_item_for_variant (const char   *text,
           /* p0 .. p is a lowercase segment */
           if (p < end)
             {
-              new_item = pango_item_split (item, p - p0, g_utf8_strlen (p0, p - p0));
+              new_item = pango_item_split (item, p - p0, pb_utf8_strlen (p0, p - p0));
               list_item->data = new_item;
-              list_item = g_list_insert_before (list_item, list_item->next, item);
+              list_item = pb_list_insert_before (list_item, list_item->next, item);
               list_item = list_item->next;
             }
           else
@@ -1468,7 +1469,7 @@ split_item_for_variant (const char   *text,
               attr = pango_attr_text_transform_new (transform);
               attr->start_index = new_item->offset;
               attr->end_index = new_item->offset + new_item->length;
-              new_item->analysis.extra_attrs = g_slist_append (new_item->analysis.extra_attrs, attr);
+              new_item->analysis.extra_attrs = pb_slist_append (new_item->analysis.extra_attrs, attr);
             }
 
           if (lowercase_scale != PANGO_FONT_SCALE_NONE)
@@ -1476,20 +1477,20 @@ split_item_for_variant (const char   *text,
               attr = pango_attr_font_scale_new (lowercase_scale);
               attr->start_index = new_item->offset;
               attr->end_index = new_item->offset + new_item->length;
-              new_item->analysis.extra_attrs = g_slist_append (new_item->analysis.extra_attrs, attr);
+              new_item->analysis.extra_attrs = pb_slist_append (new_item->analysis.extra_attrs, attr);
             }
         }
 
       p0 = p;
-      wc = g_utf8_get_char (p);
+      wc = pb_utf8_get_char (p);
       is_word_start = log_attrs && log_attrs[offset].is_word_start;
       while (p < end && (item_transform == PANGO_TEXT_TRANSFORM_UPPERCASE ||
                          consider_as_space (wc) ||
                          !(item_transform == PANGO_TEXT_TRANSFORM_LOWERCASE || pb_unichar_islower (wc)) ||
                          (item_transform == PANGO_TEXT_TRANSFORM_CAPITALIZE && is_word_start)))
         {
-          p = g_utf8_next_char (p);
-          wc = g_utf8_get_char (p);
+          p = pb_utf8_next_char (p);
+          wc = pb_utf8_get_char (p);
           offset++;
           is_word_start = log_attrs && log_attrs[offset].is_word_start;
         }
@@ -1502,9 +1503,9 @@ split_item_for_variant (const char   *text,
           /* p0 .. p is a uppercase segment */
           if (p < end)
             {
-              new_item = pango_item_split (item, p - p0, g_utf8_strlen (p0, p - p0));
+              new_item = pango_item_split (item, p - p0, pb_utf8_strlen (p0, p - p0));
               list_item->data = new_item;
-              list_item = g_list_insert_before (list_item, list_item->next, item);
+              list_item = pb_list_insert_before (list_item, list_item->next, item);
               list_item = list_item->next;
             }
           else
@@ -1517,7 +1518,7 @@ split_item_for_variant (const char   *text,
               attr = pango_attr_font_scale_new (uppercase_scale);
               attr->start_index = new_item->offset;
               attr->end_index = new_item->offset + new_item->length;
-              new_item->analysis.extra_attrs = g_slist_append (new_item->analysis.extra_attrs, attr);
+              new_item->analysis.extra_attrs = pb_slist_append (new_item->analysis.extra_attrs, attr);
             }
         }
     }
@@ -1526,7 +1527,7 @@ split_item_for_variant (const char   *text,
 static void
 handle_variants_for_item (const char   *text,
                           PangoLogAttr *log_attrs,
-                          GList        *l)
+                          PangoList        *l)
 {
   PangoItem *item = l->data;
   PangoVariant variant;
@@ -1539,11 +1540,11 @@ handle_variants_for_item (const char   *text,
 static void
 handle_variants (const char   *text,
                  PangoLogAttr *log_attrs,
-                 GList        *items)
+                 PangoList        *items)
 {
-  GList *next;
+  PangoList *next;
 
-  for (GList *l = items; l; l = next)
+  for (PangoList *l = items; l; l = next)
     {
       next = l->next;
       handle_variants_for_item (text, log_attrs, l);
@@ -1552,17 +1553,17 @@ handle_variants (const char   *text,
 
 /* }}} */
 
-static GList *
+static PangoList *
 reorder_items (PangoContext *context,
-               GList        *items,
+               PangoList        *items,
                int           initial_offset)
 {
   int char_offset = initial_offset;
 
-  items = g_list_reverse (items);
+  items = pb_list_reverse (items);
 
   /* Also compute the char offset for each item here */
-  for (GList *l = items; l; l = l->next)
+  for (PangoList *l = items; l; l = l->next)
     {
       PangoItemPrivate *item = l->data;
       item->char_offset = char_offset;
@@ -1572,11 +1573,11 @@ reorder_items (PangoContext *context,
   return items;
 }
 
-static GList *
+static PangoList *
 post_process_items (PangoContext *context,
                     const char   *text,
                     PangoLogAttr *log_attrs,
-                    GList        *items)
+                    PangoList        *items)
 {
   handle_variants (text, log_attrs, items);
   apply_font_scale (context, items);
@@ -1593,7 +1594,7 @@ post_process_items (PangoContext *context,
  * separately, after applying attributes that affect segmentation and
  * computing the log attrs.
  */
-GList *
+PangoList *
 pango_itemize_with_font (PangoContext               *context,
                          PangoDirection              base_dir,
                          const char                 *text,
@@ -1606,9 +1607,9 @@ pango_itemize_with_font (PangoContext               *context,
   ItemizeState state;
   int initial_offset;
 
-  g_return_val_if_fail (context->font_map != NULL, NULL);
+  pb_return_val_if_fail (context->font_map != NULL, NULL);
 
-  if (length == 0 || g_utf8_get_char (text + start_index) == '\0')
+  if (length == 0 || pb_utf8_get_char (text + start_index) == '\0')
     return NULL;
 
   itemize_state_init (&state, context, text, base_dir, start_index, length,
@@ -1620,18 +1621,18 @@ pango_itemize_with_font (PangoContext               *context,
 
   itemize_state_finish (&state);
 
-  initial_offset = g_utf8_strlen (text, start_index);
+  initial_offset = pb_utf8_strlen (text, start_index);
 
   return reorder_items (context, state.result, initial_offset);
 }
 
 /* Apply post-processing steps that may require log attrs.
  */
-GList *
+PangoList *
 pango_itemize_post_process_items (PangoContext *context,
                                   const char   *text,
                                   PangoLogAttr *log_attrs,
-                                  GList        *items)
+                                  PangoList        *items)
 {
   return post_process_items (context, text, log_attrs, items);
 }
@@ -1657,13 +1658,13 @@ pango_itemize_post_process_items (PangoContext *context,
  * [func@itemize] gets the base direction from the `PangoContext`
  * (see [method@Pango.Context.set_base_dir]).
  *
- * Return value: (transfer full) (element-type Pango.Item): a `GList` of
+ * Return value: (transfer full) (element-type Pango.Item): a `PangoList` of
  *   [struct@Pango.Item] structures. The items should be freed using
  *   [method@Pango.Item.free] probably in combination with [func@GLib.List.free_full].
  *
  * Since: 1.4
  */
-GList *
+PangoList *
 pango_itemize_with_base_dir (PangoContext      *context,
                              PangoDirection     base_dir,
                              const char        *text,
@@ -1672,12 +1673,12 @@ pango_itemize_with_base_dir (PangoContext      *context,
                              PangoAttrList     *attrs,
                              PangoAttrIterator *cached_iter)
 {
-  GList *items;
+  PangoList *items;
 
-  g_return_val_if_fail (context != NULL, NULL);
-  g_return_val_if_fail (start_index >= 0, NULL);
-  g_return_val_if_fail (length >= 0, NULL);
-  g_return_val_if_fail (length == 0 || text != NULL, NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (start_index >= 0, NULL);
+  pb_return_val_if_fail (length >= 0, NULL);
+  pb_return_val_if_fail (length == 0 || text != NULL, NULL);
 
   items = pango_itemize_with_font (context, base_dir,
                                    text, start_index, length,
@@ -1711,7 +1712,7 @@ pango_itemize_with_base_dir (PangoContext      *context,
  *
  * Since: 1.60
  */
-GList *
+PangoList *
 pango_itemize_with_base_dir_and_embedding_levels (PangoContext      *context,
                                                   PangoDirection     base_dir,
                                                   const char        *text,
@@ -1723,28 +1724,28 @@ pango_itemize_with_base_dir_and_embedding_levels (PangoContext      *context,
                                                   int                n_embedding_levels)
 {
   ItemizeState state;
-  GList *items;
+  PangoList *items;
   int initial_offset;
   int range_chars;
 
-  g_return_val_if_fail (context != NULL, NULL);
-  g_return_val_if_fail (context->font_map != NULL, NULL);
-  g_return_val_if_fail (text != NULL, NULL);
-  g_return_val_if_fail (start_index >= 0, NULL);
-  g_return_val_if_fail (length >= 0, NULL);
-  g_return_val_if_fail (embedding_levels != NULL, NULL);
-  g_return_val_if_fail (n_embedding_levels >= 0, NULL);
-  g_return_val_if_fail (g_utf8_validate (text, start_index, NULL), NULL);
-  g_return_val_if_fail (g_utf8_validate (text + start_index, length, NULL), NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (context->font_map != NULL, NULL);
+  pb_return_val_if_fail (text != NULL, NULL);
+  pb_return_val_if_fail (start_index >= 0, NULL);
+  pb_return_val_if_fail (length >= 0, NULL);
+  pb_return_val_if_fail (embedding_levels != NULL, NULL);
+  pb_return_val_if_fail (n_embedding_levels >= 0, NULL);
+  pb_return_val_if_fail (pb_utf8_validate (text, start_index, NULL), NULL);
+  pb_return_val_if_fail (pb_utf8_validate (text + start_index, length, NULL), NULL);
 
   if (length == 0 || text[start_index] == '\0')
     return NULL;
 
-  initial_offset = g_utf8_strlen (text, start_index);
-  range_chars = g_utf8_strlen (text + start_index, length);
+  initial_offset = pb_utf8_strlen (text, start_index);
+  range_chars = pb_utf8_strlen (text + start_index, length);
 
-  g_return_val_if_fail (initial_offset <= n_embedding_levels, NULL);
-  g_return_val_if_fail (range_chars <= n_embedding_levels - initial_offset, NULL);
+  pb_return_val_if_fail (initial_offset <= n_embedding_levels, NULL);
+  pb_return_val_if_fail (range_chars <= n_embedding_levels - initial_offset, NULL);
 
   itemize_state_init (&state, context, text, base_dir, start_index, length,
                       attrs, cached_iter, NULL,
@@ -1784,11 +1785,11 @@ pango_itemize_with_base_dir_and_embedding_levels (PangoContext      *context,
  * @start_index + @length. (i.e. if itemizing in a loop, just keep passing
  * in the same @cached_iter).
  *
- * Return value: (transfer full) (element-type Pango.Item): a `GList` of
+ * Return value: (transfer full) (element-type Pango.Item): a `PangoList` of
  *   [struct@Pango.Item] structures. The items should be freed using
  *   [method@Pango.Item.free] in combination with [func@GLib.List.free_full].
  */
-GList *
+PangoList *
 pango_itemize (PangoContext      *context,
                const char        *text,
                int                start_index,
@@ -1796,10 +1797,10 @@ pango_itemize (PangoContext      *context,
                PangoAttrList     *attrs,
                PangoAttrIterator *cached_iter)
 {
-  g_return_val_if_fail (context != NULL, NULL);
-  g_return_val_if_fail (start_index >= 0, NULL);
-  g_return_val_if_fail (length >= 0, NULL);
-  g_return_val_if_fail (length == 0 || text != NULL, NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (start_index >= 0, NULL);
+  pb_return_val_if_fail (length >= 0, NULL);
+  pb_return_val_if_fail (length == 0 || text != NULL, NULL);
 
   return pango_itemize_with_base_dir (context, context->base_dir,
                                       text, start_index, length,
