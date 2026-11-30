@@ -309,6 +309,15 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
     the next run shows the real cause if the guess is wrong.
   - `build.sh` makes the archive before it runs the tests, so a test failure does not hide it.
   - The MSVC jobs remove `/usr/bin/link.exe` of Git.
+- Second run on GitHub: Windows MSYS2 UCRT64 is green (24 OK, 4 skip, archive uploaded), so the
+  separator fix and the LF fix worked. Linux, Android and wasm are as before. CLANGARM64: only
+  `test-base` failed, with a crash in `/base/numbers` and no message. Likely cause (not proven):
+  `test_numbers` kept the pointer from `setlocale (LC_ALL, NULL)` and used it after another
+  `setlocale` call, which can overwrite or free it. Now the test copies the string. MSVC (x64,
+  x86): the first error is `max_align_t` not declared in `pango-base-thread.c` (`<stddef.h>` is
+  now included). Ninja stopped at that file, so `build.sh` now uses `-k0` to list all the files
+  that fail in one run. These fixes are NOT verified on Windows yet. Still no logs for the
+  macOS and iOS jobs.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
