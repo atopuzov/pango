@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 
 static void
@@ -31,19 +31,19 @@ test_coverage_basic (void)
   coverage = pango_coverage_new ();
 
   for (i = 0; i < 100; i++)
-    g_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_NONE);
+    pango_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_NONE);
 
   for (i = 0; i < 100; i++)
     pango_coverage_set (coverage, i, PANGO_COVERAGE_EXACT);
 
   for (i = 0; i < 100; i++)
-    g_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_EXACT);
+    pango_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_EXACT);
 
   for (i = 0; i < 100; i++)
     pango_coverage_set (coverage, i, PANGO_COVERAGE_NONE);
 
   for (i = 0; i < 100; i++)
-    g_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_NONE);
+    pango_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_NONE);
 
   pango_object_unref (coverage);
 }
@@ -66,7 +66,7 @@ test_coverage_copy (void)
     pango_coverage_set (coverage, i, PANGO_COVERAGE_NONE);
 
   for (i = 0; i < 100; i++)
-    g_assert_cmpint (pango_coverage_get (coverage2, i), ==, PANGO_COVERAGE_EXACT);
+    pango_assert_cmpint (pango_coverage_get (coverage2, i), ==, PANGO_COVERAGE_EXACT);
 
   pango_object_unref (coverage);
   pango_object_unref (coverage2);
@@ -83,9 +83,9 @@ test_coverage_decomposition (void)
   pango_coverage_set (coverage, 0x0303, PANGO_COVERAGE_EXACT); /* Combining Tilde */
   pango_coverage_set (coverage, 0x0304, PANGO_COVERAGE_EXACT); /* Combining Macron */
 
-  g_assert_cmpint (pango_coverage_get (coverage, 0x0d5), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Tilde */
-  g_assert_cmpint (pango_coverage_get (coverage, 0x014c), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Macron */
-  g_assert_cmpint (pango_coverage_get (coverage, 0x022c), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Tilde and Macron */
+  pango_assert_cmpint (pango_coverage_get (coverage, 0x0d5), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Tilde */
+  pango_assert_cmpint (pango_coverage_get (coverage, 0x014c), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Macron */
+  pango_assert_cmpint (pango_coverage_get (coverage, 0x022c), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Tilde and Macron */
 
   pango_object_unref (coverage);
 }
@@ -93,11 +93,11 @@ test_coverage_decomposition (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/coverage/basic", test_coverage_basic);
-  g_test_add_func ("/coverage/copy", test_coverage_copy);
-  g_test_add_func ("/coverage/decomposition", test_coverage_decomposition);
+  pango_test_add_func ("/coverage/basic", test_coverage_basic);
+  pango_test_add_func ("/coverage/copy", test_coverage_copy);
+  pango_test_add_func ("/coverage/decomposition", test_coverage_decomposition);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
