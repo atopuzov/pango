@@ -26,6 +26,7 @@
 #include "pangocairo-private.h"
 #include "pango-font-private.h"
 #include "pango-impl-utils.h"
+#include "pango-unicode-private.h"
 
 #define PANGO_CAIRO_FONT_PRIVATE(font)		\
   ((PangoCairoFontPrivate *)			\
@@ -242,7 +243,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
       rows = hbi->rows;
       cols = 1;
     }
-  else if (ch == 0x2423 || g_unichar_type (ch) == G_UNICODE_SPACE_SEPARATOR)
+  else if (ch == 0x2423 || pb_unichar_type (ch) == PB_UNICODE_SPACE_SEPARATOR)
     {
       double x = 0.5 * width;
       double y = hbi->box_descent - 0.5 * hbi->box_height;
