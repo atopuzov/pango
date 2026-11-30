@@ -59,6 +59,7 @@
 
 #include "pango-script.h"
 #include "pango-script-private.h"
+#include "pango-unicode-private.h"
 
 /**
  * pango_script_for_unichar:
@@ -80,12 +81,12 @@
  * Return value: the `PangoScript` for the character.
  *
  * Since: 1.4
- * Deprecated: 1.44. Use g_unichar_get_script()
+ * Deprecated: 1.44. Use hb_unicode_script()
  **/
 PangoScript
 pango_script_for_unichar (gunichar ch)
 {
-  return (PangoScript)g_unichar_get_script (ch);
+  return (PangoScript)pb_unichar_get_script (ch);
 }
 
 /**********************************************************************/
@@ -187,7 +188,7 @@ pango_script_iter_free (PangoScriptIter *iter)
  *
  * Note that while the type of the @script argument is declared
  * as `PangoScript`, as of Pango 1.18, this function simply returns
- * `GUnicodeScript` values. Callers must be prepared to handle unknown
+ * script numbers. Callers must be prepared to handle unknown
  * values.
  *
  * Since: 1.4
@@ -291,8 +292,8 @@ get_pair_index (gunichar ch)
 static gboolean
 is_cluster_extender (gunichar ch)
 {
-  GUnicodeType type = g_unichar_type (ch);
-  return (type >= G_UNICODE_SPACING_MARK && type <= G_UNICODE_NON_SPACING_MARK) ||
+  PbUnicodeType type = pb_unichar_type (ch);
+  return (type >= PB_UNICODE_SPACING_MARK && type <= PB_UNICODE_NON_SPACING_MARK) ||
 	 (ch >= 0x200C && ch <= 0x200D) ||    /* ZWJ, ZWNJ */
 	 (ch >= 0xFF9E && ch <= 0xFF9F) ||    /* katakana sound marks */
 	 (ch >= 0x1F3FB && ch <= 0x1F3FF) ||  /* fitzpatrick skin tone modifiers */
@@ -304,7 +305,7 @@ is_cluster_extender (gunichar ch)
   ((script) > PANGO_SCRIPT_INHERITED && (script) != PANGO_SCRIPT_UNKNOWN)
 
 #define IS_CLUSTER_EXTENDER(ch) \
-  g_unichar_type (ch)
+  pb_unichar_type (ch)
 
 /* TODO: Use Unicode ScriptExtensions */
 #define SAME_SCRIPT(script1, script2, ch) \
@@ -345,7 +346,7 @@ pango_script_iter_next (PangoScriptIter *iter)
       PangoScript sc;
       int pair_index;
 
-      sc = (PangoScript)g_unichar_get_script (ch);
+      sc = (PangoScript)pb_unichar_get_script (ch);
       if (sc != PANGO_SCRIPT_COMMON)
 	pair_index = -1;
       else
