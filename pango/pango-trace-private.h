@@ -19,35 +19,10 @@
 
 #pragma once
 
-
-#ifdef HAVE_SYSPROF
-#include <sysprof-capture.h>
-#endif
-
 #include <glib.h>
 
-G_BEGIN_DECLS
+/* Tracing is not available. The marks compile to nothing. */
 
-#ifdef HAVE_SYSPROF
-#define PANGO_TRACE_CURRENT_TIME SYSPROF_CAPTURE_CURRENT_TIME
-#else
 #define PANGO_TRACE_CURRENT_TIME 0
-#endif
 
-void pango_trace_mark (gint64       begin_time,
-                       const gchar *name,
-                       const gchar *message_format,
-                       ...) G_GNUC_PRINTF (3, 4);
-
-#ifndef HAVE_SYSPROF
-/* Optimise the whole call out */
-#if defined(G_HAVE_ISO_VARARGS)
-#define pango_trace_mark(b, n, m, ...) G_STMT_START { } G_STMT_END
-#elif defined(G_HAVE_GNUC_VARARGS)
-#define pango_trace_mark(b, n, m...) G_STMT_START { } G_STMT_END
-#else
-/* no varargs macro support; the call will have to be optimised out by the compiler */
-#endif
-#endif
-
-G_END_DECLS
+#define pango_trace_mark(b, n, m, ...) G_STMT_START { (void) (b); } G_STMT_END

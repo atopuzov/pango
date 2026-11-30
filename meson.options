@@ -18,11 +18,6 @@ option('fontconfig',
        type: 'feature',
        value: 'auto')
 
-option('sysprof',
-       type : 'feature',
-       value : 'disabled',
-       description : 'Include tracing support for sysprof')
-
 option('libthai',
        type : 'feature',
        value : 'auto',

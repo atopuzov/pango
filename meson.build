@@ -520,22 +520,6 @@ if cairo_dwrite_dep.found()
   pango_conf.set('HAVE_CAIRO_WIN32_DIRECTWRITE', 1)
 endif
 
-# libsysprof-capture support
-libsysprof_capture_dep = dependency('sysprof-capture-4',
-  required: get_option('sysprof'),
-  default_options: [
-    'enable_examples=false',
-    'enable_gtk=false',
-    'enable_tests=false',
-    'enable_tools=false',
-    'libsysprof=false',
-    'with_sysprofd=none',
-    'help=false',
-  ],
-)
-pango_conf.set('HAVE_SYSPROF', libsysprof_capture_dep.found())
-pango_deps += libsysprof_capture_dep
-
 gnome = import('gnome')
 pkgconfig = import('pkgconfig')
 
@@ -562,7 +546,6 @@ summary('CoreText', pango_font_backends.contains('quartz'), section: 'Font backe
 
 summary('Cairo', cairo_dep.found(), section: 'Features')
 summary('Thai', thai_dep.found(), section: 'Features')
-summary('Sysprof', libsysprof_capture_dep.found(), section: 'Features')
 
 summary('C Compiler', cc.get_id(), section: 'Toolchain')
 summary('C++ Compiler', cpp.get_id(), section: 'Toolchain')
