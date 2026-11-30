@@ -63,16 +63,6 @@ typedef struct
                          PangoError           **error);
 } PbMarkupCallbacks;
 
-enum {
-  PANGO_MARKUP_ERROR_BAD_UTF8 = 1,
-  PANGO_MARKUP_ERROR_EMPTY,
-  PANGO_MARKUP_ERROR_PARSE,
-  PANGO_MARKUP_ERROR_UNKNOWN_ELEMENT,
-  PANGO_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
-  PANGO_MARKUP_ERROR_INVALID_CONTENT,
-  PANGO_MARKUP_ERROR_MISSING_ATTRIBUTE
-};
-
 PB_PRIVATE PbMarkupParseContext *pb_markup_parse_context_new       (const PbMarkupCallbacks *parser,
                                                                      void                 *user_data,
                                                                      PbDestroyNotify       user_data_dnotify);

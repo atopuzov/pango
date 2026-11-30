@@ -36,7 +36,6 @@
 #include "pango-base-private.h"
 #include <math.h>
 
-#include <gio/gio.h>
 
 #include "pango-context.h"
 #include "pango-font-private.h"
@@ -1512,47 +1511,7 @@ pango_fc_fontset_foreach (PangoFontset           *fontset,
  * PangoFcFontMap
  */
 
-static GType
-pango_fc_font_map_get_item_type (GListModel *list)
-{
-  return PANGO_TYPE_FONT_FAMILY;
-}
-
-static guint
-pango_fc_font_map_get_n_items (GListModel *list)
-{
-  PangoFcFontMap *fcfontmap = PANGO_FC_FONT_MAP (list);
-
-  ensure_families (fcfontmap);
-
-  return fcfontmap->priv->n_families;
-}
-
-static gpointer
-pango_fc_font_map_get_item (GListModel *list,
-                            guint       position)
-{
-  PangoFcFontMap *fcfontmap = PANGO_FC_FONT_MAP (list);
-
-  ensure_families (fcfontmap);
-
-  if (position < fcfontmap->priv->n_families)
-    return g_object_ref (fcfontmap->priv->families[position]);
-
-  return NULL;
-}
-
-static void
-pango_fc_font_map_list_model_init (GListModelInterface *iface)
-{
-  iface->get_item_type = pango_fc_font_map_get_item_type;
-  iface->get_n_items = pango_fc_font_map_get_n_items;
-  iface->get_item = pango_fc_font_map_get_item;
-}
-
-G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoFcFontMap, pango_fc_font_map, PANGO_TYPE_FONT_MAP,
-                                  G_ADD_PRIVATE (PangoFcFontMap)
-                                  G_IMPLEMENT_INTERFACE (G_TYPE_LIST_MODEL, pango_fc_font_map_list_model_init))
+G_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (PangoFcFontMap, pango_fc_font_map, PANGO_TYPE_FONT_MAP)
 
 static void
 start_fontconfig_thread (PangoFcFontMap *fcfontmap)
@@ -2587,31 +2546,20 @@ pango_fc_font_map_load_fontset (PangoFontMap                 *fontmap,
 void
 pango_fc_font_map_cache_clear (PangoFcFontMap *fcfontmap)
 {
-  guint removed, added;
-
   if (PB_UNLIKELY (fcfontmap->priv->closed))
     return;
-
-  removed = fcfontmap->priv->n_families;
 
   pango_fc_font_map_fini (fcfontmap);
   pango_fc_font_map_init (fcfontmap);
 
   ensure_families (fcfontmap);
 
-  added = fcfontmap->priv->n_families;
-
-  g_list_model_items_changed (G_LIST_MODEL (fcfontmap), 0, removed, added);
-  if (removed != added)
-    g_object_notify (G_OBJECT (fcfontmap), "n-items");
-
   pango_font_map_changed (PANGO_FONT_MAP (fcfontmap));
 }
 
 static void
-pango_fc_font_map_changed (PangoFontMap *fontmap)
+pango_fc_font_map_changed (PangoFontMap *fontmap PB_UNUSED)
 {
-  /* we emit GListModel::changed in pango_fc_font_map_cache_clear() */
 }
 
 /**
@@ -3448,46 +3396,7 @@ pango_fc_face_class_init (PangoFcFaceClass *class)
 
 typedef PangoFontFamilyClass PangoFcFamilyClass;
 
-static GType
-pango_fc_family_get_item_type (GListModel *list)
-{
-  return PANGO_TYPE_FONT_FACE;
-}
-
-static guint
-pango_fc_family_get_n_items (GListModel *list)
-{
-  PangoFcFamily *fcfamily = PANGO_FC_FAMILY (list);
-
-  ensure_faces (fcfamily);
-
-  return (guint)fcfamily->n_faces;
-}
-
-static gpointer
-pango_fc_family_get_item (GListModel *list,
-                          guint       position)
-{
-  PangoFcFamily *fcfamily = PANGO_FC_FAMILY (list);
-
-  ensure_faces (fcfamily);
-
-  if (position < fcfamily->n_faces)
-    return g_object_ref (fcfamily->faces[position]);
-
-  return NULL;
-}
-
-static void
-pango_fc_family_list_model_init (GListModelInterface *iface)
-{
-  iface->get_item_type = pango_fc_family_get_item_type;
-  iface->get_n_items = pango_fc_family_get_n_items;
-  iface->get_item = pango_fc_family_get_item;
-}
-
-G_DEFINE_TYPE_WITH_CODE (PangoFcFamily, pango_fc_family, PANGO_TYPE_FONT_FAMILY,
-                         G_IMPLEMENT_INTERFACE (G_TYPE_LIST_MODEL, pango_fc_family_list_model_init))
+G_DEFINE_TYPE (PangoFcFamily, pango_fc_family, PANGO_TYPE_FONT_FAMILY)
 
 static PangoFcFace *
 create_face (PangoFcFamily *fcfamily,
@@ -3850,8 +3759,6 @@ insert_face (PangoFcFontMap *fcfontmap,
               FcPatternReference (pattern);
               family->faces[i] = create_face (family, name, pattern, FALSE);
 
-              g_list_model_items_changed (G_LIST_MODEL (family), i, 1, 1);
-
               g_object_unref (face);
 
               break;
@@ -3871,15 +3778,6 @@ insert_face (PangoFcFontMap *fcfontmap,
       family->faces[family->n_faces - 1] = face;
 
       qsort (family->faces, family->n_faces, sizeof (PangoFcFace *), compare_face);
-
-      for (guint i = 0; i < family->n_faces; i++)
-        {
-          if (family->faces[i] == face)
-            {
-              g_list_model_items_changed (G_LIST_MODEL (family), i, 0, 1);
-              break;
-            }
-        }
     }
 
   return TRUE;
@@ -3929,16 +3827,6 @@ pango_fc_font_map_add_pattern (PangoFcFontMap *fcfontmap,
           priv->families = pb_renew (PangoFcFamily *, priv->families, priv->n_families);
           priv->families[priv->n_families - 1] = family;
           qsort (priv->families, priv->n_families, sizeof (PangoFcFamily *), compare_font_family_names);
-
-          /* emit list model signals */
-          for (guint i = 0; i < priv->n_families; i++)
-            {
-              if (priv->families[i] == family)
-                {
-                  g_list_model_items_changed (G_LIST_MODEL (fcfontmap), i, 0, 1);
-                  break;
-                }
-            }
         }
       else
         {

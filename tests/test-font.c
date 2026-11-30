@@ -821,16 +821,18 @@ test_font_models (void)
   int n_families = 0;
   int n_variable_families = 0;
   int n_monospace_families = 0;
+  PangoFontFamily **families;
+  int n_listed;
 
-  g_assert_true (g_list_model_get_item_type (G_LIST_MODEL (map)) == PANGO_TYPE_FONT_FAMILY);
+  pango_font_map_list_families (map, &families, &n_listed);
 
-  for (guint i = 0; i < g_list_model_get_n_items (G_LIST_MODEL (map)); i++)
+  for (int i = 0; i < n_listed; i++)
     {
-      GObject *obj = g_list_model_get_item (G_LIST_MODEL (map), i);
+      GObject *obj = (GObject *) families[i];
+      PangoFontFace **faces;
+      int n_faces;
 
       g_assert_true (PANGO_IS_FONT_FAMILY (obj));
-
-      g_assert_true (g_list_model_get_item_type (G_LIST_MODEL (obj)) == PANGO_TYPE_FONT_FACE);
 
       if (g_ascii_strcasecmp (pango_font_family_get_name (PANGO_FONT_FAMILY (obj)), "monospace") == 0)
         {
@@ -845,9 +847,11 @@ test_font_models (void)
       if (pango_font_family_is_monospace (PANGO_FONT_FAMILY (obj)))
         n_monospace_families++;
 
-      for (guint j = 0; j < g_list_model_get_n_items (G_LIST_MODEL (obj)); j++)
+      pango_font_family_list_faces (PANGO_FONT_FAMILY (obj), &faces, &n_faces);
+
+      for (int j = 0; j < n_faces; j++)
         {
-          GObject *obj2 = g_list_model_get_item (G_LIST_MODEL (obj), j);
+          GObject *obj2 = (GObject *) faces[j];
           int *sizes;
           int n_sizes;
 
@@ -867,10 +871,9 @@ test_font_models (void)
                 }
             }
 
-          g_object_unref (obj2);
         }
 
-      g_object_unref (obj);
+      g_free (faces);
     }
 
   g_assert_true (monospace_found);
@@ -880,16 +883,11 @@ test_font_models (void)
       g_test_message ("# %d font families, %d monospace, %d variable",
                       n_families, n_monospace_families, n_variable_families);
 
-      for (guint i = 0; i < g_list_model_get_n_items (G_LIST_MODEL (map)); i++)
-        {
-          GObject *obj = g_list_model_get_item (G_LIST_MODEL (map), i);
-
-          g_test_message ("%s", pango_font_family_get_name (PANGO_FONT_FAMILY (obj)));
-
-          g_object_unref (obj);
-        }
+      for (int i = 0; i < n_listed; i++)
+        g_test_message ("%s", pango_font_family_get_name (families[i]));
     }
 
+  g_free (families);
   g_object_unref (map);
 }
 
@@ -1159,7 +1157,7 @@ test_font_custom (void)
   PangoFont *font;
   PangoFontFace *face;
   const char *name;
-  gsize n_families_before;
+  int n_families_before, n_families_after;
 
   fontmap = pango_cairo_font_map_new ();
 
@@ -1221,10 +1219,11 @@ test_font_custom (void)
   g_object_unref (context);
 
   /* Add the font again, check that nothing changed */
-  n_families_before = g_list_model_get_n_items (G_LIST_MODEL (fontmap));
+  pango_font_map_list_families (fontmap, NULL, &n_families_before);
   pango_font_map_add_font_file (fontmap, path, &error);
   g_assert_no_error (error);
-  g_assert_cmpint (n_families_before, ==, g_list_model_get_n_items (G_LIST_MODEL (fontmap)));
+  pango_font_map_list_families (fontmap, NULL, &n_families_after);
+  g_assert_cmpint (n_families_before, ==, n_families_after);
 
   g_free (path);
 

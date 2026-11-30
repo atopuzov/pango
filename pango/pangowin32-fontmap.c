@@ -30,7 +30,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
-#include <gio/gio.h>
 
 #include "pango-fontmap.h"
 #include "pango-impl-utils.h"
@@ -113,45 +112,7 @@ pango_win32_font_map_ensure_families_list (PangoWin32FontMap *self)
   pb_ptr_array_unref (array);
 }
 
-static GType
-pango_win32_font_map_get_item_type (GListModel *list)
-{
-  return PANGO_TYPE_FONT_FAMILY;
-}
-
-static guint
-pango_win32_font_map_get_n_items (GListModel *list)
-{
-  PangoWin32FontMap *self = PANGO_WIN32_FONT_MAP (list);
-
-  return pb_hash_table_size (self->families);
-}
-
-static gpointer
-pango_win32_font_map_get_item (GListModel *list,
-                               guint       position)
-{
-  PangoWin32FontMap *self = PANGO_WIN32_FONT_MAP (list);
-  gsize n;
-
-  n = pb_hash_table_size (self->families);
-  if (position >= n)
-    return NULL;
-
-  pango_win32_font_map_ensure_families_list (self);
-  return g_object_ref (self->families_list[position]);
-}
-
-static void
-pango_win32_font_map_list_model_init (GListModelInterface *iface)
-{
-  iface->get_item_type = pango_win32_font_map_get_item_type;
-  iface->get_n_items = pango_win32_font_map_get_n_items;
-  iface->get_item = pango_win32_font_map_get_item;
-}
-
-G_DEFINE_TYPE_WITH_CODE (PangoWin32FontMap, pango_win32_font_map, PANGO_TYPE_FONT_MAP,
-                         G_IMPLEMENT_INTERFACE (G_TYPE_LIST_MODEL, pango_win32_font_map_list_model_init))
+G_DEFINE_TYPE (PangoWin32FontMap, pango_win32_font_map, PANGO_TYPE_FONT_MAP)
 
 #define TOLOWER(c) \
   (((c) >= 'A' && (c) <= 'Z') ? (c) - 'A' + 'a' : (c))
@@ -1631,21 +1592,13 @@ void
 pango_win32_font_map_cache_clear (PangoFontMap *font_map)
 {
   PangoWin32FontMap *win32fontmap;
-  int removed, added;
 
   pb_return_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map));
 
   win32fontmap = PANGO_WIN32_FONT_MAP (font_map);
 
-  removed = g_list_model_get_n_items (G_LIST_MODEL (font_map));
   pango_win32_font_map_fini (win32fontmap);
   pango_win32_font_map_init (win32fontmap);
-  added = g_list_model_get_n_items (G_LIST_MODEL (font_map));
-
-  g_list_model_items_changed (G_LIST_MODEL (font_map), 0, removed, added);
-
-  if (removed != added)
-    g_object_notify (G_OBJECT (font_map), "n-items");
 }
 
 /**

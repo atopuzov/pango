@@ -38,6 +38,7 @@
  */
 #include <glib.h>
 
+#include "pango-error.h"
 #include "pango-log.h"
 
 #ifdef __cplusplus
@@ -436,24 +437,6 @@ PB_PRIVATE const char *pb_intern_static_string     (const char *string);
 /* ------------------------------------------------------------------ */
 /* Errors.  TEMPORARY: these use the GError of GLib until Phase 8.      */
 /* ------------------------------------------------------------------ */
-
-/* Error domains and codes that the base layer uses. */
-enum {
-  PANGO_ERROR_DOMAIN_FILE = 1,
-  PANGO_ERROR_DOMAIN_CONVERT,
-  PANGO_ERROR_DOMAIN_MARKUP
-};
-
-enum {
-  PANGO_FILE_ERROR_FAILED = 1,
-  PANGO_FILE_ERROR_INVAL,
-  PANGO_FILE_ERROR_NOENT
-};
-
-enum {
-  PANGO_CONVERT_ERROR_ILLEGAL_SEQUENCE = 1,
-  PANGO_CONVERT_ERROR_PARTIAL_INPUT
-};
 
 PB_PRIVATE void pb_set_error     (PangoError **err, uint32_t domain, int code, const char *format, ...) PB_PRINTF (4, 5);
 PB_PRIVATE void pb_set_error_literal (PangoError **err, uint32_t domain, int code, const char *message);

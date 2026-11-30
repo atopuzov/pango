@@ -77,7 +77,7 @@ get_font_map_with_boxes (void)
   pango_font_map_add_font_file (fontmap, path, &error);
   if (error)
     {
-      if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED))
+      if (g_error_matches (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOT_SUPPORTED))
         g_test_skip ("This font map cannot load the test font");
       else
         g_test_fail_printf ("Failed to load Boxes: %s", error->message);

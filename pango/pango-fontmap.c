@@ -22,8 +22,6 @@
 #include "config.h"
 #include "pango-base-private.h"
 
-#include <gio/gio.h>
-
 #include "pango-fontmap-private.h"
 #include "pango-fontset-simple.h"
 #include "pango-impl-utils.h"
@@ -51,57 +49,13 @@ static gboolean pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                                    const char    *filename,
                                                    PangoError       **error);
 
-static guint pango_font_map_get_n_items (GListModel *list);
-
-static void pango_font_map_list_model_init (GListModelInterface *iface);
-
-typedef struct {
-  guint n_families;
-} PangoFontMapPrivate;
-
-enum
-{
-  PROP_0,
-  PROP_ITEM_TYPE,
-  PROP_N_ITEMS,
-  N_PROPERTIES
-};
-
-static GParamSpec *properties[N_PROPERTIES] = { NULL, };
-
 G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoFontMap, pango_font_map, G_TYPE_OBJECT,
-                                  G_ADD_PRIVATE (PangoFontMap)
-                                  g_type_add_class_private (g_define_type_id, sizeof (PangoFontMapClassPrivate));
-                                  G_IMPLEMENT_INTERFACE (G_TYPE_LIST_MODEL, pango_font_map_list_model_init))
-
-static void
-pango_font_map_get_property (GObject    *object,
-                             guint       property_id,
-                             GValue     *value,
-                             GParamSpec *pspec)
-{
-  switch (property_id)
-    {
-    case PROP_ITEM_TYPE:
-      g_value_set_gtype (value, PANGO_TYPE_FONT_FAMILY);
-      break;
-
-    case PROP_N_ITEMS:
-      g_value_set_uint (value, pango_font_map_get_n_items (G_LIST_MODEL (object)));
-      break;
-
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
-    }
-}
+                                  g_type_add_class_private (g_define_type_id, sizeof (PangoFontMapClassPrivate)))
 
 static void
 pango_font_map_class_init (PangoFontMapClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
   PangoFontMapClassPrivate *pclass;
-
-  object_class->get_property = pango_font_map_get_property;
 
   class->load_fontset = pango_font_map_real_load_fontset;
   class->get_family = pango_font_map_real_get_family;
@@ -111,30 +65,6 @@ pango_font_map_class_init (PangoFontMapClass *class)
 
   pclass->reload_font = pango_font_map_real_reload_font;
   pclass->add_font_file = pango_font_map_real_add_font_file;
-
-  /**
-   * PangoFontMap:item-type:
-   *
-   * The type of items contained in this list.
-   *
-   * Since: 1.52
-   */
-  properties[PROP_ITEM_TYPE] =
-    g_param_spec_gtype ("item-type", "", "", G_TYPE_OBJECT,
-                        G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  /**
-   * PangoFontMap:n-items:
-   *
-   * The number of items contained in this list.
-   *
-   * Since: 1.52
-   */
-  properties[PROP_N_ITEMS] =
-    g_param_spec_uint ("n-items", "", "", 0, UINT_MAX, 0,
-                       G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  g_object_class_install_properties (object_class, N_PROPERTIES, properties);
 }
 
 static void
@@ -215,13 +145,9 @@ pango_font_map_list_families (PangoFontMap      *fontmap,
                               PangoFontFamily ***families,
                               int               *n_families)
 {
-  PangoFontMapPrivate *priv = pango_font_map_get_instance_private (fontmap);
   pb_return_if_fail (fontmap != NULL);
 
   PANGO_FONT_MAP_GET_CLASS (fontmap)->list_families (fontmap, families, n_families);
-
-  /* keep this value for GListModel::changed */
-  priv->n_families = *n_families;
 }
 
 /**
@@ -405,17 +331,8 @@ pango_font_map_get_serial (PangoFontMap *fontmap)
 }
 
 static void
-pango_font_map_real_changed (PangoFontMap *fontmap)
+pango_font_map_real_changed (PangoFontMap *fontmap PB_UNUSED)
 {
-  PangoFontMapPrivate *priv = pango_font_map_get_instance_private (fontmap);
-  guint removed, added;
-
-  removed = priv->n_families;
-  added = g_list_model_get_n_items (G_LIST_MODEL (fontmap));
-
-  g_list_model_items_changed (G_LIST_MODEL (fontmap), 0, removed, added);
-  if (removed != added)
-    g_object_notify_by_pspec (G_OBJECT (fontmap), properties[PROP_N_ITEMS]);
 }
 
 /**
@@ -569,7 +486,7 @@ pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                    const char    *filename,
                                    PangoError       **error)
 {
-  pb_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
+  pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOT_SUPPORTED,
                "Adding font files not supported for %s",
                G_OBJECT_TYPE_NAME (fontmap));
 
@@ -606,50 +523,4 @@ pango_font_map_add_font_file (PangoFontMap  *fontmap,
                                      PANGO_TYPE_FONT_MAP);
 
   return pclass->add_font_file (fontmap, filename, error);
-}
-
-static GType
-pango_font_map_get_item_type (GListModel *list)
-{
-  return PANGO_TYPE_FONT_FAMILY;
-}
-
-static guint
-pango_font_map_get_n_items (GListModel *list)
-{
-  PangoFontMap *fontmap = PANGO_FONT_MAP (list);
-  int n_families;
-
-  pango_font_map_list_families (fontmap, NULL, &n_families);
-
-  return (guint)n_families;
-}
-
-static gpointer
-pango_font_map_get_item (GListModel *list,
-                         guint       position)
-{
-  PangoFontMap *fontmap = PANGO_FONT_MAP (list);
-  PangoFontFamily **families;
-  int n_families;
-  PangoFontFamily *family;
-
-  pango_font_map_list_families (fontmap, &families, &n_families);
-
-  if (position < n_families)
-    family = g_object_ref (families[position]);
-  else
-    family = NULL;
-
-  pb_free (families);
-  
-  return family;
-}
-
-static void
-pango_font_map_list_model_init (GListModelInterface *iface)
-{
-  iface->get_item_type = pango_font_map_get_item_type;
-  iface->get_n_items = pango_font_map_get_n_items;
-  iface->get_item = pango_font_map_get_item;
 }

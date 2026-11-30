@@ -60,6 +60,7 @@ pango_headers = [
   'pango-script.h',
   'pango-tabs.h',
   'pango-types.h',
+  'pango-error.h',
   'pango-log.h',
   'pango-utils.h',
 ]

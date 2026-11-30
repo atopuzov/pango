@@ -26,7 +26,6 @@
 #include <string.h>
 #include <locale.h>
 
-#include <gio/gio.h>
 
 #include "pango-types.h"
 #include "pango-font-private.h"
@@ -2766,54 +2765,7 @@ pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics *metrics)
  * PangoFontFamily
  */
 
-static GType
-pango_font_family_get_item_type (GListModel *list)
-{
-  return PANGO_TYPE_FONT_FACE;
-}
-
-static guint
-pango_font_family_get_n_items (GListModel *list)
-{
-  PangoFontFamily *family = PANGO_FONT_FAMILY (list);
-  int n_faces;
-
-  pango_font_family_list_faces (family, NULL, &n_faces);
-
-  return (guint)n_faces;
-}
-
-static gpointer
-pango_font_family_get_item (GListModel *list,
-                            guint       position)
-{
-  PangoFontFamily *family = PANGO_FONT_FAMILY (list);
-  PangoFontFace **faces;
-  int n_faces;
-  PangoFontFace *face;
-
-  pango_font_family_list_faces (family, &faces, &n_faces);
-
-  if (position < n_faces)
-    face = g_object_ref (faces[position]);
-  else
-    face = NULL;
-
-  pb_free (faces);
-
-  return face;
-}
-
-static void
-pango_font_family_list_model_init (GListModelInterface *iface)
-{
-  iface->get_item_type = pango_font_family_get_item_type;
-  iface->get_n_items = pango_font_family_get_n_items;
-  iface->get_item = pango_font_family_get_item;
-}
-
-G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoFontFamily, pango_font_family, G_TYPE_OBJECT,
-                                  G_IMPLEMENT_INTERFACE (G_TYPE_LIST_MODEL, pango_font_family_list_model_init))
+G_DEFINE_ABSTRACT_TYPE (PangoFontFamily, pango_font_family, G_TYPE_OBJECT)
 
 static PangoFontFace *pango_font_family_real_get_face (PangoFontFamily *family,
                                                        const char      *name);
@@ -2843,9 +2795,7 @@ pango_font_family_default_list_faces (PangoFontFamily   *family,
 }
 
 enum {
-  PROP_ITEM_TYPE = 1,
-  PROP_N_ITEMS,
-  PROP_NAME,
+  PROP_NAME = 1,
   PROP_IS_MONOSPACE,
   PROP_IS_VARIABLE,
   N_PROPERTIES
@@ -2861,14 +2811,6 @@ pango_font_family_get_property (GObject    *object,
 {
   switch (property_id)
     {
-    case PROP_ITEM_TYPE:
-      g_value_set_gtype (value, PANGO_TYPE_FONT_FACE);
-      break;
-
-    case PROP_N_ITEMS:
-      g_value_set_uint (value, pango_font_family_get_n_items (G_LIST_MODEL (object)));
-      break;
-
     case PROP_NAME:
       g_value_set_string (value, pango_font_family_get_name (PANGO_FONT_FAMILY (object)));
       break;
@@ -2930,28 +2872,6 @@ pango_font_family_class_init (PangoFontFamilyClass *class)
   font_family_properties[PROP_IS_VARIABLE] =
     g_param_spec_boolean ("is-variable", "", "", FALSE,
                           G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  /**
-   * PangoFontFamily:item-type:
-   *
-   * The type of items contained in this list.
-   *
-   * Since: 1.52
-   */
-  font_family_properties[PROP_ITEM_TYPE] =
-    g_param_spec_gtype ("item-type", "", "", G_TYPE_OBJECT,
-                        G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  /**
-   * PangoFontFamily:n-items:
-   *
-   * The number of items contained in this list.
-   *
-   * Since: 1.52
-   */
-  font_family_properties[PROP_N_ITEMS] =
-    g_param_spec_uint ("n-items", "", "", 0, UINT_MAX, 0,
-                       G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (gobject_class,
                                      N_PROPERTIES,
