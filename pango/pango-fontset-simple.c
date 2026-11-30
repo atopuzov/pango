@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 /*
  * PangoFontset
@@ -42,7 +43,7 @@ G_DEFINE_TYPE (PangoFontsetSimple, pango_fontset_simple, PANGO_TYPE_FONTSET);
 static void
 pango_fontset_simple_init (PangoFontsetSimple *fontset)
 {
-  fontset->fonts = g_ptr_array_new_with_free_func (g_object_unref);
+  fontset->fonts = pb_ptr_array_new_with_free_func (g_object_unref);
   fontset->language = NULL;
 }
 
@@ -51,7 +52,7 @@ pango_fontset_simple_finalize (GObject *object)
 {
   PangoFontsetSimple *fontset = PANGO_FONTSET_SIMPLE (object);
 
-  g_ptr_array_free (fontset->fonts, TRUE);
+  pb_ptr_array_free (fontset->fonts, TRUE);
 
   G_OBJECT_CLASS (pango_fontset_simple_parent_class)->finalize (object);
 }
@@ -65,7 +66,7 @@ pango_fontset_simple_get_font (PangoFontset *fontset,
 
   for (i = 0; i < simple->fonts->len; i++)
     {
-      PangoFont *font = g_ptr_array_index (simple->fonts, i);
+      PangoFont *font = pb_ptr_array_index (simple->fonts, i);
 
       if (pango_font_has_char (font, wc))
         return g_object_ref (font);
@@ -81,7 +82,7 @@ pango_fontset_simple_get_metrics (PangoFontset *fontset)
 
   if (simple->fonts->len == 1)
     {
-      PangoFont *font = g_ptr_array_index (simple->fonts, 0);
+      PangoFont *font = pb_ptr_array_index (simple->fonts, 0);
 
       return pango_font_get_metrics (font, simple->language);
     }
@@ -107,7 +108,7 @@ pango_fontset_simple_foreach (PangoFontset            *fontset,
 
   for (i = 0; i < simple->fonts->len; i++)
     {
-      PangoFont *font = g_ptr_array_index (simple->fonts, i);
+      PangoFont *font = pb_ptr_array_index (simple->fonts, i);
 
       if ((*func) (fontset, font, data))
         return;
@@ -163,7 +164,7 @@ void
 pango_fontset_simple_append (PangoFontsetSimple *fontset,
                              PangoFont          *font)
 {
-  g_ptr_array_add (fontset->fonts, font);
+  pb_ptr_array_add (fontset->fonts, font);
 }
 
 /**
