@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-break.h"
 #include "pango-script-private.h"
@@ -166,9 +167,9 @@ typedef enum
 static void
 default_break (const char    *text,
                int            length,
-               PangoAnalysis *analysis G_GNUC_UNUSED,
+               PangoAnalysis *analysis PB_UNUSED,
                PangoLogAttr  *attrs,
-               int            attrs_len G_GNUC_UNUSED)
+               int            attrs_len PB_UNUSED)
 {
   /* The rationale for all this is in section 5.15 of the Unicode 3.0 book,
    * the line breaking stuff is also in TR14 on unicode.org
@@ -276,7 +277,7 @@ default_break (const char    *text,
     LB_Dotted_Circle,
     LB_Hyphen,
   } LineBreakType;
-  LineBreakType prev_prev_LB_type G_GNUC_UNUSED = LB_Other;
+  LineBreakType prev_prev_LB_type PB_UNUSED = LB_Other;
   LineBreakType prev_LB_type = LB_Other;
   gboolean met_LB15a = FALSE;
   gint prev_LB_i = -1;
@@ -294,8 +295,8 @@ default_break (const char    *text,
   gboolean almost_done = FALSE;
   gboolean done = FALSE;
 
-  g_return_if_fail (length == 0 || text != NULL);
-  g_return_if_fail (attrs != NULL);
+  pb_return_if_fail (length == 0 || text != NULL);
+  pb_return_if_fail (attrs != NULL);
 
   next = text;
   next_next = NULL;
@@ -318,7 +319,7 @@ default_break (const char    *text,
       almost_done = TRUE;
     }
   else
-    next_wc = g_utf8_get_char (next);
+    next_wc = pb_utf8_get_char (next);
 
   next_break_type = pb_unichar_break_type (next_wc);
   FIX_BREAK_TYPE (next_break_type, next_wc);
@@ -350,7 +351,7 @@ default_break (const char    *text,
       if (almost_done)
 	{
 	  /*
-	   * If we have already reached the end of @text g_utf8_next_char()
+	   * If we have already reached the end of @text pb_utf8_next_char()
 	   * may not increment next
 	   */
 	  next_wc = 0;
@@ -359,7 +360,7 @@ default_break (const char    *text,
 	}
       else
 	{
-	  next = g_utf8_next_char (next);
+	  next = pb_utf8_next_char (next);
 
 #ifdef ENABLE_UNICODE_ZERO_CODE_POINT_TEST_CASE
 	  if ((length >= 0 && next >= text + length) || (length == -1 && *next == '\0'))
@@ -377,8 +378,8 @@ default_break (const char    *text,
 	    }
 	  else
 	    {
-	      next_wc = g_utf8_get_char (next);
-	      next_next = g_utf8_next_char (next);
+	      next_wc = pb_utf8_get_char (next);
+	      next_next = pb_utf8_next_char (next);
 
 #ifdef ENABLE_UNICODE_ZERO_CODE_POINT_TEST_CASE
 	      if ((length >= 0 && next_next >= text + length) || (length == -1 && *next_next == '\0'))
@@ -387,7 +388,7 @@ default_break (const char    *text,
 #endif
 	        next_next_wc = PARAGRAPH_SEPARATOR;
 	      else
-	        next_next_wc = g_utf8_get_char (next_next);
+	        next_next_wc = pb_utf8_get_char (next_next);
 	    }
 
 	  next_break_type = pb_unichar_break_type (next_wc);
@@ -448,17 +449,17 @@ default_break (const char    *text,
 	switch ((int)type)
 	  {
 	  case PB_UNICODE_FORMAT:
-	    if (G_UNLIKELY (wc == 0x200C))
+	    if (PB_UNLIKELY (wc == 0x200C))
 	      {
 		GB_type = GB_Extend;
 		break;
 	      }
-	    if (G_UNLIKELY (wc == 0x200D))
+	    if (PB_UNLIKELY (wc == 0x200D))
 	      {
 		GB_type = GB_ZWJ;
 		break;
 	      }
-            if (G_UNLIKELY((wc >= 0x600 && wc <= 0x605) ||
+            if (PB_UNLIKELY((wc >= 0x600 && wc <= 0x605) ||
                             wc == 0x6DD ||
                             wc == 0x70F ||
                             wc == 0x8E2 ||
@@ -474,7 +475,7 @@ default_break (const char    *text,
                 GB_type = GB_Extend;
                 break;
               }
-            G_GNUC_FALLTHROUGH;
+            PB_FALLTHROUGH;
 	  case PB_UNICODE_CONTROL:
 	  case PB_UNICODE_LINE_SEPARATOR:
 	  case PB_UNICODE_PARAGRAPH_SEPARATOR:
@@ -490,7 +491,7 @@ default_break (const char    *text,
 		GB_type = GB_ControlCRLF;
 		break;
 	      }
-            G_GNUC_FALLTHROUGH;
+            PB_FALLTHROUGH;
 
 	  case PB_UNICODE_OTHER_LETTER:
 	    if (makes_hangul_syllable)
@@ -533,7 +534,7 @@ default_break (const char    *text,
 	    break;
 
           case PB_UNICODE_OTHER_SYMBOL:
-            if (G_UNLIKELY(wc >=0x1F1E6 && wc <=0x1F1FF))
+            if (PB_UNLIKELY(wc >=0x1F1E6 && wc <=0x1F1FF))
               {
                 if (prev_GB_type == GB_RI_Odd)
                   GB_type = GB_RI_Even;
@@ -653,7 +654,7 @@ default_break (const char    *text,
       {
 	is_word_boundary = FALSE;
 	if (is_grapheme_boundary ||
-	    G_UNLIKELY(wc >=0x1F1E6 && wc <=0x1F1FF)) /* Rules WB3 and WB4 */
+	    PB_UNLIKELY(wc >=0x1F1E6 && wc <=0x1F1FF)) /* Rules WB3 and WB4 */
 	  {
 	    WordBreakType WB_type;
 
@@ -717,7 +718,7 @@ default_break (const char    *text,
 		case PB_UNICODE_CONTROL:
 		  if (wc != 0x000D && wc != 0x000A && wc != 0x000B && wc != 0x000C && wc != 0x0085)
 		    break;
-                  G_GNUC_FALLTHROUGH;
+                  PB_FALLTHROUGH;
 		case PB_UNICODE_LINE_SEPARATOR:
 		case PB_UNICODE_PARAGRAPH_SEPARATOR:
 		  WB_type = WB_NewlineCRLF; /* CR, LF, Newline */
@@ -759,7 +760,7 @@ default_break (const char    *text,
 		  if (wc >= 0x24B6 && wc <= 0x24E9) /* Other_Alphabetic */
 		    goto Alphabetic;
 
-		  if (G_UNLIKELY(wc >= 0x1F1E6 && wc <= 0x1F1FF))
+		  if (PB_UNLIKELY(wc >= 0x1F1E6 && wc <= 0x1F1FF))
 		    {
                       if (prev_WB_type == WB_RI_Odd)
                         WB_type = WB_RI_Even;
@@ -808,7 +809,7 @@ default_break (const char    *text,
 	    /* We apply Rules WB1 and WB2 at the end of the function */
 
 	    if (prev_wc == 0x3031 && wc == 0x41)
-	      g_debug ("Y %d %d", prev_WB_type, WB_type);
+	      pb_debug ("Y %d %d", prev_WB_type, WB_type);
 	    if (prev_WB_type == WB_NewlineCRLF && prev_WB_i + 1 == i)
 	      {
 	        /* The extra check for prev_WB_i is to correctly handle sequences like
@@ -1129,7 +1130,7 @@ default_break (const char    *text,
 
       row_break_type = prev_break_type == PB_UNICODE_BREAK_SPACE ?
 	prev_prev_break_type : prev_break_type;
-      g_assert (row_break_type != PB_UNICODE_BREAK_SPACE);
+      pb_assert (row_break_type != PB_UNICODE_BREAK_SPACE);
 
       attrs[i].is_char_break = FALSE;
       attrs[i].is_line_break = FALSE;
@@ -1682,7 +1683,7 @@ default_break (const char    *text,
 	      break;
 
 	    default:
-	      g_assert_not_reached ();
+	      pb_assert_not_reached ();
 	      break;
 	    }
 
@@ -2056,15 +2057,15 @@ remove_breaks_from_range (const char   *text,
   /* Assume our range doesn't start after a hyphen or in a zws sequence */
   after_zws = FALSE;
   after_hyphen = FALSE;
-  for (pos = start_pos + 1, p = g_utf8_next_char (text + start);
+  for (pos = start_pos + 1, p = pb_utf8_next_char (text + start);
        pos < end_pos;
-       pos++, p = g_utf8_next_char (p))
+       pos++, p = pb_utf8_next_char (p))
     {
       /* Mandatory breaks aren't tailorable */
       if (!log_attrs[pos].is_mandatory_break)
         log_attrs[pos].is_line_break = FALSE;
 
-      ch = g_utf8_get_char (p);
+      ch = pb_utf8_get_char (p);
       bt = pb_unichar_break_type (ch);
       FIX_BREAK_TYPE (bt, ch);
 
@@ -2120,16 +2121,16 @@ handle_allow_breaks (const char    *text,
           if (start < offset)
             start_pos = 0;
           else
-            start_pos = g_utf8_pointer_to_offset (text, text + start - offset);
+            start_pos = pb_utf8_pointer_to_offset (text, text + start - offset);
           if (end >= offset + length)
             end_pos = log_attrs_len;
           else
-            end_pos = g_utf8_pointer_to_offset (text, text + end - offset);
+            end_pos = pb_utf8_pointer_to_offset (text, text + end - offset);
 
           for (pos = start_pos + 1; pos < end_pos; pos++)
             log_attrs[pos].is_char_break = FALSE;
 
-          remove_breaks_from_range (text, MAX (start - offset, 0), log_attrs, start_pos, end_pos);
+          remove_breaks_from_range (text, PB_MAX (start - offset, 0), log_attrs, start_pos, end_pos);
 
           tailored = TRUE;
         }
@@ -2170,11 +2171,11 @@ handle_words (const char    *text,
       if (start < offset)
         start_pos = 0;
       else
-        start_pos = g_utf8_pointer_to_offset (text, text + start - offset);
+        start_pos = pb_utf8_pointer_to_offset (text, text + start - offset);
       if (end >= offset + length)
         end_pos = log_attrs_len;
       else
-        end_pos = g_utf8_pointer_to_offset (text, text + end - offset);
+        end_pos = pb_utf8_pointer_to_offset (text, text + end - offset);
 
       for (pos = start_pos + 1; pos < end_pos; pos++)
         {
@@ -2183,7 +2184,7 @@ handle_words (const char    *text,
           log_attrs[pos].is_word_boundary = FALSE;
         }
 
-      remove_breaks_from_range (text, MAX (start - offset, 0), log_attrs,
+      remove_breaks_from_range (text, PB_MAX (start - offset, 0), log_attrs,
                                 start_pos, end_pos);
 
       if (start >= offset)
@@ -2275,11 +2276,11 @@ handle_sentences (const char    *text,
       if (start < offset)
         start_pos = 0;
       else
-        start_pos = g_utf8_pointer_to_offset (text, text + start - offset);
+        start_pos = pb_utf8_pointer_to_offset (text, text + start - offset);
       if (end >= offset + length)
         end_pos = log_attrs_len;
       else
-        end_pos = g_utf8_pointer_to_offset (text, text + end - offset);
+        end_pos = pb_utf8_pointer_to_offset (text, text + end - offset);
 
       for (pos = start_pos + 1; pos < end_pos; pos++)
         {
@@ -2361,11 +2362,11 @@ handle_hyphens (const char    *text,
         if (start < offset)
           start_pos = 0;
         else
-          start_pos = g_utf8_pointer_to_offset (text, text + start - offset);
+          start_pos = pb_utf8_pointer_to_offset (text, text + start - offset);
         if (end >= offset + length)
           end_pos = log_attrs_len;
         else
-          end_pos = g_utf8_pointer_to_offset (text, text + end - offset);
+          end_pos = pb_utf8_pointer_to_offset (text, text + end - offset);
 
         for (pos = start_pos + 1; pos < end_pos; pos++)
           {
@@ -2387,7 +2388,7 @@ handle_hyphens (const char    *text,
 static gboolean
 break_attrs (const char   *text,
              int           length,
-             GSList       *attributes,
+             PangoSList       *attributes,
              int           offset,
              PangoLogAttr *log_attrs,
              int           log_attrs_len)
@@ -2396,7 +2397,7 @@ break_attrs (const char   *text,
   PangoAttrList words;
   PangoAttrList sentences;
   PangoAttrList hyphens;
-  GSList *l;
+  PangoSList *l;
   gboolean tailored = FALSE;
 
   _pango_attr_list_init (&allow_breaks);
@@ -2488,9 +2489,9 @@ tailor_break (const char    *text,
 void
 pango_default_break (const char    *text,
                      int            length,
-                     PangoAnalysis *analysis G_GNUC_UNUSED,
+                     PangoAnalysis *analysis PB_UNUSED,
                      PangoLogAttr  *attrs,
-                     int            attrs_len G_GNUC_UNUSED)
+                     int            attrs_len PB_UNUSED)
 {
   PangoLogAttr before = *attrs;
 
@@ -2525,8 +2526,8 @@ pango_break (const char    *text,
              PangoLogAttr  *attrs,
              int            attrs_len)
 {
-  g_return_if_fail (analysis != NULL);
-  g_return_if_fail (attrs != NULL);
+  pb_return_if_fail (analysis != NULL);
+  pb_return_if_fail (attrs != NULL);
 
   default_break (text, length, analysis, attrs, attrs_len);
   tailor_break (text, length, analysis, -1, attrs, attrs_len);
@@ -2607,7 +2608,7 @@ pango_attr_break (const char    *text,
 {
   PangoLogAttr *start = attrs;
   PangoLogAttr attr_before = *start;
-  GSList *attributes;
+  PangoSList *attributes;
 
   attributes = pango_attr_list_get_attributes (attr_list);
   if (break_attrs (text, length, attributes, offset, attrs, attrs_len))
@@ -2623,7 +2624,7 @@ pango_attr_break (const char    *text,
       start->is_cursor_position |= attr_before.is_cursor_position;
     }
 
-  g_slist_free_full (attributes, (GDestroyNotify)pango_attribute_destroy);
+  pb_slist_free_full (attributes, (GDestroyNotify)pango_attribute_destroy);
 }
 
 /**
@@ -2658,8 +2659,8 @@ pango_get_log_attrs (const char    *text,
   PangoAnalysis analysis = { NULL };
   PangoScriptIter iter;
 
-  g_return_if_fail (length == 0 || text != NULL);
-  g_return_if_fail (attrs != NULL);
+  pb_return_if_fail (length == 0 || text != NULL);
+  pb_return_if_fail (attrs != NULL);
 
   analysis.level = level;
   analysis.language = language;
@@ -2693,7 +2694,7 @@ pango_get_log_attrs (const char    *text,
   _pango_script_iter_fini (&iter);
 
   if (chars_broken + 1 > attrs_len)
-    g_warning ("pango_get_log_attrs: attrs_len should have been at least %d, but was %d.  Expect corrupted memory.",
+    pb_warning ("pango_get_log_attrs: attrs_len should have been at least %d, but was %d.  Expect corrupted memory.",
                chars_broken + 1,
                attrs_len);
 }
