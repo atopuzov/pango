@@ -56,6 +56,14 @@ Do not pass them. Set up the build directories like this:
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 - Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
 - Phase 8 — done (public headers use C types; PangoSList, PangoList, PangoError are real structs)
+- Phase 13 — done (see "Final acceptance" below).
+- Phase 12 — done. `utils/viewer-util.[ch]` has a small option parser (a replacement for
+  GOption), a helper to start `gm` with a pipe, and a file reader. pango-view, pango-list
+  and pango-segmentation use them and are built again (`subdir('utils')`). The Cocoa icon
+  is a C array that `utils/embed-file.py` makes. The cairo examples use plain C and are
+  built in config A (`-Dbuild-examples=true`). `pangowin32tobmp.c` is ported but not built.
+  The tools run: `pango-list`, `pango-segmentation --kind=word --text=...` and
+  `pango-view --no-display -o file.png --text=...` give correct output.
 - Phase 11 — done for tests/ and tools/ (every test program uses `tests/pango-test.[ch]`
   and the `pb_*` base layer; no target in tests/ and tools/ uses GLib; the GLib deps are
   deleted from meson.build). Details: the harness writes TAP (`-k`, `--tap`, `-p`).
@@ -118,6 +126,10 @@ Do not pass them. Set up the build directories like this:
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
 ## Unverified changes
+Phase 13 and 10.4: the MSVC branches of `pb_clear_pointer`, `pb_steal_pointer`, `pb_newa`,
+`pango_object_clear` and `pango_object_set`; they were compiled as a copy only.
+Phase 12: `pv_spawn_with_stdin` on win32 (it returns an error), `utils/viewer-util.c`
+(`fork`, `execvp`), `examples/pangowin32tobmp.c`.
 Phase 11: the helpers of `tests/pango-test.c` for win32 (`Sleep`, `popen`, `setenv` in
 `testlanguage.c`, `mkstemp`, `opendir`). The Windows branches of `tests/test-common.c`.
 Phase 10: `build-aux/cross/wasm32-emscripten.ini`, `build-aux/cross/android-arm64.ini`, `build-aux/android/fonts.conf`, `build-aux/cross/ios-arm64.ini` (configured only).
@@ -133,16 +145,38 @@ same mapping as the other files.
 
 
 ## What is left (Phase 11 to Phase 13)
-- Phase 12: port `utils/pango-view` and `utils/pango-list` (`GOption`, the cocoa viewer
-  with `GResource`), and enable `subdir('utils')` again. Port `examples/`.
-- Phase 13: run the checks of section 2.5 on a host with a HarfBuzz without GLib. Check
-  the iOS cross build with wraps. Check the Windows files with a compiler.
+- On a host with the tools: build for iOS with the wraps, and build for Windows (MSVC and
+  MinGW), Android and emscripten. None of these builds ran here.
+- Run `tools/gen-break-table.py` and `tools/gen-emoji-table.py` with the Unicode data files.
+  Their output must be the same as `pango/pango-break-table.h` and
+  `pango/pango-emoji-table.h` (they are changed to write C types, but not run).
+- `.gitlab-ci.yml` and `.gitlab-ci/` still install GLib. Update them.
+
+## Final acceptance (Phase 13)
+- GLib-free check of section 2.5: `otool -L` and `nm -u` on the three libraries and on the
+  three tools, in the three build directories: no GLib. `grep` for GLib includes and names
+  in `pango/`, `utils/`, `tests/`, `tools/` and `examples/`: none (only comments).
+- GLib hidden from pkg-config: a directory with the `.pc` files of the host without the
+  GLib ones, with `harfbuzz.pc` without `glib-2.0` in `Requires.private`. Config A, B and
+  `-Dthreads=none` configure, build and pass all tests (except the baseline `test-fonts`).
+  The compile commands have no `glib` text.
+- Tests: config A 31 OK, 1 fail (`test-fonts`, as in the baseline), 4 skip; config B 25 OK,
+  0 fail, 4 skip; `-Dthreads=none` 30 OK, 1 fail (`test-fonts`), 4 skip. The golden render
+  tests and the layout, break, markup and itemize goldens did not change.
+- Compiler warnings after a clean build: config A 10, config B fewer than 19 (the baseline
+  after Phase 1.1 was 14 and 13). All are in files that were not changed by the
+  Phase 11 work (`pango/shape.c`, `pangofc-fontmap.c`, `pangocoretext-fontmap.c`,
+  `pango-script.c`).
+- iOS: see Phase 10. The configure step and the compile of the libpango objects pass.
 
 ## Public API changes (porting guide)
 Removed:
-- The Xft backend (`pangoxft.h`), the engine and module API (`PangoEngine*`,
-  `pango_font_find_shaper`, `pango_font_map_get_shape_engine_type`,
-  `PANGO_RENDER_TYPE_*`), `pango-ot.h`, the introspection data and the gi-docgen build.
+- The Xft backend (`pangoxft.h`, all `pango_xft_*` functions and `PANGO_XFT_*` macros), the
+  engine and module API (`PangoEngine*`, `pango_find_map`, `pango_map_get_engine(s)`,
+  `pango_module_register`, `PANGO_MODULE_*`, `pango_font_find_shaper`,
+  `pango_font_map_get_shape_engine_type`, `PANGO_RENDER_TYPE_*`), `pango-ot.h` (all
+  `pango_ot_*` functions, `PangoOTInfo`, `PangoOTRuleset` and `PANGO_OT_*`), the
+  introspection data and the gi-docgen build.
 - `PangoAnalysis` has no `shape_engine` and no `lang_engine`. It has `size_font`.
 - The `GListModel` interface of font maps and families, and the properties `item-type`,
   `n-items`, `name`, `is-monospace` and `is-variable`. Use `pango_font_map_list_families()`
@@ -166,4 +200,14 @@ Changed:
 Added:
 - `pango/pango-object.h`, `pango/pango-error.h`, `pango/pango-log.h`,
   `pango_set_log_handler()`, `pango_language_set_default()`, `pango_object_get_data()`,
-  `pango_object_set_data()`, `pango_slist_free()`, `pango_list_free()`, `pango_error_free()`.
+  `pango_object_set_data()`, `pango_object_set_data_full()`, `pango_object_clear()`,
+  `pango_object_set()`, `pango_object_is_a()`, `pango_object_get_type_of()`,
+  `pango_object_add_weak_pointer()`, `pango_object_remove_weak_pointer()`,
+  `pango_type_name()`, `pango_type_is_a()`, `pango_type_register_static()`, the
+  `PANGO_DEFINE_TYPE*` macros, `pango_slist_free()`, `pango_slist_free_full()`,
+  `pango_list_free()`, `pango_list_free_full()`, `pango_error_free()`,
+  `pango_markup_parser_feed()`, `pango_markup_parser_free()`.
+
+The full lists come from `git diff main -- 'pango/*.h'`. A comparison of the names in
+the installed headers of main and of this branch gives 178 names removed (mostly the
+Xft, OpenType, engine and `*_get_type` names above) and 96 names added.
