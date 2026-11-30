@@ -473,9 +473,16 @@ PB_PRIVATE void pb_clear_error   (PangoError **err);
 /* UTF-8 and UTF-16                                                    */
 /* ------------------------------------------------------------------ */
 
-extern PB_PRIVATE const uint8_t pb_utf8_skip[256];
+/* The number of bytes of the character that starts with the byte c (1 for a byte that
+ * is not valid at the start of a character). A function and not a table: a data symbol
+ * that is exported from a DLL needs dllimport in the users on Windows (MSVC). */
+static inline int
+pb_utf8_char_len (unsigned char c)
+{
+  return c < 0xc0 ? 1 : c < 0xe0 ? 2 : c < 0xf0 ? 3 : c < 0xf8 ? 4 : c < 0xfc ? 5 : c < 0xfe ? 6 : 1;
+}
 
-#define pb_utf8_next_char(p) ((char *) ((p) + pb_utf8_skip[*(const unsigned char *) (p)]))
+#define pb_utf8_next_char(p) ((char *) ((p) + pb_utf8_char_len (*(const unsigned char *) (p))))
 
 PB_PRIVATE uint32_t pb_utf8_get_char           (const char *p);
 PB_PRIVATE uint32_t pb_utf8_get_char_validated (const char *p, ptrdiff_t max_len);
