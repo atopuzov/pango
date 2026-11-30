@@ -19,6 +19,7 @@
 
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "gtkjsonprinterprivate.h"
 
@@ -63,12 +64,12 @@ gtk_json_printer_push_block (GtkJsonPrinter   *self,
 
       if (self->blocks == self->blocks_preallocated)
         {
-          self->blocks = g_new (GtkJsonBlock, new_size);
-          memcpy (self->blocks, self->blocks_preallocated, sizeof (GtkJsonBlock) * G_N_ELEMENTS (self->blocks_preallocated));
+          self->blocks = pb_new (GtkJsonBlock, new_size);
+          memcpy (self->blocks, self->blocks_preallocated, sizeof (GtkJsonBlock) * PB_N_ELEMENTS (self->blocks_preallocated));
         }
       else
         {
-          self->blocks = g_renew (GtkJsonBlock, self->blocks, new_size);
+          self->blocks = pb_renew (GtkJsonBlock, self->blocks, new_size);
         }
       self->blocks_end = self->blocks + new_size;
       self->block = self->blocks + old_size;
@@ -81,7 +82,7 @@ gtk_json_printer_push_block (GtkJsonPrinter   *self,
 static void
 gtk_json_printer_pop_block (GtkJsonPrinter *self)
 {
-  g_assert (self->block > self->blocks);
+  pb_assert (self->block > self->blocks);
   self->block--;
 }
 
@@ -92,19 +93,19 @@ gtk_json_printer_new (GtkJsonPrinterWriteFunc write_func,
 {
   GtkJsonPrinter *self;
 
-  g_return_val_if_fail (write_func, NULL);
+  pb_return_val_if_fail (write_func, NULL);
 
-  self = g_slice_new0 (GtkJsonPrinter);
+  self = pb_new0 (GtkJsonPrinter, 1);
 
   self->flags = 0;
-  self->indentation = g_strdup ("  ");
+  self->indentation = pb_strdup ("  ");
 
   self->write_func = write_func;
   self->user_data = data;
   self->user_destroy = destroy;
 
   self->blocks = self->blocks_preallocated;
-  self->blocks_end = self->blocks + G_N_ELEMENTS (self->blocks_preallocated);
+  self->blocks_end = self->blocks + PB_N_ELEMENTS (self->blocks_preallocated);
   self->block = self->blocks;
   self->block->type = GTK_JSON_BLOCK_TOPLEVEL;
 
@@ -114,17 +115,17 @@ gtk_json_printer_new (GtkJsonPrinterWriteFunc write_func,
 void
 gtk_json_printer_free (GtkJsonPrinter *self)
 {
-  g_return_if_fail (self != NULL);
+  pb_return_if_fail (self != NULL);
 
-  g_free (self->indentation);
+  pb_free (self->indentation);
 
   if (self->user_destroy)
     self->user_destroy (self->user_data);
 
   if (self->blocks != self->blocks_preallocated)
-    g_free (self->blocks);
+    pb_free (self->blocks);
 
-  g_slice_free (GtkJsonPrinter, self);
+  pb_free (self);
 }
 
 static gboolean
@@ -150,7 +151,7 @@ void
 gtk_json_printer_set_flags (GtkJsonPrinter      *self,
                             GtkJsonPrinterFlags  flags)
 {
-  g_return_if_fail (self != NULL);
+  pb_return_if_fail (self != NULL);
 
   self->flags = flags;
 }
@@ -158,7 +159,7 @@ gtk_json_printer_set_flags (GtkJsonPrinter      *self,
 GtkJsonPrinterFlags
 gtk_json_printer_get_flags (GtkJsonPrinter *self)
 {
-  g_return_val_if_fail (self != NULL, 0);
+  pb_return_val_if_fail (self != NULL, 0);
 
   return self->flags;
 }
@@ -167,11 +168,11 @@ void
 gtk_json_printer_set_indentation (GtkJsonPrinter *self,
                                   gsize           amount)
 {
-  g_return_if_fail (self != NULL);
+  pb_return_if_fail (self != NULL);
 
-  g_free (self->indentation);
+  pb_free (self->indentation);
 
-  self->indentation = g_malloc (amount + 1);
+  self->indentation = pb_malloc (amount + 1);
   memset (self->indentation, ' ', amount);
   self->indentation[amount] = 0;
 }
@@ -179,7 +180,7 @@ gtk_json_printer_set_indentation (GtkJsonPrinter *self,
 gsize
 gtk_json_printer_get_indentation (GtkJsonPrinter *self)
 {
-  g_return_val_if_fail (self != NULL, 2);
+  pb_return_val_if_fail (self != NULL, 2);
 
   return strlen (self->indentation);
 }
@@ -195,51 +196,51 @@ static char *
 gtk_json_printer_escape_string (GtkJsonPrinter *self,
                                 const char     *str)
 {
-  GString *string;
+  PbString *string;
 
-  string = g_string_new (NULL);
-  string = g_string_append_c (string, '"');
+  string = pb_string_new (NULL);
+  string = pb_string_append_c (string, '"');
 
-  for (; *str != '\0'; str = g_utf8_next_char (str))
+  for (; *str != '\0'; str = pb_utf8_next_char (str))
     {
       switch (*str)
         {
           case '"':
-            g_string_append (string, "\\\"");
+            pb_string_append (string, "\\\"");
             break;
           case '\\':
-            g_string_append (string, "\\\\");
+            pb_string_append (string, "\\\\");
             break;
           case '\b':
-            g_string_append (string, "\\b");
+            pb_string_append (string, "\\b");
             break;
           case '\f':
-            g_string_append (string, "\\f");
+            pb_string_append (string, "\\f");
             break;
           case '\n':
-            g_string_append (string, "\\n");
+            pb_string_append (string, "\\n");
             break;
           case '\r':
-            g_string_append (string, "\\r");
+            pb_string_append (string, "\\r");
             break;
           case '\t':
-            g_string_append (string, "\\t");
+            pb_string_append (string, "\\t");
             break;
           default:
             if ((int) *str < 0x20 || (int) *str >= 0x80)
               {
                 if ((guint) *str < 0x20 || gtk_json_printer_has_flag (self, GTK_JSON_PRINTER_ASCII))
-                  g_string_append_printf (string, "\\u%04x", g_utf8_get_char (str));
+                  pb_string_append_printf (string, "\\u%04x", pb_utf8_get_char (str));
                 else
-                  g_string_append_unichar (string, g_utf8_get_char (str));
+                  pb_string_append_unichar (string, pb_utf8_get_char (str));
               }
             else
-              g_string_append_c (string, *str);
+              pb_string_append_c (string, *str);
         }
     }
 
-  string = g_string_append_c (string, '"');
-  return g_string_free (string, FALSE);
+  string = pb_string_append_c (string, '"');
+  return pb_string_free (string, FALSE);
 }
 
 static void
@@ -270,7 +271,7 @@ gtk_json_printer_begin_member (GtkJsonPrinter *self,
     {
       char *escaped = gtk_json_printer_escape_string (self, name);
       gtk_json_printer_write (self, escaped);
-      g_free (escaped);
+      pb_free (escaped);
       if (gtk_json_printer_has_flag (self, GTK_JSON_PRINTER_PRETTY))
         gtk_json_printer_write (self, " : ");
       else
@@ -283,8 +284,8 @@ gtk_json_printer_add_boolean (GtkJsonPrinter *self,
                               const char     *name,
                               gboolean        value)
 {
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
 
   gtk_json_printer_begin_member (self, name);
   gtk_json_printer_write (self, value ? "true" : "false");
@@ -295,13 +296,13 @@ gtk_json_printer_add_number (GtkJsonPrinter *self,
                              const char     *name,
                              double          value)
 {
-  char buf[G_ASCII_DTOSTR_BUF_SIZE];
+  char buf[PB_ASCII_DTOSTR_BUF_SIZE];
 
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
 
   gtk_json_printer_begin_member (self, name);
-  g_ascii_dtostr (buf, G_ASCII_DTOSTR_BUF_SIZE, value);
+  pb_ascii_dtostr (buf, PB_ASCII_DTOSTR_BUF_SIZE, value);
   gtk_json_printer_write (self, buf);
 }
 
@@ -312,11 +313,11 @@ gtk_json_printer_add_integer (GtkJsonPrinter *self,
 {
   char buf[128];
 
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
 
   gtk_json_printer_begin_member (self, name);
-  g_snprintf (buf, sizeof (buf), "%d", value);
+  pb_snprintf (buf, sizeof (buf), "%d", value);
   gtk_json_printer_write (self, buf);
 }
 
@@ -327,22 +328,22 @@ gtk_json_printer_add_string (GtkJsonPrinter *self,
 {
   char *escaped;
 
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
-  g_return_if_fail (s != NULL);
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (s != NULL);
 
   gtk_json_printer_begin_member (self, name);
   escaped = gtk_json_printer_escape_string (self, s);
   gtk_json_printer_write (self, escaped);
-  g_free (escaped);
+  pb_free (escaped);
 }
 
 void
 gtk_json_printer_add_null (GtkJsonPrinter *self,
                            const char     *name)
 {
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
 
   gtk_json_printer_begin_member (self, name);
   gtk_json_printer_write (self, "null");
@@ -352,8 +353,8 @@ void
 gtk_json_printer_start_object (GtkJsonPrinter *self,
                                const char     *name)
 {
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
 
   gtk_json_printer_begin_member (self, name);
   gtk_json_printer_write (self, "{");
@@ -364,8 +365,8 @@ void
 gtk_json_printer_start_array (GtkJsonPrinter *self,
                               const char     *name)
 {
-  g_return_if_fail (self != NULL);
-  g_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
+  pb_return_if_fail (self != NULL);
+  pb_return_if_fail ((self->block->type == GTK_JSON_BLOCK_OBJECT) == (name != NULL));
 
   gtk_json_printer_begin_member (self, name);
   gtk_json_printer_write (self, "[");
@@ -378,7 +379,7 @@ gtk_json_printer_end (GtkJsonPrinter *self)
   const char *bracket;
   gboolean empty;
 
-  g_return_if_fail (self != NULL);
+  pb_return_if_fail (self != NULL);
 
   switch (self->block->type)
     {
@@ -390,7 +391,7 @@ gtk_json_printer_end (GtkJsonPrinter *self)
       break;
     case GTK_JSON_BLOCK_TOPLEVEL:
     default:
-      g_return_if_reached ();
+      pb_return_if_reached ();
     }
 
   empty = gtk_json_printer_get_n_elements (self) == 0;
