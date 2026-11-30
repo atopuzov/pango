@@ -208,6 +208,10 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         with:
           arch: ${{ matrix.arch }}
+      - name: Hide the link.exe of Git
+        # Git for Windows has a link.exe (the Unix command ln). Meson stops if it finds that
+        # one before the linker of Visual C++.
+        run: rm -f /usr/bin/link.exe
       - name: Build and test
         run: bash build-aux/ci/build.sh ${{ matrix.target }} --test
       - uses: actions/upload-artifact@v4

@@ -264,15 +264,6 @@ check_no_glib () {
 }
 check_no_glib
 
-if [ "$run_tests" = 1 ] && [ "$can_test" = 1 ]; then
-  echo "::group::tests ($target)"
-  set +e
-  meson test -C "$build" --suite pango --print-errorlogs --no-rebuild
-  set -e
-  echo "::endgroup::"
-  "$python" "$here/check-tests.py" "$build/meson-logs/testlog.json" "$here/known-failures.txt" "$target"
-fi
-
 # The archive.
 name="pango-$target"
 case "$archive" in
@@ -289,3 +280,13 @@ case "$archive" in
     ;;
 esac
 ls -l "$dist"
+
+# Run the tests after the archive, so that a failed test does not stop the archive.
+if [ "$run_tests" = 1 ] && [ "$can_test" = 1 ]; then
+  echo "::group::tests ($target)"
+  set +e
+  meson test -C "$build" --suite pango --print-errorlogs --no-rebuild
+  set -e
+  echo "::endgroup::"
+  "$python" "$here/check-tests.py" "$build/meson-logs/testlog.json" "$here/known-failures.txt" "$target"
+fi

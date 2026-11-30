@@ -53,6 +53,17 @@ def main():
         lines.append(f"- known failure: `{name}` ({status})")
     for name, status in bad:
         lines.append(f"- **FAILED: `{name}` ({status})**")
+    # Show what the failed tests printed. The Meson summary has only the name.
+    for r in results:
+        name = r["name"].split(":")[-1]
+        if r["result"] in ("OK", "SKIP", "EXPECTEDFAIL") or name in known:
+            continue
+        out = (r.get("stdout") or "") + (r.get("stderr") or "")
+        tail = "\n".join(out.splitlines()[-40:])
+        print(f"::group::output of {name} ({r['result']})")
+        print(tail)
+        print("::endgroup::")
+
     text = "\n".join(lines) + "\n"
     print(text)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
