@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
 #include "test-common.h"
@@ -45,17 +45,17 @@ test_ellipsize_height (void)
   pango_font_description_free (desc);
 
   pango_layout_set_text (layout, "some text that should be ellipsized", -1);
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
   pango_layout_get_size (layout, NULL, &height1);
 
   pango_layout_set_width (layout, 100 * PANGO_SCALE);
   pango_layout_set_ellipsize (layout, PANGO_ELLIPSIZE_END);
 
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
-  g_assert_cmpint (pango_layout_is_ellipsized (layout), ==, 1);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
+  pango_assert_cmpint (pango_layout_is_ellipsized (layout), ==, 1);
   pango_layout_get_size (layout, NULL, &height2);
 
-  g_assert_cmpint (height1, ==, height2);
+  pango_assert_cmpint (height1, ==, height2);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -76,13 +76,13 @@ test_ellipsize_crash (void)
   layout = pango_layout_new (context);
 
   pango_layout_set_text (layout, "some text that should be ellipsized", -1);
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
 
   pango_layout_set_width (layout, 100 * PANGO_SCALE);
   pango_layout_set_ellipsize (layout, PANGO_ELLIPSIZE_END);
 
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
-  g_assert_cmpint (pango_layout_is_ellipsized (layout), ==, 1);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
+  pango_assert_cmpint (pango_layout_is_ellipsized (layout), ==, 1);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -115,8 +115,8 @@ test_ellipsize_fully (void)
 
   pango_layout_get_extents (layout, &ink2, &logical2);
 
-  g_assert_cmpint (ink.width, ==, ink2.width);
-  g_assert_cmpint (logical.width, ==, logical2.width);
+  pango_assert_cmpint (ink.width, ==, ink2.width);
+  pango_assert_cmpint (logical.width, ==, logical2.width);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -126,11 +126,11 @@ test_ellipsize_fully (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/layout/ellipsize/height", test_ellipsize_height);
-  g_test_add_func ("/layout/ellipsize/crash", test_ellipsize_crash);
-  g_test_add_func ("/layout/ellipsize/fully", test_ellipsize_fully);
+  pango_test_add_func ("/layout/ellipsize/height", test_ellipsize_height);
+  pango_test_add_func ("/layout/ellipsize/crash", test_ellipsize_crash);
+  pango_test_add_func ("/layout/ellipsize/fully", test_ellipsize_fully);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
