@@ -21,6 +21,7 @@
 #include "config.h"
 
 #include "gtkjsonparserprivate.h"
+#include "pango-unicode-private.h"
 #include <stdlib.h>
 #include <errno.h>
 
@@ -528,7 +529,7 @@ gtk_json_unescape_char (const guchar *json_escape,
         /* resolve UTF-16 surrogates for Unicode characters not in the BMP,
          * as per ECMA 404, § 9, "String"
          */
-        if (g_unichar_type (unichar) == G_UNICODE_SURROGATE)
+        if (pb_unichar_type (unichar) == PB_UNICODE_SURROGATE)
           {
             unichar = decode_utf16_surrogate_pair (unichar,
                                                    (g_ascii_xdigit_value (json_escape[8])  << 12) |
@@ -718,7 +719,7 @@ gtk_json_parser_parse_string (GtkJsonParser *self)
                   /* resolve UTF-16 surrogates for Unicode characters not in the BMP,
                    * as per ECMA 404, § 9, "String"
                    */
-                  if (g_unichar_type (unichar) == G_UNICODE_SURROGATE)
+                  if (pb_unichar_type (unichar) == PB_UNICODE_SURROGATE)
                     {
                       if (gtk_json_parser_remaining (self) >= 12 &&
                           self->reader[6] == '\\' &&
