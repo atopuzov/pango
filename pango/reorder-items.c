@@ -21,17 +21,18 @@
 
 #include "config.h"
 #include "pango-item.h"
+#include "pango-base-private.h"
 
 /*
  * NB: The contents of the file implement the exact same algorithm
  *     pango-layout.c:pango_layout_line_reorder().
  */
 
-static GList *reorder_items_recurse (GList *items, int n_items);
+static PangoList *reorder_items_recurse (PangoList *items, int n_items);
 
 /**
  * pango_reorder_items:
- * @items: (element-type Pango.Item): a `GList` of `PangoItem`
+ * @items: (element-type Pango.Item): a `PangoList` of `PangoItem`
  *   in logical order.
  *
  * Reorder items from logical order to visual order.
@@ -43,23 +44,23 @@ static GList *reorder_items_recurse (GList *items, int n_items);
  *  It is not a particularly convenient interface, and the code
  *  is duplicated elsewhere in Pango for that reason.)
  *
- * Returns: (transfer full) (element-type Pango.Item): a `GList`
+ * Returns: (transfer full) (element-type Pango.Item): a `PangoList`
  *   of `PangoItem` structures in visual order.
  */
-GList *
-pango_reorder_items (GList *items)
+PangoList *
+pango_reorder_items (PangoList *items)
 {
-  return reorder_items_recurse (items, g_list_length (items));
+  return reorder_items_recurse (items, pb_list_length (items));
 }
 
-static GList *
-reorder_items_recurse (GList *items,
+static PangoList *
+reorder_items_recurse (PangoList *items,
                        int    n_items)
 {
-  GList *tmp_list, *level_start_node;
+  PangoList *tmp_list, *level_start_node;
   int i, level_start_i;
-  int min_level = G_MAXINT;
-  GList *result = NULL;
+  int min_level = INT_MAX;
+  PangoList *result = NULL;
 
   if (n_items == 0)
     return NULL;
@@ -69,7 +70,7 @@ reorder_items_recurse (GList *items,
     {
       PangoItem *item = tmp_list->data;
 
-      min_level = MIN (min_level, item->analysis.level);
+      min_level = PB_MIN (min_level, item->analysis.level);
 
       tmp_list = tmp_list->next;
     }
@@ -86,14 +87,14 @@ reorder_items_recurse (GList *items,
 	  if (min_level % 2)
 	    {
 	      if (i > level_start_i)
-		result = g_list_concat (reorder_items_recurse (level_start_node, i - level_start_i), result);
-	      result = g_list_prepend (result, item);
+		result = pb_list_concat (reorder_items_recurse (level_start_node, i - level_start_i), result);
+	      result = pb_list_prepend (result, item);
 	    }
 	  else
 	    {
 	      if (i > level_start_i)
-		result = g_list_concat (result, reorder_items_recurse (level_start_node, i - level_start_i));
-	      result = g_list_append (result, item);
+		result = pb_list_concat (result, reorder_items_recurse (level_start_node, i - level_start_i));
+	      result = pb_list_append (result, item);
 	    }
 
 	  level_start_i = i + 1;
@@ -106,12 +107,12 @@ reorder_items_recurse (GList *items,
   if (min_level % 2)
     {
       if (i > level_start_i)
-	result = g_list_concat (reorder_items_recurse (level_start_node, i - level_start_i), result);
+	result = pb_list_concat (reorder_items_recurse (level_start_node, i - level_start_i), result);
     }
   else
     {
       if (i > level_start_i)
-	result = g_list_concat (result, reorder_items_recurse (level_start_node, i - level_start_i));
+	result = pb_list_concat (result, reorder_items_recurse (level_start_node, i - level_start_i));
     }
 
   return result;
