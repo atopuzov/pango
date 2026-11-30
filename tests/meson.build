@@ -95,6 +95,20 @@ custom_target('all-unicode',
                 gen_all_unicode, '@OUTPUT@'
               ])
 
+# Temporary (Phase 2.3 to Phase 11): compares pb_unichar_* with GLib.
+# The pb_* functions are hidden in the library, so compile them in.
+test_unicode_equiv = executable('test-unicode-equiv',
+                                [ 'test-unicode-equiv.c', '../pango/pango-unicode.c' ],
+                                dependencies: [ glib_dep, harfbuzz_dep ],
+                                include_directories: [ root_inc, pango_inc ],
+                                c_args: common_cflags + test_cflags)
+test('test-unicode-equiv', test_unicode_equiv,
+     args: ['-k', '--tap'],
+     env: test_env,
+     suite: 'pango',
+     protocol: 'tap',
+     timeout: 120)
+
 foreach t: tests
   name = t[0]
   src = t.get(1, [ '@0@.c'.format(name) ])

@@ -46,8 +46,20 @@ Do not pass them. Set up the build directories like this:
 - Phase 1.4 — done (introspection, gi-docgen build and wraps removed; the docs markdown stays, the man page build stays)
 - Phase 1.5 — done (sysprof removed; pango_trace_mark is a no-op macro)
 - Phase 1.6 — done (serializer kept, no change)
+- Phase 2.1 — done (tools/gen-unicode-tables.py, pango/pango-unicode-tables.h)
+- Phase 2.2 — done (pango-unicode.[ch])
+- Phase 2.3 — done (tests/test-unicode-equiv.c passes for all code points)
 
 ## Known issues / deviations
+- Unicode tables (Phase 2) use Unicode 17.0.0, the version of GLib 2.90.
+  HarfBuzz 15.2 has newer data, so type, script and mirror tables are
+  generated (tools/gen-unicode-tables.py). Decomposition still uses HarfBuzz.
+- GLib 2.90 gives line break class XX for U+33500..U+3FFFD (reserved). The
+  Unicode data gives ID. We follow the Unicode data. test-unicode-equiv
+  checks this range against ID, not against GLib.
+- pb_utf8_strup/strdown do not use the locale (no Turkish or Lithuanian
+  rules). GLib uses them when LC_CTYPE is tr, az or lt.
+- tests/golden-render.c uses `g_object_unref` for now. Change it to the new API in Phase 7.
 - test-fonts fails on unmodified code (fontconfig version differences, see above).
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
