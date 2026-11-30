@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
 #include "test-common.h"
@@ -48,12 +48,12 @@ test_hb_font (void)
   font = pango_context_load_font (context, desc);
   hb_font = pango_font_get_hb_font (font);
 
-  g_assert_nonnull (hb_font);
+  pango_assert_nonnull (hb_font);
 
   res = hb_font_get_nominal_glyph (hb_font, 0x20, &glyph);
 
-  g_assert_true (res);
-  g_assert_cmpint (glyph, !=, 0);
+  pango_assert_true (res);
+  pango_assert_cmpint (glyph, !=, 0);
 
   pango_object_unref (font);
   pango_font_description_free (desc);
@@ -64,9 +64,9 @@ test_hb_font (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/harfbuzz/font", test_hb_font);
+  pango_test_add_func ("/harfbuzz/font", test_hb_font);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
