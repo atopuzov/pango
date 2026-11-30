@@ -342,9 +342,17 @@ if build_pangoft2
 endif
 
 has_core_text = false
-if host_system == 'darwin' and subsystem == 'macos'
-  # for viewer-cocoa.m
-  add_languages('objc', native : false)
+if host_system == 'darwin'
+  if subsystem == 'macos'
+    # for viewer-cocoa.m
+    add_languages('objc', native : false)
+    apple_core_text_deps = dependency('appleframeworks', modules: [ 'ApplicationServices' ])
+    apple_deps = dependency('appleframeworks', modules: [ 'CoreFoundation', 'ApplicationServices' ])
+  else
+    # iOS and the other Apple systems
+    apple_core_text_deps = dependency('appleframeworks', modules: [ 'CoreText', 'CoreGraphics', 'CoreFoundation' ])
+    apple_deps = apple_core_text_deps
+  endif
 
   has_core_text = cc.links('''#include <CoreText/CoreText.h>
                               int main (void) {
@@ -352,12 +360,12 @@ if host_system == 'darwin' and subsystem == 'macos'
                                 return 0;
                               }''',
                            name: 'CoreText availability',
-                           dependencies: dependency('appleframeworks', modules: 'ApplicationServices'))
+                           dependencies: apple_core_text_deps)
   if has_core_text
     pango_conf.set('HAVE_CORE_TEXT', 1)
   endif
 
-  pango_deps += dependency('appleframeworks', modules: [ 'CoreFoundation', 'ApplicationServices' ])
+  pango_deps += apple_deps
 endif
 
 # Check for dwrite_3.h (from more recent Windows SDK or mingw-w64)
