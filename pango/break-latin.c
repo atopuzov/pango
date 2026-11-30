@@ -22,6 +22,7 @@
 
 #include "pango-break.h"
 #include "pango-impl-utils.h"
+#include "pango-unicode-private.h"
 
 static void
 break_latin (const char          *text,
@@ -49,7 +50,7 @@ break_latin (const char          *text,
       if (wc == 0x00b7)
         {
           gunichar middle_next = g_utf8_get_char (next);
-          if (g_unichar_tolower (middle_next) == 'l' && g_unichar_tolower (prev_wc) == 'l')
+          if (pb_unichar_tolower (middle_next) == 'l' && pb_unichar_tolower (prev_wc) == 'l')
             {
               attrs[i].is_word_end = FALSE;
               attrs[i+1].is_word_start = FALSE;
