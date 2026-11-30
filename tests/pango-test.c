@@ -17,15 +17,18 @@
 
 #include "pango-test.h"
 
-#include <dirent.h>
 #include <errno.h>
 #include <time.h>
 #ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#include <sys/stat.h>
 #include <windows.h>
 #else
+#include <dirent.h>
 #include <sys/wait.h>
-#endif
 #include <unistd.h>
+#endif
 
 typedef struct
 {
@@ -412,9 +415,21 @@ pango_test_get_file_contents (const char *filename, char **contents, size_t *len
 int
 pango_test_open_tmp (char **name, PangoError **error)
 {
+#ifdef _WIN32
+  const char *tmp = pb_getenv ("TEMP");
+  char *template;
+  int fd = -1;
+
+  if (!tmp)
+    tmp = pb_getenv ("TMP");
+  template = pb_strdup_printf ("%s\\pango-test-XXXXXX", tmp ? tmp : ".");
+  if (_mktemp_s (template, strlen (template) + 1) == 0)
+    fd = _open (template, _O_CREAT | _O_EXCL | _O_RDWR | _O_BINARY, _S_IREAD | _S_IWRITE);
+#else
   const char *tmp = pb_getenv ("TMPDIR");
   char *template = pb_strdup_printf ("%s/pango-test-XXXXXX", tmp ? tmp : "/tmp");
   int fd = mkstemp (template);
+#endif
 
   if (fd < 0)
     {
@@ -441,8 +456,39 @@ compare_names (const void *a, const void *b)
 char **
 pango_test_list_dir (const char *path, PangoError **error)
 {
-  DIR *d = opendir (path);
   PbPtrArray *names;
+
+#ifdef _WIN32
+  WIN32_FIND_DATAA data;
+  char *pattern = pb_strconcat (path, "\\*", NULL);
+  HANDLE h = FindFirstFileA (pattern, &data);
+
+  pb_free (pattern);
+  if (h == INVALID_HANDLE_VALUE)
+    {
+      DWORD code = GetLastError ();
+      PangoError *err = make_error ((code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND)
+                                    ? PANGO_FILE_ERROR_NOENT : PANGO_FILE_ERROR_FAILED,
+                                    "Failed to open directory", path);
+
+      if (error)
+        *error = err;
+      else
+        pango_error_free (err);
+      return NULL;
+    }
+
+  names = pb_ptr_array_new ();
+  do
+    {
+      if (strcmp (data.cFileName, ".") == 0 || strcmp (data.cFileName, "..") == 0)
+        continue;
+      pb_ptr_array_add (names, pb_strdup (data.cFileName));
+    }
+  while (FindNextFileA (h, &data));
+  FindClose (h);
+#else
+  DIR *d = opendir (path);
   struct dirent *e;
 
   if (!d)
@@ -464,6 +510,7 @@ pango_test_list_dir (const char *path, PangoError **error)
       pb_ptr_array_add (names, pb_strdup (e->d_name));
     }
   closedir (d);
+#endif
 
   pb_ptr_array_sort (names, compare_names);
   pb_ptr_array_add (names, NULL);
