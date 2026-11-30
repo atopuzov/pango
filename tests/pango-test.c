@@ -348,12 +348,14 @@ pango_test_run (void)
 
 /* Files and directories. */
 
+/* Make an error for a file name and the text of errno. */
 static PangoError *
-make_error (int code, const char *format, const char *name)
+make_error (int code, const char *what, const char *name)
 {
   PangoError *e = NULL;
 
-  pb_set_error (&e, PANGO_ERROR_DOMAIN_FILE, code, format, name, strerror (errno));
+  pb_set_error (&e, PANGO_ERROR_DOMAIN_FILE, code, "%s '%s': %s", what, name, strerror (errno));
+
   return e;
 }
 
@@ -367,7 +369,7 @@ pango_test_get_file_contents (const char *filename, char **contents, size_t *len
   if (!f)
     {
       int code = errno == ENOENT ? PANGO_FILE_ERROR_NOENT : PANGO_FILE_ERROR_FAILED;
-      PangoError *e = make_error (code, "Failed to open file '%s': %s", filename);
+      PangoError *e = make_error (code, "Failed to open file", filename);
 
       if (error)
         *error = e;
@@ -406,7 +408,7 @@ pango_test_open_tmp (char **name, PangoError **error)
 
   if (fd < 0)
     {
-      PangoError *e = make_error (PANGO_FILE_ERROR_FAILED, "Failed to create '%s': %s", template);
+      PangoError *e = make_error (PANGO_FILE_ERROR_FAILED, "Failed to create", template);
 
       if (error)
         *error = e;
@@ -435,7 +437,7 @@ pango_test_list_dir (const char *path, PangoError **error)
 
   if (!d)
     {
-      PangoError *err = make_error (errno == ENOENT ? PANGO_FILE_ERROR_NOENT : PANGO_FILE_ERROR_FAILED, "Failed to open directory '%s': %s", path);
+      PangoError *err = make_error (errno == ENOENT ? PANGO_FILE_ERROR_NOENT : PANGO_FILE_ERROR_FAILED, "Failed to open directory", path);
 
       if (error)
         *error = err;
@@ -488,7 +490,7 @@ pango_test_run_command (const char *const *argv, PangoError **error)
   pb_string_free (cmd, true);
   if (!p)
     {
-      PangoError *e = make_error (PANGO_FILE_ERROR_FAILED, "Failed to run '%s': %s", argv[0]);
+      PangoError *e = make_error (PANGO_FILE_ERROR_FAILED, "Failed to run", argv[0]);
 
       if (error)
         *error = e;
