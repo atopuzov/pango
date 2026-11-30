@@ -54,6 +54,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -143,13 +144,13 @@ PangoScriptIter *
 pango_script_iter_new (const char *text,
 		       int         length)
 {
-  return _pango_script_iter_init (g_slice_new (PangoScriptIter), text, length);
+  return _pango_script_iter_init (pb_new (PangoScriptIter, 1), text, length);
 }
 
 static PangoScriptIter *
 pango_script_iter_copy (PangoScriptIter *iter)
 {
-  return g_slice_dup (PangoScriptIter, iter);
+  return pb_memdup (iter, sizeof (PangoScriptIter));
 }
 
 void
@@ -169,7 +170,7 @@ void
 pango_script_iter_free (PangoScriptIter *iter)
 {
   _pango_script_iter_fini (iter);
-  g_slice_free (PangoScriptIter, iter);
+  pb_free (iter);
 }
 
 /**
@@ -272,7 +273,7 @@ static int
 get_pair_index (gunichar ch)
 {
   int lower = 0;
-  int upper = G_N_ELEMENTS (paired_chars) - 1;
+  int upper = PB_N_ELEMENTS (paired_chars) - 1;
 
   while (lower <= upper)
     {
@@ -340,9 +341,9 @@ pango_script_iter_next (PangoScriptIter *iter)
   iter->script_code = PANGO_SCRIPT_COMMON;
   iter->script_start = iter->script_end;
 
-  for (; iter->script_end < iter->text_end; iter->script_end = g_utf8_next_char (iter->script_end))
+  for (; iter->script_end < iter->text_end; iter->script_end = pb_utf8_next_char (iter->script_end))
     {
-      gunichar ch = g_utf8_get_char (iter->script_end);
+      gunichar ch = pb_utf8_get_char (iter->script_end);
       PangoScript sc;
       int pair_index;
 
