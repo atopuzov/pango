@@ -207,7 +207,8 @@ meson setup "$build" "$root" "${cross[@]}" "${meson_args[@]}" -Dprefix="$(native
 echo "::endgroup::"
 
 echo "::group::build ($target)"
-meson compile -C "$build"
+# Keep going after an error: the log then shows all the files that fail.
+meson compile -C "$build" --ninja-args=-k0
 echo "::endgroup::"
 
 echo "::group::install ($target)"
