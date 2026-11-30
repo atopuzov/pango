@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <string.h>
 
 #include "pango-attributes.h"
@@ -30,7 +31,7 @@
 /* {{{ Generic attribute code */
 
 G_LOCK_DEFINE_STATIC (attr_type);
-static GHashTable *name_map = NULL; /* MT-safe */
+static PbHashTable *name_map = NULL; /* MT-safe */
 
 /**
  * pango_attr_type_register:
@@ -55,10 +56,10 @@ pango_attr_type_register (const gchar *name)
 
   if (name)
     {
-      if (G_UNLIKELY (!name_map))
-        name_map = g_hash_table_new (NULL, NULL);
+      if (PB_UNLIKELY (!name_map))
+        name_map = pb_hash_table_new (NULL, NULL);
 
-      g_hash_table_insert (name_map, GUINT_TO_POINTER (type), (gpointer) g_intern_string (name));
+      pb_hash_table_insert (name_map, PB_UINT_TO_PTR (type), (gpointer) pb_intern_string (name));
     }
 
   G_UNLOCK (attr_type);
@@ -77,7 +78,7 @@ pango_attr_type_register (const gchar *name)
  * [func@Pango.AttrType.register].
  *
  * The returned value is an interned string (see
- * g_intern_string() for what that means) that should
+ * pb_intern_string() for what that means) that should
  * not be modified or freed.
  *
  * Return value: (nullable): the type ID name (which
@@ -94,7 +95,7 @@ pango_attr_type_get_name (PangoAttrType type)
   G_LOCK (attr_type);
 
   if (name_map)
-    result = g_hash_table_lookup (name_map, GUINT_TO_POINTER ((guint) type));
+    result = pb_hash_table_lookup (name_map, PB_UINT_TO_PTR ((guint) type));
 
   G_UNLOCK (attr_type);
 
@@ -117,8 +118,8 @@ void
 pango_attribute_init (PangoAttribute       *attr,
                       const PangoAttrClass *klass)
 {
-  g_return_if_fail (attr != NULL);
-  g_return_if_fail (klass != NULL);
+  pb_return_if_fail (attr != NULL);
+  pb_return_if_fail (klass != NULL);
 
   attr->klass = klass;
   attr->start_index = PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING;
@@ -140,7 +141,7 @@ pango_attribute_copy (const PangoAttribute *attr)
 {
   PangoAttribute *result;
 
-  g_return_val_if_fail (attr != NULL, NULL);
+  pb_return_val_if_fail (attr != NULL, NULL);
 
   result = attr->klass->copy (attr);
   result->start_index = attr->start_index;
@@ -158,7 +159,7 @@ pango_attribute_copy (const PangoAttribute *attr)
 void
 pango_attribute_destroy (PangoAttribute *attr)
 {
-  g_return_if_fail (attr != NULL);
+  pb_return_if_fail (attr != NULL);
 
   attr->klass->destroy (attr);
 }
@@ -184,8 +185,8 @@ gboolean
 pango_attribute_equal (const PangoAttribute *attr1,
                        const PangoAttribute *attr2)
 {
-  g_return_val_if_fail (attr1 != NULL, FALSE);
-  g_return_val_if_fail (attr2 != NULL, FALSE);
+  pb_return_val_if_fail (attr1 != NULL, FALSE);
+  pb_return_val_if_fail (attr2 != NULL, FALSE);
 
   if (attr1->klass->type != attr2->klass->type)
     return FALSE;
@@ -210,8 +211,8 @@ pango_attr_string_destroy (PangoAttribute *attr)
 {
   PangoAttrString *sattr = (PangoAttrString *)attr;
 
-  g_free (sattr->value);
-  g_slice_free (PangoAttrString, sattr);
+  pb_free (sattr->value);
+  pb_free (sattr);
 }
 
 static gboolean
@@ -225,9 +226,9 @@ static PangoAttribute *
 pango_attr_string_new (const PangoAttrClass *klass,
                        const char           *str)
 {
-  PangoAttrString *result = g_slice_new (PangoAttrString);
+  PangoAttrString *result = pb_new (PangoAttrString, 1);
   pango_attribute_init (&result->attr, klass);
-  result->value = g_strdup (str);
+  result->value = pb_strdup (str);
 
   return (PangoAttribute *)result;
 }
@@ -244,7 +245,7 @@ pango_attr_language_destroy (PangoAttribute *attr)
 {
   PangoAttrLanguage *lattr = (PangoAttrLanguage *)attr;
 
-  g_slice_free (PangoAttrLanguage, lattr);
+  pb_free (lattr);
 }
 
 static gboolean
@@ -276,7 +277,7 @@ pango_attr_color_destroy (PangoAttribute *attr)
 {
   PangoAttrColor *cattr = (PangoAttrColor *)attr;
 
-  g_slice_free (PangoAttrColor, cattr);
+  pb_free (cattr);
 }
 
 static gboolean
@@ -297,7 +298,7 @@ pango_attr_color_new (const PangoAttrClass *klass,
                       guint16               green,
                       guint16               blue)
 {
-  PangoAttrColor *result = g_slice_new (PangoAttrColor);
+  PangoAttrColor *result = pb_new (PangoAttrColor, 1);
   pango_attribute_init (&result->attr, klass);
   result->color.red = red;
   result->color.green = green;
@@ -323,7 +324,7 @@ pango_attr_int_destroy (PangoAttribute *attr)
 {
   PangoAttrInt *iattr = (PangoAttrInt *)attr;
 
-  g_slice_free (PangoAttrInt, iattr);
+  pb_free (iattr);
 }
 
 static gboolean
@@ -340,7 +341,7 @@ static PangoAttribute *
 pango_attr_int_new (const PangoAttrClass *klass,
                     int                   value)
 {
-  PangoAttrInt *result = g_slice_new (PangoAttrInt);
+  PangoAttrInt *result = pb_new (PangoAttrInt, 1);
   pango_attribute_init (&result->attr, klass);
   result->value = value;
 
@@ -364,7 +365,7 @@ pango_attr_float_destroy (PangoAttribute *attr)
 {
   PangoAttrFloat *fattr = (PangoAttrFloat *)attr;
 
-  g_slice_free (PangoAttrFloat, fattr);
+  pb_free (fattr);
 }
 
 static gboolean
@@ -381,7 +382,7 @@ static PangoAttribute *
 pango_attr_float_new  (const PangoAttrClass *klass,
                        double                value)
 {
-  PangoAttrFloat *result = g_slice_new (PangoAttrFloat);
+  PangoAttrFloat *result = pb_new (PangoAttrFloat, 1);
   pango_attribute_init (&result->attr, klass);
   result->value = value;
 
@@ -408,7 +409,7 @@ pango_attr_size_destroy (PangoAttribute *attr)
 {
   PangoAttrSize *sattr = (PangoAttrSize *)attr;
 
-  g_slice_free (PangoAttrSize, sattr);
+  pb_free (sattr);
 }
 
 static gboolean
@@ -440,7 +441,7 @@ pango_attr_size_new_internal (int size,
     pango_attr_size_equal
   };
 
-  result = g_slice_new (PangoAttrSize);
+  result = pb_new (PangoAttrSize, 1);
   pango_attribute_init (&result->attr, absolute ? &absolute_klass : &klass);
   result->size = size;
   result->absolute = absolute;
@@ -463,7 +464,7 @@ pango_attr_font_desc_destroy (PangoAttribute *attr)
   PangoAttrFontDesc *desc_attr = (PangoAttrFontDesc *)attr;
 
   pango_font_description_free (desc_attr->desc);
-  g_slice_free (PangoAttrFontDesc, desc_attr);
+  pb_free (desc_attr);
 }
 
 static gboolean
@@ -502,7 +503,7 @@ pango_attr_shape_destroy (PangoAttribute *attr)
   if (shape_attr->destroy_func)
     shape_attr->destroy_func (shape_attr->data);
 
-  g_slice_free (PangoAttrShape, shape_attr);
+  pb_free (shape_attr);
 }
 
 static gboolean
@@ -546,7 +547,7 @@ pango_attr_family_new (const char *family)
     pango_attr_string_equal
   };
 
-  g_return_val_if_fail (family != NULL, NULL);
+  pb_return_val_if_fail (family != NULL, NULL);
 
   return pango_attr_string_new (&klass, family);
 }
@@ -573,7 +574,7 @@ pango_attr_language_new (PangoLanguage *language)
     pango_attr_language_equal
   };
 
-  result = g_slice_new (PangoAttrLanguage);
+  result = pb_new (PangoAttrLanguage, 1);
   pango_attribute_init (&result->attr, &klass);
   result->value = language;
 
@@ -782,7 +783,7 @@ pango_attr_font_desc_new (const PangoFontDescription *desc)
     pango_attr_font_desc_equal
   };
 
-  PangoAttrFontDesc *result = g_slice_new (PangoAttrFontDesc);
+  PangoAttrFontDesc *result = pb_new (PangoAttrFontDesc, 1);
   pango_attribute_init (&result->attr, &klass);
   result->desc = pango_font_description_copy (desc);
 
@@ -800,7 +801,7 @@ pango_attr_font_desc_from_string_new (const char *string)
     pango_attr_font_desc_equal
   };
 
-  PangoAttrFontDesc *result = g_slice_new (PangoAttrFontDesc);
+  PangoAttrFontDesc *result = pb_new (PangoAttrFontDesc, 1);
   pango_attribute_init (&result->attr, &klass);
   result->desc = pango_font_description_from_string (string);
 
@@ -1128,10 +1129,10 @@ pango_attr_shape_new_with_data (const PangoRectangle  *ink_rect,
 
   PangoAttrShape *result;
 
-  g_return_val_if_fail (ink_rect != NULL, NULL);
-  g_return_val_if_fail (logical_rect != NULL, NULL);
+  pb_return_val_if_fail (ink_rect != NULL, NULL);
+  pb_return_val_if_fail (logical_rect != NULL, NULL);
 
-  result = g_slice_new (PangoAttrShape);
+  result = pb_new (PangoAttrShape, 1);
   pango_attribute_init (&result->attr, &klass);
   result->ink_rect = *ink_rect;
   result->logical_rect = *logical_rect;
@@ -1162,8 +1163,8 @@ PangoAttribute *
 pango_attr_shape_new (const PangoRectangle *ink_rect,
                       const PangoRectangle *logical_rect)
 {
-  g_return_val_if_fail (ink_rect != NULL, NULL);
-  g_return_val_if_fail (logical_rect != NULL, NULL);
+  pb_return_val_if_fail (ink_rect != NULL, NULL);
+  pb_return_val_if_fail (logical_rect != NULL, NULL);
 
   return pango_attr_shape_new_with_data (ink_rect, logical_rect,
                                          NULL, NULL, NULL);
@@ -1191,7 +1192,7 @@ pango_attr_gravity_new (PangoGravity gravity)
     pango_attr_int_equal
   };
 
-  g_return_val_if_fail (gravity != PANGO_GRAVITY_AUTO, NULL);
+  pb_return_val_if_fail (gravity != PANGO_GRAVITY_AUTO, NULL);
 
   return pango_attr_int_new (&klass, (int)gravity);
 }
@@ -1247,7 +1248,7 @@ pango_attr_font_features_new (const gchar *features)
     pango_attr_string_equal
   };
 
-  g_return_val_if_fail (features != NULL, NULL);
+  pb_return_val_if_fail (features != NULL, NULL);
 
   return pango_attr_string_new (&klass, features);
 }
@@ -1893,7 +1894,7 @@ _pango_attr_list_init (PangoAttrList *list)
 PangoAttrList *
 pango_attr_list_new (void)
 {
-  PangoAttrList *list = g_slice_new (PangoAttrList);
+  PangoAttrList *list = pb_new (PangoAttrList, 1);
 
   _pango_attr_list_init (list);
 
@@ -1932,12 +1933,12 @@ _pango_attr_list_destroy (PangoAttrList *list)
 
   for (i = 0, p = list->attributes->len; i < p; i++)
     {
-      PangoAttribute *attr = g_ptr_array_index (list->attributes, i);
+      PangoAttribute *attr = pb_ptr_array_index (list->attributes, i);
 
       attr->klass->destroy (attr);
     }
 
-  g_ptr_array_free (list->attributes, TRUE);
+  pb_ptr_array_free (list->attributes, TRUE);
 }
 
 /**
@@ -1956,12 +1957,12 @@ pango_attr_list_unref (PangoAttrList *list)
   if (list == NULL)
     return;
 
-  g_return_if_fail (list->ref_count > 0);
+  pb_return_if_fail (list->ref_count > 0);
 
   if (g_atomic_int_dec_and_test ((int *) &list->ref_count))
     {
       _pango_attr_list_destroy (list);
-      g_slice_free (PangoAttrList, list);
+      pb_free (list);
     }
 }
 
@@ -1988,7 +1989,7 @@ pango_attr_list_copy (PangoAttrList *list)
   if (!list->attributes || list->attributes->len == 0)
     return new;
 
-  new->attributes = g_ptr_array_copy (list->attributes, (GCopyFunc)pango_attribute_copy, NULL);
+  new->attributes = pb_ptr_array_copy (list->attributes, (PbCopyFunc)pango_attribute_copy, NULL);
 
   return new;
 }
@@ -2001,23 +2002,23 @@ pango_attr_list_insert_internal (PangoAttrList  *list,
   const guint start_index = attr->start_index;
   PangoAttribute *last_attr;
 
-  if (G_UNLIKELY (!list->attributes))
-    list->attributes = g_ptr_array_new ();
+  if (PB_UNLIKELY (!list->attributes))
+    list->attributes = pb_ptr_array_new ();
 
   if (list->attributes->len == 0)
     {
-      g_ptr_array_add (list->attributes, attr);
+      pb_ptr_array_add (list->attributes, attr);
       return;
     }
 
-  g_assert (list->attributes->len > 0);
+  pb_assert (list->attributes->len > 0);
 
-  last_attr = g_ptr_array_index (list->attributes, list->attributes->len - 1);
+  last_attr = pb_ptr_array_index (list->attributes, list->attributes->len - 1);
 
   if (last_attr->start_index < start_index ||
       (!before && last_attr->start_index == start_index))
     {
-      g_ptr_array_add (list->attributes, attr);
+      pb_ptr_array_add (list->attributes, attr);
     }
   else
     {
@@ -2025,12 +2026,12 @@ pango_attr_list_insert_internal (PangoAttrList  *list,
 
       for (i = 0, p = list->attributes->len; i < p; i++)
         {
-          PangoAttribute *cur = g_ptr_array_index (list->attributes, i);
+          PangoAttribute *cur = pb_ptr_array_index (list->attributes, i);
 
           if (cur->start_index > start_index ||
               (before && cur->start_index == start_index))
             {
-              g_ptr_array_insert (list->attributes, i, attr);
+              pb_ptr_array_insert (list->attributes, i, attr);
               break;
             }
         }
@@ -2051,8 +2052,8 @@ void
 pango_attr_list_insert (PangoAttrList  *list,
                         PangoAttribute *attr)
 {
-  g_return_if_fail (list != NULL);
-  g_return_if_fail (attr != NULL);
+  pb_return_if_fail (list != NULL);
+  pb_return_if_fail (attr != NULL);
 
   pango_attr_list_insert_internal (list, attr, FALSE);
 }
@@ -2071,8 +2072,8 @@ void
 pango_attr_list_insert_before (PangoAttrList  *list,
                                PangoAttribute *attr)
 {
-  g_return_if_fail (list != NULL);
-  g_return_if_fail (attr != NULL);
+  pb_return_if_fail (list != NULL);
+  pb_return_if_fail (attr != NULL);
 
   pango_attr_list_insert_internal (list, attr, TRUE);
 }
@@ -2104,7 +2105,7 @@ pango_attr_list_change (PangoAttrList  *list,
   guint end_index = attr->end_index;
   gboolean inserted;
 
-  g_return_if_fail (list != NULL);
+  pb_return_if_fail (list != NULL);
 
   if (start_index == end_index) /* empty, nothing to do */
     {
@@ -2121,11 +2122,11 @@ pango_attr_list_change (PangoAttrList  *list,
   inserted = FALSE;
   for (i = 0, p = list->attributes->len; i < p; i++)
     {
-      PangoAttribute *tmp_attr = g_ptr_array_index (list->attributes, i);
+      PangoAttribute *tmp_attr = pb_ptr_array_index (list->attributes, i);
 
       if (tmp_attr->start_index > start_index)
         {
-          g_ptr_array_insert (list->attributes, i, attr);
+          pb_ptr_array_insert (list->attributes, i, attr);
           inserted = TRUE;
           break;
         }
@@ -2136,8 +2137,8 @@ pango_attr_list_change (PangoAttrList  *list,
       if (tmp_attr->end_index < start_index)
         continue; /* This attr does not overlap with the new one */
 
-      g_assert (tmp_attr->start_index <= start_index);
-      g_assert (tmp_attr->end_index >= start_index);
+      pb_assert (tmp_attr->start_index <= start_index);
+      pb_assert (tmp_attr->end_index >= start_index);
 
       if (pango_attribute_equal (tmp_attr, attr))
         {
@@ -2174,7 +2175,7 @@ pango_attr_list_change (PangoAttrList  *list,
           if (tmp_attr->start_index == start_index)
             {
               pango_attribute_destroy (tmp_attr);
-              g_ptr_array_remove_index (list->attributes, i);
+              pb_ptr_array_remove_index (list->attributes, i);
               break;
             }
           else
@@ -2194,7 +2195,7 @@ pango_attr_list_change (PangoAttrList  *list,
   /* Attention: No i = 0 here. */
   for (i = i + 1, p = list->attributes->len; i < p; i++)
     {
-      PangoAttribute *tmp_attr = g_ptr_array_index (list->attributes, i);
+      PangoAttribute *tmp_attr = pb_ptr_array_index (list->attributes, i);
 
       if (tmp_attr->start_index > end_index)
         break;
@@ -2209,9 +2210,9 @@ pango_attr_list_change (PangoAttrList  *list,
           pango_attribute_equal (tmp_attr, attr))
         {
           /* We can merge the new attribute with this attribute. */
-          attr->end_index = MAX (end_index, tmp_attr->end_index);
+          attr->end_index = PB_MAX (end_index, tmp_attr->end_index);
           pango_attribute_destroy (tmp_attr);
-          g_ptr_array_remove_index (list->attributes, i);
+          pb_ptr_array_remove_index (list->attributes, i);
           i--;
           p--;
           continue;
@@ -2228,13 +2229,13 @@ pango_attr_list_change (PangoAttrList  *list,
 
           for (k = i + 1, m = list->attributes->len; k < m; k++)
             {
-              PangoAttribute *tmp_attr2 = g_ptr_array_index (list->attributes, k);
+              PangoAttribute *tmp_attr2 = pb_ptr_array_index (list->attributes, k);
 
               if (tmp_attr2->start_index >= tmp_attr->start_index)
                 break;
 
-              g_ptr_array_index (list->attributes, k - 1) = tmp_attr2;
-              g_ptr_array_index (list->attributes, k) = tmp_attr;
+              pb_ptr_array_index (list->attributes, k - 1) = tmp_attr2;
+              pb_ptr_array_index (list->attributes, k) = tmp_attr;
             }
         }
     }
@@ -2272,20 +2273,20 @@ pango_attr_list_update (PangoAttrList *list,
 {
   guint i, p;
 
-  g_return_if_fail (pos >= 0);
-  g_return_if_fail (remove >= 0);
-  g_return_if_fail (add >= 0);
+  pb_return_if_fail (pos >= 0);
+  pb_return_if_fail (remove >= 0);
+  pb_return_if_fail (add >= 0);
 
   if (list->attributes)
     for (i = 0, p = list->attributes->len; i < p; i++)
       {
-        PangoAttribute *attr = g_ptr_array_index (list->attributes, i);
+        PangoAttribute *attr = pb_ptr_array_index (list->attributes, i);
 
         if (attr->start_index >= pos &&
           attr->end_index < pos + remove)
           {
             pango_attribute_destroy (attr);
-            g_ptr_array_remove_index (list->attributes, i);
+            pb_ptr_array_remove_index (list->attributes, i);
             i--; /* Look at this index again */
             p--;
             continue;
@@ -2314,8 +2315,8 @@ pango_attr_list_update (PangoAttrList *list,
             else if (attr->end_index >= pos + remove)
               {
                 if (add > remove &&
-                    G_MAXUINT - attr->end_index < add - remove)
-                  attr->end_index = G_MAXUINT;
+                    UINT_MAX - attr->end_index < add - remove)
+                  attr->end_index = UINT_MAX;
                 else
                   attr->end_index += add - remove;
               }
@@ -2361,10 +2362,10 @@ pango_attr_list_splice (PangoAttrList *list,
   guint upos, ulen;
   guint end;
 
-  g_return_if_fail (list != NULL);
-  g_return_if_fail (other != NULL);
-  g_return_if_fail (pos >= 0);
-  g_return_if_fail (len >= 0);
+  pb_return_if_fail (list != NULL);
+  pb_return_if_fail (other != NULL);
+  pb_return_if_fail (pos >= 0);
+  pb_return_if_fail (len >= 0);
 
   upos = (guint)pos;
   ulen = (guint)len;
@@ -2372,14 +2373,14 @@ pango_attr_list_splice (PangoAttrList *list,
 /* This definition only works when a and b are unsigned; overflow
  * isn't defined in the C standard for signed integers
  */
-#define CLAMP_ADD(a,b) (((a) + (b) < (a)) ? G_MAXUINT : (a) + (b))
+#define CLAMP_ADD(a,b) (((a) + (b) < (a)) ? UINT_MAX : (a) + (b))
 
   end = CLAMP_ADD (upos, ulen);
 
   if (list->attributes)
     for (i = 0, p = list->attributes->len; i < p; i++)
       {
-        PangoAttribute *attr = g_ptr_array_index (list->attributes, i);;
+        PangoAttribute *attr = pb_ptr_array_index (list->attributes, i);;
 
         if (attr->start_index <= upos)
           {
@@ -2389,7 +2390,7 @@ pango_attr_list_splice (PangoAttrList *list,
         else
           {
             /* This could result in a zero length attribute if it
-             * gets squashed up against G_MAXUINT, but deleting such
+             * gets squashed up against UINT_MAX, but deleting such
              * an element could (in theory) suprise the caller, so
              * we don't delete it.
              */
@@ -2403,11 +2404,11 @@ pango_attr_list_splice (PangoAttrList *list,
 
   for (i = 0, p = other->attributes->len; i < p; i++)
     {
-      PangoAttribute *attr = pango_attribute_copy (g_ptr_array_index (other->attributes, i));
+      PangoAttribute *attr = pango_attribute_copy (pb_ptr_array_index (other->attributes, i));
       if (ulen > 0)
         {
-          attr->start_index = MIN (CLAMP_ADD (attr->start_index, upos), end);
-          attr->end_index = MIN (CLAMP_ADD (attr->end_index, upos), end);
+          attr->start_index = PB_MIN (CLAMP_ADD (attr->start_index, upos), end);
+          attr->end_index = PB_MIN (CLAMP_ADD (attr->end_index, upos), end);
         }
       else
         {
@@ -2432,29 +2433,29 @@ pango_attr_list_splice (PangoAttrList *list,
  * Return value: (element-type Pango.Attribute) (transfer full):
  *   a list of all attributes in @list. To free this value,
  *   call [method@Pango.Attribute.destroy] on each value and
- *   g_slist_free() on the list.
+ *   pb_slist_free() on the list.
  *
  * Since: 1.44
  */
-GSList *
+PangoSList *
 pango_attr_list_get_attributes (PangoAttrList *list)
 {
-  GSList *result = NULL;
+  PangoSList *result = NULL;
   guint i, p;
 
-  g_return_val_if_fail (list != NULL, NULL);
+  pb_return_val_if_fail (list != NULL, NULL);
 
   if (!list->attributes || list->attributes->len == 0)
     return NULL;
 
   for (i = 0, p = list->attributes->len; i < p; i++)
     {
-      PangoAttribute *attr = g_ptr_array_index (list->attributes, i);
+      PangoAttribute *attr = pb_ptr_array_index (list->attributes, i);
 
-      result = g_slist_prepend (result, pango_attribute_copy (attr));
+      result = pb_slist_prepend (result, pango_attribute_copy (attr));
     }
 
-  return g_slist_reverse (result);
+  return pb_slist_reverse (result);
 }
 
 /**
@@ -2478,7 +2479,7 @@ gboolean
 pango_attr_list_equal (PangoAttrList *list,
                        PangoAttrList *other_list)
 {
-  GPtrArray *attrs, *other_attrs;
+  PbPtrArray *attrs, *other_attrs;
   guint64 skip_bitmask = 0;
   guint i;
 
@@ -2499,13 +2500,13 @@ pango_attr_list_equal (PangoAttrList *list,
 
   for (i = 0; i < attrs->len; i++)
     {
-      PangoAttribute *attr = g_ptr_array_index (attrs, i);
+      PangoAttribute *attr = pb_ptr_array_index (attrs, i);
       gboolean attr_equal = FALSE;
       guint other_attr_index;
 
       for (other_attr_index = 0; other_attr_index < other_attrs->len; other_attr_index++)
         {
-          PangoAttribute *other_attr = g_ptr_array_index (other_attrs, other_attr_index);
+          PangoAttribute *other_attr = pb_ptr_array_index (other_attrs, other_attr_index);
           guint64 other_attr_bitmask = other_attr_index < 64 ? 1 << other_attr_index : 0;
 
           if ((skip_bitmask & other_attr_bitmask) != 0)
@@ -2561,28 +2562,28 @@ pango_attr_list_filter (PangoAttrList       *list,
   PangoAttrList *new = NULL;
   guint i, p;
 
-  g_return_val_if_fail (list != NULL, NULL);
+  pb_return_val_if_fail (list != NULL, NULL);
 
   if (!list->attributes || list->attributes->len == 0)
     return NULL;
 
   for (i = 0, p = list->attributes->len; i < p; i++)
     {
-      PangoAttribute *tmp_attr = g_ptr_array_index (list->attributes, i);
+      PangoAttribute *tmp_attr = pb_ptr_array_index (list->attributes, i);
 
       if ((*func) (tmp_attr, data))
         {
-          g_ptr_array_remove_index (list->attributes, i);
+          pb_ptr_array_remove_index (list->attributes, i);
           i--; /* Need to look at this index again */
           p--;
 
-          if (G_UNLIKELY (!new))
+          if (PB_UNLIKELY (!new))
             {
               new = pango_attr_list_new ();
-              new->attributes = g_ptr_array_new ();
+              new->attributes = pb_ptr_array_new ();
             }
 
-          g_ptr_array_add (new->attributes, tmp_attr);
+          pb_ptr_array_add (new->attributes, tmp_attr);
         }
     }
 
@@ -2637,7 +2638,7 @@ get_attr_value_type (PangoAttrType type)
 }
 
 static void
-append_enum_value (GString *str,
+append_enum_value (PbString *str,
                    GType    type,
                    int      value)
 {
@@ -2649,13 +2650,13 @@ append_enum_value (GString *str,
   g_type_class_unref (enum_class);
 
   if (enum_value)
-    g_string_append_printf (str, " %s", enum_value->value_nick);
+    pb_string_append_printf (str, " %s", enum_value->value_nick);
   else
-    g_string_append_printf (str, " %d", value);
+    pb_string_append_printf (str, " %d", value);
 }
 
 static void
-attr_print (GString        *str,
+attr_print (PbString        *str,
             PangoAttribute *attr)
 {
   PangoAttrString *string;
@@ -2668,9 +2669,9 @@ attr_print (GString        *str,
   PangoAttrSize *size;
   PangoAttrFontFeatures *features;
 
-  g_string_append_printf (str, "%u %u ", attr->start_index, attr->end_index);
+  pb_string_append_printf (str, "%u %u ", attr->start_index, attr->end_index);
 
-  g_string_append (str, get_attr_type_nick (attr->klass->type));
+  pb_string_append (str, get_attr_type_nick (attr->klass->type));
 
   if (attr->klass->type == PANGO_ATTR_WEIGHT ||
       attr->klass->type == PANGO_ATTR_STYLE ||
@@ -2689,45 +2690,45 @@ attr_print (GString        *str,
            attr->klass->type == PANGO_ATTR_ALLOW_BREAKS ||
            attr->klass->type == PANGO_ATTR_INSERT_HYPHENS ||
            attr->klass->type == PANGO_ATTR_FALLBACK)
-    g_string_append (str, ((PangoAttrInt *)attr)->value ? " true" : " false");
+    pb_string_append (str, ((PangoAttrInt *)attr)->value ? " true" : " false");
   else if ((string = pango_attribute_as_string (attr)) != NULL)
     {
-      char *s = g_strescape (string->value, NULL);
-      g_string_append_printf (str, " \"%s\"", s);
-      g_free (s);
+      char *s = pb_strescape (string->value, NULL);
+      pb_string_append_printf (str, " \"%s\"", s);
+      pb_free (s);
     }
   else if ((lang = pango_attribute_as_language (attr)) != NULL)
-    g_string_append_printf (str, " %s", pango_language_to_string (lang->value));
+    pb_string_append_printf (str, " %s", pango_language_to_string (lang->value));
   else if ((integer = pango_attribute_as_int (attr)) != NULL)
-    g_string_append_printf (str, " %d", integer->value);
+    pb_string_append_printf (str, " %d", integer->value);
   else if ((flt = pango_attribute_as_float (attr)) != NULL)
     {
       char buf[20];
-      g_ascii_formatd (buf, 20, "%f", flt->value);
-      g_string_append_printf (str, " %s", buf);
+      pb_ascii_formatd (buf, 20, "%f", flt->value);
+      pb_string_append_printf (str, " %s", buf);
     }
   else if ((font = pango_attribute_as_font_desc (attr)) != NULL)
     {
       char *s = pango_font_description_to_string (font->desc);
-      char *s2 = g_strescape (s, NULL);
-      g_string_append_printf (str, " \"%s\"", s2);
-      g_free (s2);
-      g_free (s);
+      char *s2 = pb_strescape (s, NULL);
+      pb_string_append_printf (str, " \"%s\"", s2);
+      pb_free (s2);
+      pb_free (s);
     }
   else if ((color = pango_attribute_as_color (attr)) != NULL)
     {
       char *s = pango_color_to_string (&color->color);
-      g_string_append_printf (str, " %s", s);
-      g_free (s);
+      pb_string_append_printf (str, " %s", s);
+      pb_free (s);
     }
   else if ((shape = pango_attribute_as_shape (attr)) != NULL)
-    g_string_append (str, "shape"); /* FIXME */
+    pb_string_append (str, "shape"); /* FIXME */
   else if ((size = pango_attribute_as_size (attr)) != NULL)
-    g_string_append_printf (str, " %d", size->size);
+    pb_string_append_printf (str, " %d", size->size);
   else if ((features = pango_attribute_as_font_features (attr)) != NULL)
-    g_string_append_printf (str, " \"%s\"", features->features);
+    pb_string_append_printf (str, " \"%s\"", features->features);
   else
-    g_assert_not_reached ();
+    pb_assert_not_reached ();
 }
 
 /**
@@ -2775,21 +2776,21 @@ attr_print (GString        *str,
 char *
 pango_attr_list_to_string (PangoAttrList *list)
 {
-  GString *s;
+  PbString *s;
 
-  s = g_string_new ("");
+  s = pb_string_new ("");
 
   if (list->attributes)
     for (int i = 0; i < list->attributes->len; i++)
       {
-        PangoAttribute *attr = g_ptr_array_index (list->attributes, i);
+        PangoAttribute *attr = pb_ptr_array_index (list->attributes, i);
 
         if (i > 0)
-          g_string_append (s, "\n");
+          pb_string_append (s, "\n");
         attr_print (s, attr);
       }
 
-  return g_string_free (s, FALSE);
+  return pb_string_free (s, FALSE);
 }
 
 static PangoAttrType
@@ -2832,7 +2833,7 @@ get_attr_value (PangoAttrType  type,
     }
   g_type_class_unref (enum_class);
 
-  value = g_ascii_strtoll (str, &endp, 10);
+  value = pb_ascii_strtoll (str, &endp, 10);
   if (endp - str == len)
     return value;
 
@@ -2863,14 +2864,14 @@ pango_attr_list_from_string (const char *text)
   PangoAttrList *list;
   const char *p;
 
-  g_return_val_if_fail (text != NULL, NULL);
+  pb_return_val_if_fail (text != NULL, NULL);
 
   list = pango_attr_list_new ();
 
   if (*text == '\0')
     return list;
 
-  list->attributes = g_ptr_array_new ();
+  list->attributes = pb_ptr_array_new ();
 
   p = text + strspn (text, " \t\n");
   while (*p)
@@ -2888,9 +2889,9 @@ pango_attr_list_from_string (const char *text)
       double num;
       int len;
 
-      if g_ascii_isdigit (p[0])
+      if (pb_ascii_isdigit (p[0]))
         {
-          start_index = g_ascii_strtoll (p, &endtok, 10);
+          start_index = pb_ascii_strtoll (p, &endtok, 10);
           if (*endtok != ' ')
             goto fail;
           endp = endtok;
@@ -2900,7 +2901,7 @@ pango_attr_list_from_string (const char *text)
             goto fail;
           endp = endtok;
 
-          end_index = g_ascii_strtoll (p, &endtok, 10);
+          end_index = pb_ascii_strtoll (p, &endtok, 10);
           if (*endtok != ' ')
             goto fail;
           endp = endtok;
@@ -2922,19 +2923,19 @@ pango_attr_list_from_string (const char *text)
         goto fail;
 
 #define INT_ATTR(name) \
-          integer = g_ascii_strtoll (p, &endtok, 10); \
+          integer = pb_ascii_strtoll (p, &endtok, 10); \
           if (!is_valid_end_char (*endtok)) goto fail; \
           attr = pango_attr_##name##_new ((int)integer); \
           endp = endtok;
 
 #define INT_ATTR_ABS(name) \
-          integer = g_ascii_strtoll (p, &endtok, 10); \
+          integer = pb_ascii_strtoll (p, &endtok, 10); \
           if (!is_valid_end_char (*endtok)) goto fail; \
           attr = pango_attr_##name##_new_absolute ((int)integer); \
           endp = endtok;
 
 #define MARK_ATTR(name) \
-          integer = g_ascii_strtoll (p, &endtok, 10); \
+          integer = pb_ascii_strtoll (p, &endtok, 10); \
           if (!is_valid_end_char (*endtok)) goto fail; \
           attr = pango_attr_##name##_new (); \
           endp = endtok;
@@ -2952,7 +2953,7 @@ pango_attr_list_from_string (const char *text)
             } \
           else \
             { \
-              integer = g_ascii_strtoll (p, &endtok, 10); \
+              integer = pb_ascii_strtoll (p, &endtok, 10); \
               endp = endtok; \
             } \
           if (!is_valid_end_char (*endp)) goto fail; \
@@ -2964,16 +2965,16 @@ pango_attr_list_from_string (const char *text)
           while (len > 0 && p[len - 1] == ' ') \
             len--; \
           integer = get_attr_value (attr_type, p, len); \
-          attr = pango_attr_##name##_new ((type) CLAMP (integer, min, max));
+          attr = pango_attr_##name##_new ((type) PB_CLAMP (integer, min, max));
 
 #define FLAGS_ATTR(name,type) \
-          integer = g_ascii_strtoll (p, &endtok, 10); \
+          integer = pb_ascii_strtoll (p, &endtok, 10); \
           if (!is_valid_end_char (*endtok)) goto fail; \
           attr = pango_attr_##name##_new ((type)integer); \
           endp = endtok;
 
 #define FLOAT_ATTR(name) \
-          num = g_ascii_strtod (p, &endtok); \
+          num = pb_ascii_strtod (p, &endtok); \
           if (!is_valid_end_char (*endtok)) goto fail; \
           attr = pango_attr_##name##_new ((float)num); \
           endp = endtok;
@@ -2981,14 +2982,14 @@ pango_attr_list_from_string (const char *text)
 #define COLOR_ATTR(name) \
           endp = (char *)p + strcspn (p, ",\n"); \
           if (!is_valid_end_char (*endp)) goto fail; \
-          str = g_strndup (p, endp - p); \
+          str = pb_strndup (p, endp - p); \
           if (!pango_color_parse (&color, str)) \
             { \
-              g_free (str); \
+              pb_free (str); \
               goto fail; \
             } \
           attr = pango_attr_##name##_new (color.red, color.green, color.blue); \
-          g_free (str);
+          pb_free (str);
 
 #define STRING_ATTR(name) \
           if (*p != '"') goto fail; \
@@ -2997,9 +2998,9 @@ pango_attr_list_from_string (const char *text)
           if (!endp) goto fail; \
           /* check the next character like other attributes */ \
           if (!is_valid_end_char (*(endp + 1))) goto fail; \
-          str = g_strndup (p, endp - p); \
+          str = pb_strndup (p, endp - p); \
           attr = pango_attr_##name##_new (str); \
-          g_free (str); \
+          pb_free (str); \
           endp++;
 
       switch (attr_type)
@@ -3011,10 +3012,10 @@ pango_attr_list_from_string (const char *text)
         case PANGO_ATTR_LANGUAGE:
           endp = (char *)p + strcspn (p, ",\n");
           if (!is_valid_end_char (*endp)) goto fail;
-          str = g_strndup (p, endp - p);
+          str = pb_strndup (p, endp - p);
           lang = pango_language_from_string (str);
           attr = pango_attr_language_new (lang);
-          g_free (str);
+          pb_free (str);
           break;
 
         case PANGO_ATTR_FAMILY:
@@ -3030,14 +3031,14 @@ pango_attr_list_from_string (const char *text)
 
               if (p[len - 1] != '"') goto fail;
 
-              str2 = g_strndup (p + 1, len - 2);
-              str = g_strcompress (str2);
-              g_free (str2);
+              str2 = pb_strndup (p + 1, len - 2);
+              str = pb_strcompress (str2);
+              pb_free (str2);
             }
           else
-            str = g_strndup (p, endp - p);
+            str = pb_strndup (p, endp - p);
           attr = pango_attr_family_new (str);
-          g_free (str);
+          pb_free (str);
           break;
 
         case PANGO_ATTR_STYLE:
@@ -3177,7 +3178,7 @@ pango_attr_list_from_string (const char *text)
           break;
 
         case PANGO_ATTR_BASELINE_SHIFT:
-          ENUM_ATTR(baseline_shift, PangoBaselineShift, 0, G_MAXINT);
+          ENUM_ATTR(baseline_shift, PangoBaselineShift, 0, INT_MAX);
           break;
 
         case PANGO_ATTR_FONT_SCALE:
@@ -3185,12 +3186,12 @@ pango_attr_list_from_string (const char *text)
           break;
 
         default:
-          g_assert_not_reached ();
+          pb_assert_not_reached ();
         }
 
       attr->start_index = (guint)start_index;
       attr->end_index = (guint)end_index;
-      g_ptr_array_add (list->attributes, attr);
+      pb_ptr_array_add (list->attributes, attr);
 
       p = endp;
       if (*p)
@@ -3232,7 +3233,7 @@ _pango_attr_list_get_iterator (PangoAttrList     *list,
   iterator->end_index = 0;
 
   if (!pango_attr_iterator_next (iterator))
-    iterator->end_index = G_MAXUINT;
+    iterator->end_index = UINT_MAX;
 }
 
 /**
@@ -3252,9 +3253,9 @@ pango_attr_list_get_iterator (PangoAttrList  *list)
 {
   PangoAttrIterator *iterator;
 
-  g_return_val_if_fail (list != NULL, NULL);
+  pb_return_val_if_fail (list != NULL, NULL);
 
-  iterator = g_slice_new (PangoAttrIterator);
+  iterator = pb_new (PangoAttrIterator, 1);
   _pango_attr_list_get_iterator (list, iterator);
 
   return iterator;
@@ -3271,19 +3272,19 @@ pango_attr_list_get_iterator (PangoAttrList  *list)
  * Note that the stored return values are signed, not unsigned
  * like the values in `PangoAttribute`. To deal with this API
  * oversight, stored return values that wouldn't fit into
- * a signed integer are clamped to %G_MAXINT.
+ * a signed integer are clamped to %INT_MAX.
  */
 void
 pango_attr_iterator_range (PangoAttrIterator *iterator,
                            gint              *start,
                            gint              *end)
 {
-  g_return_if_fail (iterator != NULL);
+  pb_return_if_fail (iterator != NULL);
 
   if (start)
-    *start = MIN (iterator->start_index, G_MAXINT);
+    *start = PB_MIN (iterator->start_index, INT_MAX);
   if (end)
-    *end = MIN (iterator->end_index, G_MAXINT);
+    *end = PB_MIN (iterator->end_index, INT_MAX);
 }
 
 /**
@@ -3300,25 +3301,25 @@ pango_attr_iterator_next (PangoAttrIterator *iterator)
 {
   int i;
 
-  g_return_val_if_fail (iterator != NULL, FALSE);
+  pb_return_val_if_fail (iterator != NULL, FALSE);
 
   if (iterator->attr_index >= iterator->n_attrs &&
       (!iterator->attribute_stack || iterator->attribute_stack->len == 0))
     return FALSE;
 
   iterator->start_index = iterator->end_index;
-  iterator->end_index = G_MAXUINT;
+  iterator->end_index = UINT_MAX;
 
   if (iterator->attribute_stack)
     {
       for (i = iterator->attribute_stack->len - 1; i>= 0; i--)
         {
-          const PangoAttribute *attr = g_ptr_array_index (iterator->attribute_stack, i);
+          const PangoAttribute *attr = pb_ptr_array_index (iterator->attribute_stack, i);
 
           if (attr->end_index == iterator->start_index)
-            g_ptr_array_remove_index (iterator->attribute_stack, i); /* Can't use index_fast :( */
+            pb_ptr_array_remove_index (iterator->attribute_stack, i); /* Can't use index_fast :( */
           else
-            iterator->end_index = MIN (iterator->end_index, attr->end_index);
+            iterator->end_index = PB_MIN (iterator->end_index, attr->end_index);
         }
     }
 
@@ -3329,19 +3330,19 @@ pango_attr_iterator_next (PangoAttrIterator *iterator)
       if (iterator->attr_index >= iterator->n_attrs)
         break;
 
-      attr = g_ptr_array_index (iterator->attrs, iterator->attr_index);
+      attr = pb_ptr_array_index (iterator->attrs, iterator->attr_index);
 
       if (attr->start_index != iterator->start_index)
         break;
 
       if (attr->end_index > iterator->start_index)
         {
-          if (G_UNLIKELY (!iterator->attribute_stack))
-            iterator->attribute_stack = g_ptr_array_new ();
+          if (PB_UNLIKELY (!iterator->attribute_stack))
+            iterator->attribute_stack = pb_ptr_array_new ();
 
-          g_ptr_array_add (iterator->attribute_stack, attr);
+          pb_ptr_array_add (iterator->attribute_stack, attr);
 
-          iterator->end_index = MIN (iterator->end_index, attr->end_index);
+          iterator->end_index = PB_MIN (iterator->end_index, attr->end_index);
         }
 
       iterator->attr_index++; /* NEXT! */
@@ -3349,9 +3350,9 @@ pango_attr_iterator_next (PangoAttrIterator *iterator)
 
   if (iterator->attr_index < iterator->n_attrs)
       {
-      PangoAttribute *attr = g_ptr_array_index (iterator->attrs, iterator->attr_index);
+      PangoAttribute *attr = pb_ptr_array_index (iterator->attrs, iterator->attr_index);
 
-      iterator->end_index = MIN (iterator->end_index, attr->start_index);
+      iterator->end_index = PB_MIN (iterator->end_index, attr->start_index);
     }
 
   return TRUE;
@@ -3372,14 +3373,14 @@ pango_attr_iterator_copy (PangoAttrIterator *iterator)
 {
   PangoAttrIterator *copy;
 
-  g_return_val_if_fail (iterator != NULL, NULL);
+  pb_return_val_if_fail (iterator != NULL, NULL);
 
-  copy = g_slice_new (PangoAttrIterator);
+  copy = pb_new (PangoAttrIterator, 1);
 
   *copy = *iterator;
 
   if (iterator->attribute_stack)
-    copy->attribute_stack = g_ptr_array_copy (iterator->attribute_stack, NULL, NULL);
+    copy->attribute_stack = pb_ptr_array_copy (iterator->attribute_stack, NULL, NULL);
   else
     copy->attribute_stack = NULL;
 
@@ -3390,7 +3391,7 @@ void
 _pango_attr_iterator_destroy (PangoAttrIterator *iterator)
 {
   if (iterator->attribute_stack)
-    g_ptr_array_free (iterator->attribute_stack, TRUE);
+    pb_ptr_array_free (iterator->attribute_stack, TRUE);
 }
 
 /**
@@ -3402,10 +3403,10 @@ _pango_attr_iterator_destroy (PangoAttrIterator *iterator)
 void
 pango_attr_iterator_destroy (PangoAttrIterator *iterator)
 {
-  g_return_if_fail (iterator != NULL);
+  pb_return_if_fail (iterator != NULL);
 
   _pango_attr_iterator_destroy (iterator);
-  g_slice_free (PangoAttrIterator, iterator);
+  pb_free (iterator);
 }
 
 /**
@@ -3430,14 +3431,14 @@ pango_attr_iterator_get (PangoAttrIterator *iterator,
 {
   int i;
 
-  g_return_val_if_fail (iterator != NULL, NULL);
+  pb_return_val_if_fail (iterator != NULL, NULL);
 
   if (!iterator->attribute_stack)
     return NULL;
 
   for (i = iterator->attribute_stack->len - 1; i>= 0; i--)
     {
-      PangoAttribute *attr = g_ptr_array_index (iterator->attribute_stack, i);
+      PangoAttribute *attr = pb_ptr_array_index (iterator->attribute_stack, i);
 
       if (attr->klass->type == type)
         return attr;
@@ -3472,7 +3473,7 @@ void
 pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
                               PangoFontDescription  *desc,
                               PangoLanguage        **language,
-                              GSList               **extra_attrs)
+                              PangoSList               **extra_attrs)
 {
   PangoFontMask mask = 0;
   gboolean have_language = FALSE;
@@ -3480,8 +3481,8 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
   gboolean have_scale = FALSE;
   int i;
 
-  g_return_if_fail (iterator != NULL);
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (iterator != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (language)
     *language = NULL;
@@ -3494,7 +3495,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
 
   for (i = iterator->attribute_stack->len - 1; i >= 0; i--)
     {
-      const PangoAttribute *attr = g_ptr_array_index (iterator->attribute_stack, i);
+      const PangoAttribute *attr = pb_ptr_array_index (iterator->attribute_stack, i);
 
       switch ((int) attr->klass->type)
         {
@@ -3594,7 +3595,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
                   attr->klass->type != PANGO_ATTR_BASELINE_SHIFT &&
                   attr->klass->type != PANGO_ATTR_FONT_SCALE)
                 {
-                  GSList *tmp_list = *extra_attrs;
+                  PangoSList *tmp_list = *extra_attrs;
                   while (tmp_list)
                     {
                       PangoAttribute *old_attr = tmp_list->data;
@@ -3609,7 +3610,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
                 }
 
               if (!found)
-                *extra_attrs = g_slist_prepend (*extra_attrs, pango_attribute_copy (attr));
+                *extra_attrs = pb_slist_prepend (*extra_attrs, pango_attribute_copy (attr));
             }
         }
     }
@@ -3639,14 +3640,14 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
  * Return value: (element-type Pango.Attribute) (transfer full):
  *   a list of all attributes for the current range. To free
  *   this value, call [method@Pango.Attribute.destroy] on each
- *   value and g_slist_free() on the list.
+ *   value and pb_slist_free() on the list.
  *
  * Since: 1.2
  */
-GSList *
+PangoSList *
 pango_attr_iterator_get_attrs (PangoAttrIterator *iterator)
 {
-  GSList *attrs = NULL;
+  PangoSList *attrs = NULL;
   int i;
 
   if (!iterator->attribute_stack ||
@@ -3655,8 +3656,8 @@ pango_attr_iterator_get_attrs (PangoAttrIterator *iterator)
 
   for (i = iterator->attribute_stack->len - 1; i >= 0; i--)
     {
-      PangoAttribute *attr = g_ptr_array_index (iterator->attribute_stack, i);
-      GSList *tmp_list2;
+      PangoAttribute *attr = pb_ptr_array_index (iterator->attribute_stack, i);
+      PangoSList *tmp_list2;
       gboolean found = FALSE;
 
       if (attr->klass->type != PANGO_ATTR_FONT_DESC &&
@@ -3673,7 +3674,7 @@ pango_attr_iterator_get_attrs (PangoAttrIterator *iterator)
            }
 
       if (!found)
-        attrs = g_slist_prepend (attrs, pango_attribute_copy (attr));
+        attrs = pb_slist_prepend (attrs, pango_attribute_copy (attr));
     }
 
   return attrs;
@@ -3695,7 +3696,7 @@ pango_attr_iterator_advance (PangoAttrIterator *iterator,
     }
 
   if (start_range > index)
-    g_warning ("pango_attr_iterator_advance(): iterator had already "
+    pb_warning ("pango_attr_iterator_advance(): iterator had already "
                "moved beyond the index");
 
   return TRUE;
