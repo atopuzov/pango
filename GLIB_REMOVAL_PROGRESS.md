@@ -56,6 +56,18 @@ Do not pass them. Set up the build directories like this:
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 - Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
 - Phase 8 — done (public headers use C types; PangoSList, PangoList, PangoError are real structs)
+- Phase 10.4 — Windows compile check with mingw-w64 (x86_64 and i686, GCC 16.2). The cross
+  files are `build-aux/cross/mingw-w64-{x86_64,i686}.ini`. The build compiles and links
+  libpango, libpangowin32 (with the DirectWrite file), libpangocairo, pango-view, pango-list,
+  pango-segmentation, all tests and the cairo examples against Cairo, HarfBuzz and FriBidi
+  from the wraps. The imports of the Pango DLLs and tools have no GLib DLL. The build
+  found and fixed these errors: the `pb_*` functions were not exported from the DLL;
+  `PB_LIKELY` had no outer parentheses; `locale.h` and `windows.h` were missing;
+  `bool` was passed for `BOOL` in the DirectWrite file; the hash callback of the font cache
+  had the wrong type; `setenv`, `WIFEXITED` and the shell quoting in the test harness are
+  not on Windows; the cpp flags (thread define) were missing for the DirectWrite file.
+  The atomic operations use `pb_atomic_*` only (no `stdatomic.h`), for MSVC.
+  Nothing was run: there is no Windows or Wine here.
 - Phase 13 — done (see "Final acceptance" below).
 - Phase 12 — done. `utils/viewer-util.[ch]` has a small option parser (a replacement for
   GOption), a helper to start `gm` with a pipe, and a file reader. pango-view, pango-list
@@ -126,6 +138,8 @@ Do not pass them. Set up the build directories like this:
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
 ## Unverified changes
+Windows: everything compiles and links with mingw-w64, but no Windows program was run
+(no Wine). The MSVC branches are not compiled by any compiler here.
 Phase 13 and 10.4: the MSVC branches of `pb_clear_pointer`, `pb_steal_pointer`, `pb_newa`,
 `pango_object_clear` and `pango_object_set`; they were compiled as a copy only.
 Phase 12: `pv_spawn_with_stdin` on win32 (it returns an error), `utils/viewer-util.c`
@@ -145,8 +159,9 @@ same mapping as the other files.
 
 
 ## What is left (Phase 11 to Phase 13)
-- On a host with the tools: build for iOS with the wraps, and build for Windows (MSVC and
-  MinGW), Android and emscripten. None of these builds ran here.
+- On a host with the tools: build for iOS with the wraps, build for Windows with MSVC, and
+  build for Android and emscripten. Run the Windows tests on Windows (or Wine). Only the
+  mingw-w64 builds ran here (compile and link, see Phase 10.4).
 - Run `tools/gen-break-table.py` and `tools/gen-emoji-table.py` with the Unicode data files.
   Their output must be the same as `pango/pango-break-table.h` and
   `pango/pango-emoji-table.h` (they are changed to write C types, but not run).
