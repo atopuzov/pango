@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <string.h>
 
 #include "pango-coverage-private.h"
@@ -104,7 +105,7 @@ pango_coverage_real_copy (PangoCoverage *coverage)
 {
   PangoCoverage *copy;
 
-  g_return_val_if_fail (coverage != NULL, NULL);
+  pb_return_val_if_fail (coverage != NULL, NULL);
 
   copy = g_object_new (PANGO_TYPE_COVERAGE, NULL);
 
@@ -244,7 +245,7 @@ pango_coverage_max (PangoCoverage *coverage,
  * pango_coverage_to_bytes:
  * @coverage: a `PangoCoverage`
  * @bytes: (out) (array length=n_bytes) (element-type guint8):
- *   location to store result (must be freed with g_free())
+ *   location to store result (must be freed with free())
  * @n_bytes: (out): location to store size of result
  *
  * Convert a `PangoCoverage` structure into a flat binary format.
