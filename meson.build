@@ -231,8 +231,6 @@ endif
 # Dependencies
 pango_deps = []
 
-# GLib is used by the tests and by two tools. The library does not use it.
-glib_req       = '>= 2.88'
 fribidi_req    = '>= 1.0.6'
 libthai_req    = '>= 0.1.9'
 harfbuzz_req   = '>= 11.0.0'
@@ -240,8 +238,6 @@ fontconfig_req = '>= 2.17.0'
 cairo_req      = '>= 1.18.0'
 
 mathlib_dep = cc.find_library('m', required: false)
-glib_dep = dependency('glib-2.0', version: glib_req, required: get_option('build-testsuite'))
-gobject_dep = dependency('gobject-2.0', version: glib_req, required: get_option('build-testsuite'))
 fribidi_dep = dependency('fribidi', version: fribidi_req, default_options: ['docs=false'])
 pango_deps += [mathlib_dep, fribidi_dep, threads_dep]
 

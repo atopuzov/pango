@@ -10,8 +10,6 @@ endif
 
 test_env = environment()
 test_env.set('srcdir', meson.current_source_dir())
-test_env.set('G_TEST_SRCDIR', meson.current_source_dir())
-test_env.set('G_TEST_BUILDDIR', meson.current_build_dir())
 test_env.set('PANGO_TEST_SRCDIR', meson.current_source_dir())
 test_env.set('PANGO_TEST_BUILDDIR', meson.current_build_dir())
 test_env.set('LC_ALL', 'en_US.UTF-8')
@@ -169,8 +167,8 @@ test('test-unicode', test_unicode,
 
 test_env_de = environment()
 test_env_de.set('srcdir', meson.current_source_dir())
-test_env_de.set('G_TEST_SRCDIR', meson.current_source_dir())
-test_env_de.set('G_TEST_BUILDDIR', meson.current_build_dir())
+test_env_de.set('PANGO_TEST_SRCDIR', meson.current_source_dir())
+test_env_de.set('PANGO_TEST_BUILDDIR', meson.current_build_dir())
 test_env_de.set('LC_ALL', 'de_DE.UTF-8')
 test('test-base-de', test_base,
      args: ['-k', '--tap'],
