@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <string.h>
 
 #include "pango-glyph-item.h"
@@ -58,7 +59,7 @@ typedef struct _LineIter       LineIter;
  * calculate the next span to remove in both directions and see which
  * causes the smaller increase in:
  *
- *  MAX (gap_end - gap_center, gap_start - gap_center)
+ *  PB_MAX (gap_end - gap_center, gap_start - gap_center)
  *
  * All computations are done using logical order; the ellipsization
  * process occurs before the runs are ordered into visual order.
@@ -119,7 +120,7 @@ init_state (EllipsizeState  *state,
             PangoAttrList   *attrs,
             PangoShapeFlags  shape_flags)
 {
-  GSList *l;
+  PangoSList *l;
   int i;
   int start_offset;
 
@@ -131,8 +132,8 @@ init_state (EllipsizeState  *state,
 
   state->shape_flags = shape_flags;
 
-  state->n_runs = g_slist_length (line->runs);
-  state->run_info = g_new (RunInfo, state->n_runs);
+  state->n_runs = pb_slist_length (line->runs);
+  state->run_info = pb_new (RunInfo, state->n_runs);
 
   start_offset = pango_utf8_strlen (line->layout->text,
 				line->start_index);
@@ -166,7 +167,7 @@ free_state (EllipsizeState *state)
     pango_attr_iterator_destroy (state->line_start_attr);
   if (state->gap_start_attr)
     pango_attr_iterator_destroy (state->gap_start_attr);
-  g_free (state->run_info);
+  pb_free (state->run_info);
 }
 
 /* Computes the width of a single cluster
@@ -283,14 +284,14 @@ itemize_text (EllipsizeState *state,
 	      const char     *text,
 	      PangoAttrList  *attrs)
 {
-  GList *items;
+  PangoList *items;
   PangoItem *item;
 
   items = pango_itemize (state->layout->context, text, 0, strlen (text), attrs, NULL);
-  g_assert (g_list_length (items) == 1);
+  pb_assert (pb_list_length (items) == 1);
 
   item = items->data;
-  g_list_free (items);
+  pb_list_free (items);
 
   return item;
 }
@@ -302,10 +303,10 @@ static void
 shape_ellipsis (EllipsizeState *state)
 {
   PangoAttrList attrs;
-  GSList *run_attrs;
+  PangoSList *run_attrs;
   PangoItem *item;
   PangoGlyphString *glyphs;
-  GSList *l;
+  PangoSList *l;
   PangoAttribute *fallback;
   const char *ellipsis_text;
   int len;
@@ -317,7 +318,7 @@ shape_ellipsis (EllipsizeState *state)
    */
   if (!state->ellipsis_run)
     {
-      state->ellipsis_run = g_slice_new0 (PangoGlyphItem);
+      state->ellipsis_run = pb_new0 (PangoGlyphItem, 1);
       state->ellipsis_run->glyphs = pango_glyph_string_new ();
     }
 
@@ -350,7 +351,7 @@ shape_ellipsis (EllipsizeState *state)
         case PANGO_ATTR_LETTER_SPACING:
         case PANGO_ATTR_ABSOLUTE_SIZE:
           attr->start_index = 0;
-          attr->end_index = G_MAXINT;
+          attr->end_index = INT_MAX;
           pango_attr_list_insert (&attrs, attr);
           break;
 
@@ -360,11 +361,11 @@ shape_ellipsis (EllipsizeState *state)
         }
     }
 
-  g_slist_free (run_attrs);
+  pb_slist_free (run_attrs);
 
   fallback = pango_attr_fallback_new (FALSE);
   fallback->start_index = 0;
-  fallback->end_index = G_MAXINT;
+  fallback->end_index = INT_MAX;
   pango_attr_list_insert (&attrs, fallback);
 
   /* First try using a specific ellipsis character in the best matching font
@@ -380,7 +381,7 @@ shape_ellipsis (EllipsizeState *state)
    */
   if (!item->analysis.font ||
       !pango_font_has_char (item->analysis.font,
-                            g_utf8_get_char (ellipsis_text)))
+                            pb_utf8_get_char (ellipsis_text)))
     {
       pango_item_free (item);
 
@@ -486,7 +487,7 @@ update_ellipsis_shape (EllipsizeState *state)
   /* Check whether we need to recompute the ellipsis because we switch from CJK to not
    * or vice-versa
    */
-  start_wc = g_utf8_get_char (state->layout->text + state->gap_start_iter.run_iter.start_index);
+  start_wc = pb_utf8_get_char (state->layout->text + state->gap_start_iter.run_iter.start_index);
   is_cjk = pb_unichar_iswide (start_wc);
 
   if (is_cjk != state->ellipsis_is_cjk)
@@ -515,7 +516,7 @@ find_initial_span (EllipsizeState *state)
     {
     case PANGO_ELLIPSIZE_NONE:
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
     case PANGO_ELLIPSIZE_START:
       state->gap_center = 0;
       break;
@@ -631,7 +632,7 @@ remove_one_span (EllipsizeState *state)
 
   /* In the case where we could remove a span from either end of the
    * gap, we look at which causes the smaller increase in the
-   * MAX (gap_end - gap_center, gap_start - gap_center)
+   * PB_MAX (gap_end - gap_center, gap_start - gap_center)
    */
   if (state->gap_end_x == new_gap_end_x ||
       (state->gap_start_x != new_gap_start_x &&
@@ -680,9 +681,9 @@ fixup_ellipsis_run (EllipsizeState *state,
   item->num_chars = pango_utf8_strlen (state->layout->text + item->offset, item->length);
 
   /* The level for the item is the minimum level of the elided text */
-  level = G_MAXINT;
+  level = INT_MAX;
   for (i = state->gap_start_iter.run_index; i <= state->gap_end_iter.run_index; i++)
-    level = MIN (level, state->run_info[i].run->item->analysis.level);
+    level = PB_MIN (level, state->run_info[i].run->item->analysis.level);
 
   item->analysis.level = level;
 
@@ -691,12 +692,12 @@ fixup_ellipsis_run (EllipsizeState *state,
 
 /* Computes the new list of runs for the line
  */
-static GSList *
+static PangoSList *
 get_run_list (EllipsizeState *state)
 {
   PangoGlyphItem *partial_start_run = NULL;
   PangoGlyphItem *partial_end_run = NULL;
-  GSList *result = NULL;
+  PangoSList *result = NULL;
   RunInfo *run_info;
   PangoGlyphItemIter *run_iter;
   int i;
@@ -725,25 +726,25 @@ get_run_list (EllipsizeState *state)
   /* Now assemble the new list of runs
    */
   for (i = 0; i < state->gap_start_iter.run_index; i++)
-    result = g_slist_prepend (result, state->run_info[i].run);
+    result = pb_slist_prepend (result, state->run_info[i].run);
 
   if (partial_start_run)
-    result = g_slist_prepend (result, partial_start_run);
+    result = pb_slist_prepend (result, partial_start_run);
 
-  result = g_slist_prepend (result, state->ellipsis_run);
+  result = pb_slist_prepend (result, state->ellipsis_run);
 
   if (partial_end_run)
-    result = g_slist_prepend (result, partial_end_run);
+    result = pb_slist_prepend (result, partial_end_run);
 
   for (i = state->gap_end_iter.run_index + 1; i < state->n_runs; i++)
-    result = g_slist_prepend (result, state->run_info[i].run);
+    result = pb_slist_prepend (result, state->run_info[i].run);
 
   /* And free the ones we didn't use
    */
   for (i = state->gap_start_iter.run_index; i <= state->gap_end_iter.run_index; i++)
     pango_glyph_item_free (state->run_info[i].run);
 
-  return g_slist_reverse (result);
+  return pb_slist_reverse (result);
 }
 
 /* Computes the width of the line as currently ellipsized
@@ -774,7 +775,7 @@ _pango_layout_line_ellipsize (PangoLayoutLine *line,
   EllipsizeState state;
   gboolean is_ellipsized = FALSE;
 
-  g_return_val_if_fail (line->layout->ellipsize != PANGO_ELLIPSIZE_NONE && goal_width >= 0, is_ellipsized);
+  pb_return_val_if_fail (line->layout->ellipsize != PANGO_ELLIPSIZE_NONE && goal_width >= 0, is_ellipsized);
 
   init_state (&state, line, attrs, shape_flags);
 
@@ -789,9 +790,9 @@ _pango_layout_line_ellipsize (PangoLayoutLine *line,
 	break;
     }
 
-  fixup_ellipsis_run (&state, MAX (goal_width - current_width (&state), 0));
+  fixup_ellipsis_run (&state, PB_MAX (goal_width - current_width (&state), 0));
 
-  g_slist_free (line->runs);
+  pb_slist_free (line->runs);
   line->runs = get_run_list (&state);
   is_ellipsized = TRUE;
 
