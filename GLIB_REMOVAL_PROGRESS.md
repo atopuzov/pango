@@ -263,6 +263,44 @@ emscripten 7.0.1 (image `emscripten/emsdk`, arm64), Meson 1.12.1, tests run with
   - `markup-parse`, `test-break`, `test-fonts` and `test-layout` run on wasm and pass.
 - Not done: a browser run (`-sNODERAWFS` is for Node only).
 
+## GitHub Actions (build and release)
+Files: `.github/workflows/build.yml`, `build-aux/ci/build.sh`, `build-aux/ci/check-tests.py`,
+`build-aux/ci/known-failures.txt`. The workflow runs on each push to `glib-removal` and by hand.
+It builds each target, uploads the archives, and the last job replaces the release `latest`
+(delete, then create, with `SHA256SUMS`). The release job runs only for `glib-removal`.
+Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
+- Targets: `linux-x86_64`, `linux-arm64` (Ubuntu 26.04), `macos-arm64`, `macos-x86_64`
+  (cross-built), `ios`, `ios-simulator`, `android-arm64`, `android-x86_64` (NDK),
+  `wasm` (emscripten 7.0.1 in a container), `windows-mingw-x86_64` (MSYS2 UCRT64),
+  `windows-mingw-arm64` (MSYS2 CLANGARM64), `windows-msvc-x64`, `windows-msvc-x86`.
+  UCRT64 is the environment that MSYS2 recommends, and it uses the same C runtime as MSVC.
+  MINGW64 (msvcrt) and MINGW32 (i686) are not built.
+- Each archive has Pango and the libraries that it needs (Cairo, HarfBuzz, FriBidi, FontConfig,
+  FreeType, Pixman, libpng, zlib, expat), as shared and static libraries, from the wraps in
+  `subprojects/`. Apple libraries use `@rpath` names. The script fails if a Pango library
+  needs GLib.
+- Lessons from the local runs: `--wrap-mode=forcefallback` builds GLib (the optional GLib
+  lookups of Pixman), so the script forces the wraps only for the direct libraries
+  (`--force-fallback-for`). It also sets the `harfbuzz:glib` and `harfbuzz:gobject` options
+  to disabled, and an empty `PKG_CONFIG_LIBDIR`. Homebrew HarfBuzz was found with CMake, not
+  with pkg-config. pango-view is not built for iOS (it needs AppKit).
+- `known-failures.txt` has the tests that fail in the same way on `main`: `test-font` and
+  `test-font-data` on Linux and wasm, and `golden-render-fc` on wasm (the Python script cannot
+  start a `.js` file under Meson). Every other failure fails the job. A job that fails still
+  uploads its archive, and the release uses the archives that exist.
+- Run locally with `build.sh`: macos-arm64 with tests (25 OK, 4 skip), macos-x86_64, ios,
+  ios-simulator, android-arm64, android-x86_64 (build only), linux-arm64 in Ubuntu 26.04 with
+  tests (27 OK, 6 skip, 2 known failures), wasm in the emsdk container with tests (29 OK, 3 skip,
+  3 known failures). `actionlint` reports no problem except that its list of runner labels
+  does not have `ubuntu-26.04` and `ubuntu-26.04-arm`.
+- NOT RUN: the workflow itself (nothing was pushed), the MSYS2 and MSVC jobs, `macos-x86_64`
+  and the iOS jobs on a GitHub macOS runner, the Android NDK step on a GitHub runner,
+  and the release job. The names of the runner labels and the versions of the actions
+  (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
+  `ilammy/msvc-dev-cmd@v1`, `actions/setup-python@v5`) are from memory. The MSVC jobs can fail
+  (`continue-on-error`): the MSVC branches of the code were never compiled. The Linux archives
+  have no RPATH: set `LD_LIBRARY_PATH` to use the programs in `bin/`.
+
 ## Final acceptance (Phase 13)
 - GLib-free check of section 2.5: `otool -L` and `nm -u` on the three libraries and on the
   three tools, in the three build directories: no GLib. `grep` for GLib includes and names
