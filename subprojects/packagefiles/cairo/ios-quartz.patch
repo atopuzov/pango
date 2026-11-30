@@ -1,0 +1,115 @@
+diff -ru a/meson.build b/meson.build
+--- a/meson.build	2026-11-30 13:38:39
++++ b/meson.build	2026-11-30 13:38:51
+@@ -449,7 +449,16 @@
+ endif
+ 
+ if host_machine.system() == 'darwin' and not get_option('quartz').disabled()
+-  quartz_deps = dependency('appleframeworks', modules : ['CoreFoundation', 'ApplicationServices'], required: get_option('quartz'))
++  # ApplicationServices exists on macOS only. On iOS, CoreGraphics, CoreText
++  # and ImageIO are the frameworks of the backend.
++  if host_machine.subsystem().startswith('ios')
++    quartz_modules = ['CoreFoundation', 'CoreGraphics', 'CoreText', 'ImageIO']
++    quartz_font_prefix = '#include <CoreText/CoreText.h>'
++  else
++    quartz_modules = ['CoreFoundation', 'ApplicationServices']
++    quartz_font_prefix = '#include <ApplicationServices/ApplicationServices.h>'
++  endif
++  quartz_deps = dependency('appleframeworks', modules : quartz_modules, required: get_option('quartz'))
+ 
+   if quartz_deps.found()
+     deps += [quartz_deps]
+@@ -469,7 +478,7 @@
+         'deps': quartz_deps,
+       }]
+     compiler = meson.get_compiler('c')
+-    if compiler.has_function('CTFontDrawGlyphs', prefix: '#include <ApplicationServices/ApplicationServices.h>',
++    if compiler.has_function('CTFontDrawGlyphs', prefix: quartz_font_prefix,
+                              dependencies: quartz_deps)
+       built_features += [
+            {
+diff -ru a/src/cairo-quartz-font.c b/src/cairo-quartz-font.c
+--- a/src/cairo-quartz-font.c	2026-11-30 13:38:39
++++ b/src/cairo-quartz-font.c	2026-11-30 13:38:51
+@@ -65,7 +65,9 @@
+ 
+ /* These are private functions */
+ static bool (*CGContextGetAllowsFontSmoothingPtr) (CGContextRef) = NULL;
++#if !TARGET_OS_IPHONE
+ static ATSFontRef (*FMGetATSFontRefFromFontPtr) (FMFont iFont) = NULL;
++#endif
+ 
+ static cairo_bool_t _cairo_quartz_font_symbol_lookup_done = FALSE;
+ /* Cairo's transformations assume a unit-scaled font. */
+@@ -92,7 +94,9 @@
+     CGContextGetAllowsFontSmoothingPtr =
+ 	dlsym (RTLD_DEFAULT, "CGContextGetAllowsFontSmoothing");
+ 
++#if !TARGET_OS_IPHONE
+     FMGetATSFontRefFromFontPtr = dlsym(RTLD_DEFAULT, "FMGetATSFontRefFromFont");
++#endif
+ 
+     _cairo_quartz_font_symbol_lookup_done = TRUE;
+ }
+@@ -803,6 +807,7 @@
+ 	}
+ 
+ }
++#if !TARGET_OS_IPHONE
+ /*
+  * compat with old ATSUI backend
+  */
+@@ -849,3 +854,4 @@
+ {
+     return cairo_quartz_font_face_create_for_atsu_font_id (font_id);
+ }
++#endif /* !TARGET_OS_IPHONE */
+diff -ru a/src/cairo-quartz-image.h b/src/cairo-quartz-image.h
+--- a/src/cairo-quartz-image.h	2026-11-30 13:38:39
++++ b/src/cairo-quartz-image.h	2026-11-30 13:38:51
+@@ -40,7 +40,12 @@
+ 
+ #if CAIRO_HAS_QUARTZ_IMAGE_SURFACE
+ 
++#include <TargetConditionals.h>
++#if TARGET_OS_IPHONE
++#include <CoreGraphics/CoreGraphics.h>
++#else
+ #include <Carbon/Carbon.h>
++#endif
+ 
+ CAIRO_BEGIN_DECLS
+ 
+diff -ru a/src/cairo-quartz.h b/src/cairo-quartz.h
+--- a/src/cairo-quartz.h	2026-11-30 13:38:39
++++ b/src/cairo-quartz.h	2026-11-30 13:38:51
+@@ -40,7 +40,18 @@
+ 
+ #if CAIRO_HAS_QUARTZ_SURFACE
+ 
++#include <TargetConditionals.h>
++#if TARGET_OS_IPHONE
++#include <CoreGraphics/CoreGraphics.h>
++#include <CoreText/CoreText.h>
++#include <ImageIO/ImageIO.h>
++/* iOS has no display colour space and no main display ID. The displays of
++ * iOS devices use sRGB. */
++#define CGMainDisplayID() 0
++#define CGDisplayCopyColorSpace(display) CGColorSpaceCreateWithName (kCGColorSpaceSRGB)
++#else
+ #include <ApplicationServices/ApplicationServices.h>
++#endif
+ 
+ CAIRO_BEGIN_DECLS
+ 
+@@ -66,8 +77,10 @@
+ cairo_public cairo_font_face_t *
+ cairo_quartz_font_face_create_for_cgfont (CGFontRef font);
+ 
++#if !TARGET_OS_IPHONE
+ cairo_public cairo_font_face_t *
+ cairo_quartz_font_face_create_for_atsu_font_id (ATSUFontID font_id);
++#endif
+ 
+ #endif /* CAIRO_HAS_QUARTZ_FONT */
+ 
