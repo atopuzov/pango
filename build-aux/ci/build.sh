@@ -184,7 +184,11 @@ EOF
     archive=zip
     ;;
   windows-msvc-x64|windows-msvc-x86)
-    meson_args+=(--vsenv)
+    # The Win32 and DirectWrite backends do not need FreeType and FontConfig, so MSVC does not
+    # build them (and not libpangoft2). With default_library=both the FreeType wrap needs an
+    # import library that MSVC does not make, and "meson install" stops.
+    meson_args+=(--vsenv -Dfreetype=disabled -Dfontconfig=disabled
+                 -Dcairo:freetype=disabled -Dcairo:fontconfig=disabled -Dharfbuzz:freetype=disabled)
     archive=zip
     ;;
   *)
