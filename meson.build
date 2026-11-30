@@ -215,7 +215,6 @@ glib_major_req = 2
 glib_minor_req = 88
 
 glib_req       = '>= @0@.@1@'.format(glib_major_req, glib_minor_req)
-gi_req         = '>= 1.83.2'
 fribidi_req    = '>= 1.0.6'
 libthai_req    = '>= 0.1.9'
 harfbuzz_req   = '>= 11.0.0'
@@ -235,7 +234,6 @@ mathlib_dep = cc.find_library('m', required: false)
 glib_dep = dependency('glib-2.0', version: glib_req)
 gobject_dep = dependency('gobject-2.0', version: glib_req)
 gio_dep = dependency('gio-2.0', version: glib_req)
-gi_dep = dependency('gobject-introspection-1.0', version: gi_req, required: get_option('introspection').enabled())
 fribidi_dep = dependency('fribidi', version: fribidi_req, default_options: ['docs=false'])
 pango_deps += [mathlib_dep, glib_dep, gobject_dep, gio_dep, fribidi_dep]
 
@@ -522,16 +520,6 @@ if cairo_dwrite_dep.found()
   pango_conf.set('HAVE_CAIRO_WIN32_DIRECTWRITE', 1)
 endif
 
-# introspection
-gir = find_program('g-ir-scanner', required : get_option('introspection'))
-
-if not gir.found() and get_option('introspection').enabled()
-  error('Introspection enabled, but g-ir-scanner not found.')
-endif
-
-build_gir = gi_dep.found() and gir.found() and (get_option('introspection').enabled() or
-                                               (get_option('introspection').allowed() and get_option('documentation')))
-
 # libsysprof-capture support
 libsysprof_capture_dep = dependency('sysprof-capture-4',
   required: get_option('sysprof'),
@@ -568,10 +556,6 @@ if get_option('build-examples')
   subdir('examples')
 endif
 
-if not meson.is_subproject()
-  meson.add_dist_script('build-aux/meson/dist-docs.py')
-endif
-
 summary('Fontconfig', pango_font_backends.contains('freetype'), section: 'Font backends')
 summary('DirectWrite', pango_font_backends.contains('win32'), section: 'Font backends')
 summary('CoreText', pango_font_backends.contains('quartz'), section: 'Font backends')
@@ -586,8 +570,6 @@ summary('Linker', cc.get_linker_id(), section: 'Toolchain')
 
 summary('Debugging', get_option('debug'), section: 'Build')
 summary('Optimization', get_option('optimization'), section: 'Build')
-summary('Introspection', build_gir, section: 'Build')
-summary('Documentation', get_option('documentation'), section: 'Build')
 summary('Man pages', get_option('man-pages'), section: 'Build')
 summary('Tests', get_option('build-testsuite'), section: 'Build')
 summary('Examples', get_option('build-examples'), section: 'Build')

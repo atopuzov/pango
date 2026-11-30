@@ -125,37 +125,6 @@ libpango = library(
 
 pango_dep_sources = [pango_enum_h]
 
-if build_gir
-  gir_args = [
-    '--quiet',
-    '--doc-format=gi-docgen',
-  ]
-  harfbuzz_gobject_dep = dependency('harfbuzz-gobject',
-                                    version: harfbuzz_req,
-                                    required: false,
-                                    fallback: ['harfbuzz', 'libharfbuzz_gobject_dep'])
-
-  if harfbuzz_gobject_dep.found()
-    pango_deps += harfbuzz_gobject_dep
-  endif
-  pango_gir = gnome.generate_gir(
-    libpango,
-    sources: pango_sources + pango_headers + [ pango_enum_h, pango_features_h ],
-    namespace: 'Pango',
-    nsversion: pango_api_version,
-    identifier_prefix: 'Pango',
-    symbol_prefix: 'pango',
-    export_packages: 'pango',
-    dependencies: pango_deps,
-    includes: [ 'HarfBuzz-0.0', 'GObject-2.0', 'Gio-2.0', 'cairo-1.0' ],
-    header: 'pango/pango.h',
-    install: true,
-    extra_args: gir_args,
-  )
-  pango_gir_dep = declare_dependency(sources: pango_gir)
-  pango_dep_sources += pango_gir
-endif
-
 libpango_dep = declare_dependency(
   link_with: libpango,
   include_directories: root_inc,
@@ -228,49 +197,10 @@ if build_pangoft2
     link_args: common_ldflags,
   )
 
-  pangoft2_dep_sources = []
-
-  if build_gir
-    pangofc_gir = gnome.generate_gir(
-      libpangoft2,
-      sources: pangofc_headers + pangofc_public_sources,
-      dependencies: [ libpango_dep, pango_gir_dep ],
-      namespace: 'PangoFc',
-      nsversion: pango_api_version,
-      identifier_prefix: 'PangoFc',
-      symbol_prefix: 'pango_fc',
-      export_packages: 'pangofc',
-      includes: [ pango_gir[0], 'fontconfig-2.0', ],
-      header: 'pango/pangofc-fontmap.h',
-      install: true,
-      extra_args: gir_args,
-    )
-    pangofc_gir_dep = declare_dependency(sources: pangofc_gir)
-    pangoft2_dep_sources += pangofc_gir
-
-    pangoft2_gir = gnome.generate_gir(
-      libpangoft2,
-      sources: pangoft2_headers + pangoft2_public_sources,
-      dependencies: [ libpango_dep, pango_gir_dep, pangofc_gir_dep ],
-      namespace: 'PangoFT2',
-      nsversion: pango_api_version,
-      identifier_prefix: 'PangoFT2',
-      symbol_prefix: 'pango_ft2',
-      export_packages: 'pangoft2',
-      includes: [ pangofc_gir[0], 'freetype2-2.0', ],
-      header: 'pango/pangoft2.h',
-      install: true,
-      extra_args: gir_args,
-    )
-    pangoft2_gir_dep = declare_dependency(sources: pangoft2_gir)
-    pangoft2_dep_sources += pangoft2_gir
-  endif
-
   libpangoft2_dep = declare_dependency(
     link_with: libpangoft2,
     include_directories: root_inc,
     dependencies: pango_deps + [ libpango_dep ],
-    sources: pangoft2_dep_sources,
   )
   meson.override_dependency('pangoft2', libpangoft2_dep)
 
@@ -283,8 +213,6 @@ if build_pangoft2
     requires: [ 'pango', freetype2_pc, 'fontconfig' ],
   )
 
-  # Since we split the introspection data, we also need a split pkg-config
-  # file for Vala
   pkgconfig.generate(
     name: 'Pango FC',
     description: 'Fontconfig support for Pango',
@@ -295,8 +223,6 @@ if build_pangoft2
 else
   # For usage as a subproject
   libpangoft2_dep = dependency('', required : false)
-  pangoft2_gir_dep = dependency('', required : false)
-  pangoft2_gir = [[]]
 endif
 
 # Win32
@@ -428,31 +354,10 @@ if cairo_dep.found()
     ],
     link_args: common_ldflags
   )
-  pangocairo_dep_sources = []
-
-  if build_gir
-    pangocairo_gir = gnome.generate_gir(
-      libpangocairo,
-      sources: pangocairo_headers + pangocairo_sources,
-      dependencies: [ pangocairo_deps, pango_gir_dep ],
-      namespace: 'PangoCairo',
-      nsversion: pango_api_version,
-      identifier_prefix: 'PangoCairo',
-      symbol_prefix: 'pango_cairo',
-      export_packages: 'pangocairo',
-      includes: [ pango_gir[0], 'GObject-2.0', 'cairo-1.0' ],
-      header: 'pango/pangocairo.h',
-      install: true,
-      extra_args: gir_args,
-    )
-    pangocairo_dep_sources += pangocairo_gir
-  endif
-
   libpangocairo_dep = declare_dependency(
     link_with: libpangocairo,
     include_directories: root_inc,
     dependencies: pango_deps + [ libpango_dep ],
-    sources: pangocairo_dep_sources,
   )
   meson.override_dependency('pangocairo', libpangocairo_dep)
   pango_cairo_requires = [ 'pango', 'cairo' ]

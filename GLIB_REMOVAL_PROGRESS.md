@@ -25,7 +25,11 @@ cairo 1.18.6, fontconfig 2.18.4, freetype 26.7.20, pixman 0.46.4, libpng 1.6.59.
 Linker warnings (`built for newer version 27.2`) grow with each new
 executable, so count only the compiler warnings. After Phase 1.1:
 config A 14, config B 13 (see commit log for later changes).
-The `-Dxft=disabled` option no longer exists. Do not pass it.
+The options `xft`, `introspection` and `documentation` no longer exist.
+Do not pass them. Set up the build directories like this:
+
+    meson setup _build    -Dfontconfig=enabled  -Dfreetype=enabled  -Dcairo=enabled -Dlibthai=disabled -Dbuild-examples=false -Dbuild-testsuite=true
+    meson setup _build-ct -Dfontconfig=disabled -Dfreetype=disabled -Dcairo=enabled -Dlibthai=disabled -Dbuild-examples=false -Dbuild-testsuite=true
 
 ## Steps
 - Phase 0.1 — done
@@ -39,6 +43,7 @@ The `-Dxft=disabled` option no longer exists. Do not pass it.
 - Phase 1.1 — done (Xft removed)
 - Phase 1.2 — done (engine and module API removed)
 - Phase 1.3 — done (pango-ot removed)
+- Phase 1.4 — done (introspection, gi-docgen build and wraps removed; the docs markdown stays, the man page build stays)
 
 ## Known issues / deviations
 - test-fonts fails on unmodified code (fontconfig version differences, see above).
