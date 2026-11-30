@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
@@ -68,9 +69,9 @@ pango_language_get_private (PangoLanguage *language)
 
   priv = (PangoLanguagePrivate *)(void *)((char *)language - sizeof (PangoLanguagePrivate));
 
-  if (G_UNLIKELY (priv->magic != PANGO_LANGUAGE_PRIVATE_MAGIC))
+  if (PB_UNLIKELY (priv->magic != PANGO_LANGUAGE_PRIVATE_MAGIC))
     {
-      g_critical ("Invalid PangoLanguage.  Did you pass in a straight string instead of calling pango_language_from_string()?");
+      pb_critical ("Invalid PangoLanguage.  Did you pass in a straight string instead of calling pango_language_from_string()?");
       return NULL;
     }
 
@@ -92,9 +93,9 @@ static const char canon_map[256] = {
   'p', 'q', 'r', 's', 't', 'u', 'v', 'w',  'x', 'y', 'z',  0,   0,   0,   0,   0
 };
 
-static gboolean
-lang_equal (gconstpointer v1,
-	    gconstpointer v2)
+static bool
+lang_equal (const void *v1,
+	    const void *v2)
 {
   const guchar *p1 = v1;
   const guchar *p2 = v2;
@@ -128,7 +129,7 @@ pango_language_copy (PangoLanguage *language)
 }
 
 static void
-pango_language_free (PangoLanguage *language G_GNUC_UNUSED)
+pango_language_free (PangoLanguage *language PB_UNUSED)
 {
   return; /* nothing */
 }
@@ -168,7 +169,7 @@ G_DEFINE_BOXED_TYPE (PangoLanguage, pango_language,
  * variables, and does return a Unix-style locale string based on
  * either said environment variables or the thread's current locale.
  *
- * Return value: a dynamically allocated string, free with g_free().
+ * Return value: a dynamically allocated string, free with free().
  */
 static gchar *
 _pango_get_lc_ctype (void)
@@ -189,15 +190,15 @@ _pango_get_lc_ctype (void)
 
   p = getenv ("LC_ALL");
   if (p != NULL)
-    return g_strdup (p);
+    return pb_strdup (p);
 
   p = getenv ("LC_CTYPE");
   if (p != NULL)
-    return g_strdup (p);
+    return pb_strdup (p);
 
   p = getenv ("LANG");
   if (p != NULL)
-    return g_strdup (p);
+    return pb_strdup (p);
 
   return g_win32_getlocale ();
 #elif defined(HAVE_CORE_TEXT)
@@ -211,15 +212,15 @@ _pango_get_lc_ctype (void)
    */
   p = getenv ("LC_ALL");
   if (p != NULL)
-    return g_strdup (p);
+    return pb_strdup (p);
 
   p = getenv ("LC_CTYPE");
   if (p != NULL)
-    return g_strdup (p);
+    return pb_strdup (p);
 
   p = getenv ("LANG");
   if (p != NULL)
-    return g_strdup (p);
+    return pb_strdup (p);
 
   /* If the environment variables are not set, determine the locale
    * through the platform-native API.
@@ -230,20 +231,20 @@ _pango_get_lc_ctype (void)
   if (!CFStringGetCString (language, ret, 16, kCFStringEncodingUTF8))
     {
       CFRelease (languages);
-      return g_strdup (setlocale (LC_CTYPE, NULL));
+      return pb_strdup (setlocale (LC_CTYPE, NULL));
     }
 
   CFRelease (languages);
 
-  return g_strdup (ret);
+  return pb_strdup (ret);
 #else
   {
     gchar *lc_ctype = setlocale (LC_CTYPE, NULL);
 
     if (lc_ctype)
-      return g_strdup (lc_ctype);
+      return pb_strdup (lc_ctype);
     else
-      return g_strdup ("C");
+      return pb_strdup ("C");
   }
 #endif
 }
@@ -299,7 +300,7 @@ pango_language_get_default (void)
 
       lc_ctype = _pango_get_lc_ctype ();
       lang = pango_language_from_string (lc_ctype);
-      g_free (lc_ctype);
+      pb_free (lc_ctype);
 
       g_once_init_leave (&result, lang);
     }
@@ -330,7 +331,7 @@ PangoLanguage *
 pango_language_from_string (const char *language)
 {
   G_LOCK_DEFINE_STATIC (lang_from_string);
-  static GHashTable *hash = NULL; /* MT-safe */
+  static PbHashTable *hash = NULL; /* MT-safe */
   PangoLanguagePrivate *priv;
   char *result;
   int len;
@@ -341,18 +342,18 @@ pango_language_from_string (const char *language)
 
   G_LOCK (lang_from_string);
 
-  if (G_UNLIKELY (!hash))
-    hash = g_hash_table_new (lang_hash, lang_equal);
+  if (PB_UNLIKELY (!hash))
+    hash = pb_hash_table_new (lang_hash, lang_equal);
   else
     {
-      result = g_hash_table_lookup (hash, language);
+      result = pb_hash_table_lookup (hash, language);
       if (result)
         goto out;
     }
 
   len = strlen (language);
-  priv = g_malloc0 (sizeof (PangoLanguagePrivate) + len + 1);
-  g_assert (priv);
+  priv = pb_malloc0 (sizeof (PangoLanguagePrivate) + len + 1);
+  pb_assert (priv);
 
   result = (char *)priv;
   result += sizeof (PangoLanguagePrivate);
@@ -363,7 +364,7 @@ pango_language_from_string (const char *language)
   while ((*(p++) = canon_map[*(guchar *)language++]))
     ;
 
-  g_hash_table_insert (hash, result, result);
+  pb_hash_table_insert (hash, result, result);
 
 out:
   G_UNLOCK (lang_from_string);
@@ -446,7 +447,7 @@ lang_compare_first_component (gconstpointer pa,
   p = strstr (b, "-");
   db = p ? (unsigned int) (p - b) : strlen (b);
    
-  return strncmp (a, b, MAX (da, db));
+  return strncmp (a, b, PB_MAX (da, db));
 }
 
 /* Finds the best record for @language in an array of records.
@@ -506,7 +507,7 @@ find_best_lang_match_cached (PangoLanguage *language,
 {
   gconstpointer result;
 
-  if (G_LIKELY (cache && *cache != (gconstpointer) -1))
+  if (PB_LIKELY (cache && *cache != (gconstpointer) -1))
     return *cache;
 
   result = find_best_lang_match (language,
@@ -525,7 +526,7 @@ find_best_lang_match_cached (PangoLanguage *language,
 				     pango_language_get_private (language) ? \
 				       &(pango_language_get_private (language)->cache_key) : NULL, \
 				     records, \
-				     G_N_ELEMENTS (records), \
+				     PB_N_ELEMENTS (records), \
 				     sizeof (*records));
 
 typedef struct {
@@ -553,7 +554,7 @@ static const union _LangPool {
 #undef LANGUAGE
 } };
 static const LangInfo lang_texts[] = {
-#define LANGUAGE(id, source, sample) {G_STRINGIFY(id),	G_STRUCT_OFFSET(struct _LangPoolStruct, POOLSTRFIELD(__LINE__))},
+#define LANGUAGE(id, source, sample) {G_STRINGIFY(id),	PB_STRUCT_OFFSET(struct _LangPoolStruct, POOLSTRFIELD(__LINE__))},
 #include "pango-language-sample-table.h"
 #undef LANGUAGE
   /* One extra entry with no final comma, to make it C89-happy */
@@ -673,11 +674,11 @@ pango_language_get_scripts (PangoLanguage *language,
 
   if (num_scripts)
     {
-      for (j = 0; j < G_N_ELEMENTS (script_for_lang->scripts); j++)
+      for (j = 0; j < PB_N_ELEMENTS (script_for_lang->scripts); j++)
 	if (script_for_lang->scripts[j] == 0)
 	  break;
 
-      g_assert (j > 0);
+      pb_assert (j > 0);
 
       *num_scripts = j;
     }
@@ -750,7 +751,7 @@ parse_default_languages (void)
 {
   char *p, *p_copy;
   gboolean done = FALSE;
-  GPtrArray *langs;
+  PbPtrArray *langs;
 
   p = getenv ("PANGO_LANGUAGE");
 
@@ -760,9 +761,9 @@ parse_default_languages (void)
   if (p == NULL)
     return NULL;
 
-  p_copy = p = g_strdup (p);
+  p_copy = p = pb_strdup (p);
 
-  langs = g_ptr_array_new ();
+  langs = pb_ptr_array_new ();
 
   while (!done)
     {
@@ -780,24 +781,24 @@ parse_default_languages (void)
         {
 	  PangoLanguage *l = pango_language_from_string (p);
 	  
-	  g_ptr_array_add (langs, l);
+	  pb_ptr_array_add (langs, l);
 	}
 
       if (!done)
 	p = end + 1;
     }
 
-  g_ptr_array_add (langs, NULL);
+  pb_ptr_array_add (langs, NULL);
 
-  g_free (p_copy);
+  pb_free (p_copy);
 
-  return (PangoLanguage **) g_ptr_array_free (langs, FALSE);
+  return (PangoLanguage **) pb_ptr_array_free (langs, FALSE);
 }
 
 G_LOCK_DEFINE_STATIC (languages);
 static gboolean initialized = FALSE; /* MT-safe */
 static PangoLanguage * const * languages = NULL; /* MT-safe */
-static GHashTable *hash = NULL; /* MT-safe */
+static PbHashTable *hash = NULL; /* MT-safe */
 
 static PangoLanguage *
 _pango_script_get_default_language (PangoScript script)
@@ -806,12 +807,12 @@ _pango_script_get_default_language (PangoScript script)
 
   G_LOCK (languages);
 
-  if (G_UNLIKELY (!initialized))
+  if (PB_UNLIKELY (!initialized))
     {
       languages = parse_default_languages ();
 
       if (languages)
-	hash = g_hash_table_new (NULL, NULL);
+	hash = pb_hash_table_new (NULL, NULL);
 
       initialized = TRUE;
     }
@@ -822,7 +823,7 @@ _pango_script_get_default_language (PangoScript script)
       goto out;
     }
 
-  if (g_hash_table_lookup_extended (hash, GINT_TO_POINTER (script), NULL, (gpointer *) (gpointer) &result))
+  if (pb_hash_table_lookup_extended (hash, PB_INT_TO_PTR (script), NULL, (gpointer *) (gpointer) &result))
     goto out;
 
   for (p = languages; *p; p++)
@@ -830,7 +831,7 @@ _pango_script_get_default_language (PangoScript script)
       break;
   result = *p;
 
-  g_hash_table_insert (hash, GINT_TO_POINTER (script), result);
+  pb_hash_table_insert (hash, PB_INT_TO_PTR (script), result);
 
 out:
   G_UNLOCK (languages);
@@ -1027,9 +1028,9 @@ pango_script_get_sample_language (PangoScript script)
   const char *sample_language;
   PangoLanguage *result;
 
-  g_return_val_if_fail (script >= 0, NULL);
+  pb_return_val_if_fail (script >= 0, NULL);
 
-  if ((guint)script >= G_N_ELEMENTS (sample_languages))
+  if ((guint)script >= PB_N_ELEMENTS (sample_languages))
     return NULL;
 
   result = _pango_script_get_default_language (script);
