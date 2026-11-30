@@ -28,7 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <glib.h>
+#include "pango-test.h"
 
 #include <pango/pangocairo.h>
 
@@ -89,7 +89,7 @@ iter_char_test (PangoLayout *layout)
   const char      *text, *ptr;
 
   text = pango_layout_get_text (layout);
-  num_chars = g_utf8_strlen (text, -1);
+  num_chars = pb_utf8_strlen (text, -1);
 
   iter = pango_layout_get_iter (layout);
   iter_next_ok = true;
@@ -97,14 +97,14 @@ iter_char_test (PangoLayout *layout)
   for (i = 0 ; i < num_chars; ++i)
     {
       char *char_str;
-      g_assert_true (iter_next_ok);
+      pango_assert_true (iter_next_ok);
 
       index = pango_layout_iter_get_index (iter);
       ptr = text + index;
-      char_str = g_strndup (ptr, g_utf8_next_char (ptr) - ptr);
+      char_str = pb_strndup (ptr, pb_utf8_next_char (ptr) - ptr);
       verbose ("i=%d (visual), index = %d '%s':\n",
 	       i, index, char_str);
-      g_free (char_str);
+      pb_free (char_str);
 
       pango_layout_iter_get_char_extents (iter, &extents);
       verbose ("  char extents: x=%d,y=%d w=%d,h=%d\n",
@@ -126,7 +126,7 @@ iter_char_test (PangoLayout *layout)
           str = pango_font_description_to_string (desc);
 	  verbose ("  (current run: font=%s,offset=%d,x=%d,len=%d,rtl=%d)\n",
 		   str, offset, run_extents.x, run->item->length, rtl);
-          g_free (str);
+          pb_free (str);
           pango_font_description_free (desc);
 
 	  /* Calculate expected x result using index_to_x */
@@ -139,14 +139,14 @@ iter_char_test (PangoLayout *layout)
 					 &run->item->analysis,
 					 index - offset, true, &trailing_x);
 
-	  x0 = run_extents.x + MIN (leading_x, trailing_x);
-	  x1 = run_extents.x + MAX (leading_x, trailing_x);
+	  x0 = run_extents.x + PB_MIN (leading_x, trailing_x);
+	  x1 = run_extents.x + PB_MAX (leading_x, trailing_x);
 
 	  verbose ("  (index_to_x ind=%d: expected x=%d, width=%d)\n",
 		   index - offset, x0, x1 - x0);
 
-	  g_assert_cmpint (extents.x, ==, x0);
-	  g_assert_cmpint (extents.width, ==, x1 - x0);
+	  pango_assert_cmpint (extents.x, ==, x0);
+	  pango_assert_cmpint (extents.width, ==, x1 - x0);
 	}
       else
 	{
@@ -159,7 +159,7 @@ iter_char_test (PangoLayout *layout)
 
   /* There should be one character position iterator for each character in the
    * input string */
-  g_assert_false (iter_next_ok);
+  pango_assert_false (iter_next_ok);
 
   pango_layout_iter_free (iter);
 }
@@ -182,7 +182,7 @@ iter_cluster_test (PangoLayout *layout)
       PangoLayoutLine *line = pango_layout_iter_get_line (iter);
 
       /* Every cluster is part of a run */
-      g_assert_true (pango_layout_iter_get_run (iter));
+      pango_assert_true (pango_layout_iter_get_run (iter));
 
       index = pango_layout_iter_get_index (iter);
 
@@ -198,17 +198,17 @@ iter_cluster_test (PangoLayout *layout)
 
       /* All the clusters on a line should be next to each other and occupy
        * the entire line. They advance linearly from left to right */
-      g_assert_cmpint (extents.width, >=, 0);
+      pango_assert_cmpint (extents.width, >=, 0);
 
       if (last_line == line)
-	g_assert_cmpint (extents.x, ==, expected_next_x);
+	pango_assert_cmpint (extents.x, ==, expected_next_x);
 
       expected_next_x = extents.x + extents.width;
 
       last_line = line;
     }
 
-  g_assert_false (iter_next_ok);
+  pango_assert_false (iter_next_ok);
 
   pango_layout_iter_free (iter);
 }
@@ -235,7 +235,7 @@ test_layout_iter (void)
       verbose ("--------- checking next text ----------\n");
       verbose (" <%s>\n", *ptext);
       verbose ( "len=%ld, bytes=%ld\n",
-		(long)g_utf8_strlen (*ptext, -1), (long)strlen (*ptext));
+		(long)pb_utf8_strlen (*ptext, -1), (long)strlen (*ptext));
 
       pango_layout_set_text (layout, *ptext, -1);
       iter_char_test (layout);
@@ -290,17 +290,17 @@ test_glyphitem_iter (void)
 	     pango_glyph_item_iter_prev_cluster (&iter))
       {
         verbose ("start index %d end index %d\n", iter.start_index, iter.end_index);
-        g_assert_true (iter.start_index < iter.end_index);
-        g_assert_true (iter.start_index + 2 >= iter.end_index);
-        g_assert_true (iter.start_char + 1 == iter.end_char);
+        pango_assert_true (iter.start_index < iter.end_index);
+        pango_assert_true (iter.start_index + 2 >= iter.end_index);
+        pango_assert_true (iter.start_char + 1 == iter.end_char);
 
         iter2 = pango_glyph_item_iter_copy (&iter);
-        g_assert_true (iter2->start_glyph == iter.start_glyph);
-        g_assert_true (iter2->start_index == iter.start_index);
-        g_assert_true (iter2->start_char == iter.start_char);
-        g_assert_true (iter2->end_glyph == iter.end_glyph);
-        g_assert_true (iter2->end_index == iter.end_index);
-        g_assert_true (iter2->end_char == iter.end_char);
+        pango_assert_true (iter2->start_glyph == iter.start_glyph);
+        pango_assert_true (iter2->start_index == iter.start_index);
+        pango_assert_true (iter2->start_char == iter.start_char);
+        pango_assert_true (iter2->end_glyph == iter.end_glyph);
+        pango_assert_true (iter2->end_index == iter.end_index);
+        pango_assert_true (iter2->end_char == iter.end_char);
         pango_glyph_item_iter_free (iter2);
       }
     }
@@ -315,10 +315,10 @@ test_glyphitem_iter (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/layout/iter", test_layout_iter);
-  g_test_add_func ("/layout/glyphitem-iter", test_glyphitem_iter);
+  pango_test_add_func ("/layout/iter", test_layout_iter);
+  pango_test_add_func ("/layout/glyphitem-iter", test_glyphitem_iter);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
