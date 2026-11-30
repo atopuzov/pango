@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
@@ -66,23 +66,23 @@ get_font_map_with_boxes (void)
   fontmap = pango_cairo_font_map_new ();
   if (pango_cairo_font_map_get_font_type (PANGO_CAIRO_FONT_MAP (fontmap)) != CAIRO_FONT_TYPE_FT)
     {
-      g_test_skip ("These unhinted font metrics require the FreeType backend");
+      pango_test_skip ("These unhinted font metrics require the FreeType backend");
       pango_object_unref (fontmap);
       return NULL;
     }
 
-  path = g_test_build_filename (G_TEST_DIST, "fonts", "boxes.ttf", NULL);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "fonts", "boxes.ttf", NULL);
 
   pango_font_map_add_font_file (fontmap, path, &error);
   if (error)
     {
       if (pango_error_matches (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOT_SUPPORTED))
-        g_test_skip ("This font map cannot load the test font");
+        pango_test_skip ("This font map cannot load the test font");
       else
-        g_test_fail_printf ("Failed to load Boxes: %s", error->message);
+        pango_test_fail_printf ("Failed to load Boxes: %s", error->message);
       pango_clear_error (&error);
       pango_object_clear (&fontmap);
-      g_free (path);
+      pb_free (path);
       return NULL;
     }
 
@@ -92,12 +92,12 @@ get_font_map_with_boxes (void)
   if (strcmp (pango_font_family_get_name (pango_font_face_get_family (pango_font_get_face (font))),  "Boxes") != 0)
     {
       pango_object_clear (&fontmap);
-      g_test_fail_printf ("Failed to get a fontmap with Boxes");
+      pango_test_fail_printf ("Failed to get a fontmap with Boxes");
     }
 
   pango_object_unref (font);
   pango_font_description_free (desc);
-  g_free (path);
+  pb_free (path);
 
   return fontmap;
 }
@@ -123,13 +123,13 @@ print_metrics (PangoFont *font)
 
   metrics = pango_font_get_metrics (font, pango_language_from_string ("en"));
 
-  g_print ("ascent %d\n", metrics->ascent);
-  g_print ("descent %d\n", metrics->descent);
-  g_print ("height %d\n", metrics->height);
-  g_print ("char width %d\n", metrics->approximate_char_width);
-  g_print ("digit width %d\n", metrics->approximate_digit_width);
-  g_print ("underline %d %d\n", metrics->underline_position, metrics->underline_thickness);
-  g_print ("strikethrough %d %d\n", metrics->strikethrough_position, metrics->strikethrough_thickness);
+  pb_print ("ascent %d\n", metrics->ascent);
+  pb_print ("descent %d\n", metrics->descent);
+  pb_print ("height %d\n", metrics->height);
+  pb_print ("char width %d\n", metrics->approximate_char_width);
+  pb_print ("digit width %d\n", metrics->approximate_digit_width);
+  pb_print ("underline %d %d\n", metrics->underline_position, metrics->underline_thickness);
+  pb_print ("strikethrough %d %d\n", metrics->strikethrough_position, metrics->strikethrough_thickness);
 
   pango_font_metrics_unref (metrics);
 }
@@ -157,14 +157,14 @@ test_boxes_font_metrics (void)
 
   metrics = pango_font_get_metrics (font, pango_language_from_string ("en"));
 
-  g_assert_cmpint (metrics->ascent, ==, boxes_unhinted_metrics.ascent);
-  g_assert_cmpint (metrics->descent, ==, boxes_unhinted_metrics.descent);
-  g_assert_cmpint (metrics->approximate_char_width, ==, boxes_unhinted_metrics.approximate_char_width);
-  g_assert_cmpint (metrics->approximate_digit_width, ==, boxes_unhinted_metrics.approximate_digit_width);
-  g_assert_cmpint (metrics->underline_position, ==, boxes_unhinted_metrics.underline_position);
-  g_assert_cmpint (metrics->underline_thickness, ==, boxes_unhinted_metrics.underline_thickness);
-  g_assert_cmpint (metrics->strikethrough_position, ==, boxes_unhinted_metrics.strikethrough_position);
-  g_assert_cmpint (metrics->strikethrough_thickness, ==, boxes_unhinted_metrics.strikethrough_thickness);
+  pango_assert_cmpint (metrics->ascent, ==, boxes_unhinted_metrics.ascent);
+  pango_assert_cmpint (metrics->descent, ==, boxes_unhinted_metrics.descent);
+  pango_assert_cmpint (metrics->approximate_char_width, ==, boxes_unhinted_metrics.approximate_char_width);
+  pango_assert_cmpint (metrics->approximate_digit_width, ==, boxes_unhinted_metrics.approximate_digit_width);
+  pango_assert_cmpint (metrics->underline_position, ==, boxes_unhinted_metrics.underline_position);
+  pango_assert_cmpint (metrics->underline_thickness, ==, boxes_unhinted_metrics.underline_thickness);
+  pango_assert_cmpint (metrics->strikethrough_position, ==, boxes_unhinted_metrics.strikethrough_position);
+  pango_assert_cmpint (metrics->strikethrough_thickness, ==, boxes_unhinted_metrics.strikethrough_thickness);
 
   pango_font_metrics_unref (metrics);
 
@@ -248,13 +248,13 @@ print_glyph_metrics (PangoFont  *font,
   hb_codepoint_t glyph;
   char name[6];
 
-  g_unichar_to_utf8 (ch, name);
+  pb_unichar_to_utf8 (ch, name);
 
   hb_font = pango_font_get_hb_font (font);
 
   if (!hb_font_get_glyph (hb_font, ch, 0, &glyph))
     {
-      g_print ("Not a glyph: %s\n", name);
+      pb_print ("Not a glyph: %s\n", name);
     }
   else
     {
@@ -262,11 +262,11 @@ print_glyph_metrics (PangoFont  *font,
 
       pango_font_get_glyph_extents (font, glyph, &ink, &logical);
 
-      g_print ("{ .name = \"%s\",\n", name);
-      g_print ("  .id = %u,\n", glyph);
-      g_print ("  .ink = { %d, %d, %d, %d },\n", ink.x, ink.y, ink.width, ink.height);
-      g_print ("  .logical = { %d, %d, %d, %d }\n", logical.x, logical.y, logical.width, logical.height);
-      g_print ("},\n");
+      pb_print ("{ .name = \"%s\",\n", name);
+      pb_print ("  .id = %u,\n", glyph);
+      pb_print ("  .ink = { %d, %d, %d, %d },\n", ink.x, ink.y, ink.width, ink.height);
+      pb_print ("  .logical = { %d, %d, %d, %d }\n", logical.x, logical.y, logical.width, logical.height);
+      pb_print ("},\n");
     }
 }
 #endif
@@ -282,17 +282,17 @@ pango_rectangle_equal (const PangoRectangle *a,
 }
 
 #define assert_rectangle_equal(s, a, b) \
-G_STMT_START { \
+do { \
   const PangoRectangle *ar = (a); \
   const PangoRectangle *br = (b); \
   if (!pango_rectangle_equal (ar, br)) \
     { \
       char msg[1024]; \
-      g_snprintf (msg, sizeof (msg), "assertion failed for %s ( { %d %d %d %d } == { %d %d %d %d } )", \
+      pb_snprintf (msg, sizeof (msg), "assertion failed for %s ( { %d %d %d %d } == { %d %d %d %d } )", \
                   s, \
                   ar->x, ar->y, ar->width, ar->height, \
                   br->x, br->y, br->width, br->height); \
-      g_assertion_message (G_LOG_DOMAIN, __FILE__, __LINE__, G_STRFUNC, msg); \
+      g_assertion_message (G_LOG_DOMAIN, __FILE__, __LINE__, __func__, msg); \
     } \
 } G_STMT_END
 
@@ -325,16 +325,16 @@ test_boxes_glyph_metrics (void)
   return;
 #endif
 
-  for (int i = 0; i < G_N_ELEMENTS (boxes_unhinted_glyphs); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (boxes_unhinted_glyphs); i++)
     {
       GlyphMetrics *gm = &boxes_unhinted_glyphs[i];
       PangoRectangle ink, logical;
       char str[64];
 
       pango_font_get_glyph_extents (font, gm->id, &ink, &logical);
-      g_snprintf (str, sizeof (str), "%s (ink)", gm->name);
+      pb_snprintf (str, sizeof (str), "%s (ink)", gm->name);
       assert_rectangle_equal (str, &ink, &gm->ink);
-      g_snprintf (str, sizeof (str), "%s (logical)", gm->name);
+      pb_snprintf (str, sizeof (str), "%s (logical)", gm->name);
       assert_rectangle_equal (str, &logical, &gm->logical);
     }
 
@@ -394,16 +394,16 @@ test_boxes_glyph_metrics2 (void)
   return;
 #endif
 
-  for (int i = 0; i < G_N_ELEMENTS (boxes_unhinted_glyphs2); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (boxes_unhinted_glyphs2); i++)
     {
       GlyphMetrics *gm = &boxes_unhinted_glyphs2[i];
       PangoRectangle ink, logical;
       char str[64];
 
       pango_font_get_glyph_extents (font, gm->id, &ink, &logical);
-      g_snprintf (str, sizeof (str), "%s (ink)", gm->name);
+      pb_snprintf (str, sizeof (str), "%s (ink)", gm->name);
       assert_rectangle_equal (str, &ink, &gm->ink);
-      g_snprintf (str, sizeof (str), "%s (ink)", gm->name);
+      pb_snprintf (str, sizeof (str), "%s (ink)", gm->name);
       assert_rectangle_equal (str, &logical, &gm->logical);
     }
 
@@ -417,13 +417,13 @@ main (int argc, char *argv[])
 {
   setlocale (LC_ALL, "");
 
-  g_test_init (&argc, &argv, NULL);
-  g_test_set_nonfatal_assertions ();
+  pango_test_init (&argc, &argv);
+  pango_test_set_nonfatal_assertions ();
 
-  g_test_add_func ("/pango/font/boxes/font-metrics", test_boxes_font_metrics);
-  g_test_add_func ("/pango/font/boxes/glyph-metrics", test_boxes_glyph_metrics);
-  g_test_add_func ("/pango/font/boxes/glyph-metrics2", test_boxes_glyph_metrics2);
+  pango_test_add_func ("/pango/font/boxes/font-metrics", test_boxes_font_metrics);
+  pango_test_add_func ("/pango/font/boxes/glyph-metrics", test_boxes_glyph_metrics);
+  pango_test_add_func ("/pango/font/boxes/glyph-metrics2", test_boxes_glyph_metrics2);
 
 
-  return g_test_run ();
+  return pango_test_run ();
 }
