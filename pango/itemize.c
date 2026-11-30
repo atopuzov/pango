@@ -34,6 +34,7 @@
 #include "pango-attributes-private.h"
 #include "pango-item-private.h"
 #include "pango-utils-private.h"
+#include "pango-unicode-private.h"
 
 #include <hb-ot.h>
 
@@ -979,13 +980,13 @@ itemize_state_update_for_new_run (ItemizeState *state)
 static gboolean
 consider_as_space (gunichar wc)
 {
-  GUnicodeType type = g_unichar_type (wc);
-  return type == G_UNICODE_CONTROL ||
-         (type == G_UNICODE_FORMAT && !((wc >= 0x600 && wc <= 0x06ff) || wc == 0x70f || wc == 0x8e2)) ||
-         type == G_UNICODE_SURROGATE ||
-         type == G_UNICODE_LINE_SEPARATOR ||
-         type == G_UNICODE_PARAGRAPH_SEPARATOR ||
-         (type == G_UNICODE_SPACE_SEPARATOR && wc != 0x1680u /* OGHAM SPACE MARK */) ||
+  PbUnicodeType type = pb_unichar_type (wc);
+  return type == PB_UNICODE_CONTROL ||
+         (type == PB_UNICODE_FORMAT && !((wc >= 0x600 && wc <= 0x06ff) || wc == 0x70f || wc == 0x8e2)) ||
+         type == PB_UNICODE_SURROGATE ||
+         type == PB_UNICODE_LINE_SEPARATOR ||
+         type == PB_UNICODE_PARAGRAPH_SEPARATOR ||
+         (type == PB_UNICODE_SPACE_SEPARATOR && wc != 0x1680u /* OGHAM SPACE MARK */) ||
          (wc >= 0xfe00u && wc <= 0xfe0fu) ||
          (wc >= 0xe0100u && wc <= 0xe01efu);
 }
@@ -997,7 +998,7 @@ itemize_state_process_run (ItemizeState *state)
   gboolean last_was_forced_break = FALSE;
   gboolean is_space;
 
-  /* Only one character has type G_UNICODE_LINE_SEPARATOR in Unicode 4.0;
+  /* Only one character has type PB_UNICODE_LINE_SEPARATOR in Unicode 4.0;
    * update this if that changes. */
 #define LINE_SEPARATOR 0x2028
 
@@ -1288,7 +1289,7 @@ all_features_supported (PangoItem *item,
   guint script_index, language_index;
   guint index;
 
-  script = g_unicode_script_to_iso15924 (item->analysis.script);
+  script = pb_script_to_iso15924 (item->analysis.script);
   language = hb_language_from_string (pango_language_to_string (item->analysis.language), -1);
 
   hb_ot_tags_from_script_and_language (script, language,
@@ -1434,7 +1435,7 @@ split_item_for_variant (const char   *text,
       is_word_start = log_attrs && log_attrs[offset].is_word_start;
       while (p < end && (item_transform == PANGO_TEXT_TRANSFORM_LOWERCASE ||
                          consider_as_space (wc) ||
-                         (g_unichar_islower (wc) &&
+                         (pb_unichar_islower (wc) &&
                           !(item_transform == PANGO_TEXT_TRANSFORM_UPPERCASE ||
                             (item_transform == PANGO_TEXT_TRANSFORM_CAPITALIZE && is_word_start)))))
         {
@@ -1484,7 +1485,7 @@ split_item_for_variant (const char   *text,
       is_word_start = log_attrs && log_attrs[offset].is_word_start;
       while (p < end && (item_transform == PANGO_TEXT_TRANSFORM_UPPERCASE ||
                          consider_as_space (wc) ||
-                         !(item_transform == PANGO_TEXT_TRANSFORM_LOWERCASE || g_unichar_islower (wc)) ||
+                         !(item_transform == PANGO_TEXT_TRANSFORM_LOWERCASE || pb_unichar_islower (wc)) ||
                          (item_transform == PANGO_TEXT_TRANSFORM_CAPITALIZE && is_word_start)))
         {
           p = g_utf8_next_char (p);
