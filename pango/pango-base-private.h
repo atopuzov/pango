@@ -26,6 +26,7 @@
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,6 +67,7 @@ typedef GError PangoError;
 #define PB_NORETURN __attribute__ ((noreturn))
 #define PB_FALLTHROUGH __attribute__ ((fallthrough))
 #define PB_NULL_TERMINATED __attribute__ ((sentinel))
+#define PB_CONST __attribute__ ((const))
 #else
 #define PB_LIKELY(x) (x)
 #define PB_UNLIKELY(x) (x)
@@ -74,6 +76,7 @@ typedef GError PangoError;
 #define PB_NORETURN
 #define PB_FALLTHROUGH
 #define PB_NULL_TERMINATED
+#define PB_CONST
 #endif
 
 #define PB_N_ELEMENTS(a) (sizeof (a) / sizeof ((a)[0]))
@@ -93,6 +96,18 @@ typedef GError PangoError;
 
 #define PB_PI   3.14159265358979323846
 #define PB_PI_2 1.57079632679489661923
+
+#define PB_INT64_FORMAT PRId64
+#define PB_SIZE_FORMAT "zu"
+
+#ifdef __cplusplus
+#define PB_STATIC_ASSERT(expr) static_assert (expr, #expr)
+#else
+#define PB_STATIC_ASSERT(expr) _Static_assert (expr, #expr)
+#endif
+
+#define PB_STRUCT_MEMBER_P(struct_p, struct_offset) \
+  ((void *) ((uint8_t *) (struct_p) + (long) (struct_offset)))
 
 #define PB_STMT_START do
 #define PB_STMT_END while (0)
@@ -422,6 +437,23 @@ PB_PRIVATE const char *pb_intern_static_string     (const char *string);
 /* Errors.  TEMPORARY: these use the GError of GLib until Phase 8.      */
 /* ------------------------------------------------------------------ */
 
+/* Error domains and codes that the base layer uses. */
+enum {
+  PANGO_ERROR_DOMAIN_FILE = 1,
+  PANGO_ERROR_DOMAIN_CONVERT
+};
+
+enum {
+  PANGO_FILE_ERROR_FAILED = 1,
+  PANGO_FILE_ERROR_INVAL,
+  PANGO_FILE_ERROR_NOENT
+};
+
+enum {
+  PANGO_CONVERT_ERROR_ILLEGAL_SEQUENCE = 1,
+  PANGO_CONVERT_ERROR_PARTIAL_INPUT
+};
+
 PB_PRIVATE void pb_set_error     (PangoError **err, uint32_t domain, int code, const char *format, ...) PB_PRINTF (4, 5);
 PB_PRIVATE void pb_set_error_literal (PangoError **err, uint32_t domain, int code, const char *message);
 PB_PRIVATE PangoError *pb_error_new_valist (uint32_t domain, int code, const char *format, va_list args) PB_PRINTF (3, 0);
@@ -464,6 +496,8 @@ PB_PRIVATE const char *pb_get_home_dir   (void);
 PB_PRIVATE const char *pb_get_prgname    (void);
 PB_PRIVATE char       *pb_build_filename (const char *first_element, ...) PB_NULL_TERMINATED;
 PB_PRIVATE bool        pb_file_exists    (const char *filename);
+PB_PRIVATE bool        pb_file_set_contents (const char *filename, const char *contents,
+                                             ptrdiff_t length, PangoError **error);
 
 /* The result is a new string of 64 hex digits. */
 PB_PRIVATE char       *pb_compute_sha256_hex (const uint8_t *data, size_t length);

@@ -1255,7 +1255,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
 	  found = TRUE; \
 	  break; \
 	}
-#define CHECK_ATTRIBUTE(var) CHECK_ATTRIBUTE2 (var, G_STRINGIFY (var))
+#define CHECK_ATTRIBUTE(var) CHECK_ATTRIBUTE2 (var, PB_STRINGIFY (var))
 
   i = 0;
   while (names[i])

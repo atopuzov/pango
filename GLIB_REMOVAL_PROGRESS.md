@@ -51,6 +51,7 @@ Do not pass them. Set up the build directories like this:
 - Phase 2.3 — done (tests/test-unicode-equiv.c passes for all code points)
 - Phase 2.4 — done (all call sites in pango/ use pb_unichar_*; g_unichar_to_utf8 stays for Phase 3)
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
+- Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
 
 ## Known issues / deviations
 - The public log API is in a new header, `pango/pango-log.h`, not in

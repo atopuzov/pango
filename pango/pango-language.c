@@ -57,7 +57,7 @@ pango_language_private_init (PangoLanguagePrivate *priv)
   priv->script_for_lang = (gconstpointer) -1;
 }
 
-static PangoLanguagePrivate * pango_language_get_private (PangoLanguage *language) G_GNUC_CONST;
+static PangoLanguagePrivate * pango_language_get_private (PangoLanguage *language) PB_CONST;
 
 static PangoLanguagePrivate *
 pango_language_get_private (PangoLanguage *language)
@@ -174,7 +174,7 @@ G_DEFINE_BOXED_TYPE (PangoLanguage, pango_language,
 static gchar *
 _pango_get_lc_ctype (void)
 {
-#ifdef G_OS_WIN32
+#ifdef _WIN32
   /* Somebody might try to set the locale for this process using the
    * LANG or LC_ environment variables. The Microsoft C library
    * doesn't know anything about them. You set the locale in the
@@ -554,7 +554,7 @@ static const union _LangPool {
 #undef LANGUAGE
 } };
 static const LangInfo lang_texts[] = {
-#define LANGUAGE(id, source, sample) {G_STRINGIFY(id),	PB_STRUCT_OFFSET(struct _LangPoolStruct, POOLSTRFIELD(__LINE__))},
+#define LANGUAGE(id, source, sample) {PB_STRINGIFY(id),	PB_STRUCT_OFFSET(struct _LangPoolStruct, POOLSTRFIELD(__LINE__))},
 #include "pango-language-sample-table.h"
 #undef LANGUAGE
   /* One extra entry with no final comma, to make it C89-happy */

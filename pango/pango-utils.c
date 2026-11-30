@@ -35,7 +35,7 @@
 
 #include <glib/gstdio.h>
 
-#ifdef G_OS_WIN32
+#ifdef _WIN32
 
 #define flockfile(f) (void)1
 #define funlockfile(f) (void)1

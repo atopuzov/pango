@@ -658,12 +658,12 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
   HRESULT hr = S_OK;
   IDWriteFontFile *font_file = NULL;
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (font_map);
-  wchar_t *filepath_w = reinterpret_cast<wchar_t*> (g_utf8_to_utf16 (filepath, -1, NULL, NULL, error));
+  wchar_t *filepath_w = reinterpret_cast<wchar_t*> (pb_utf8_to_utf16 (filepath, -1, NULL, NULL, error));
   IDWriteFontSetBuilder1 *font_set_builder = (IDWriteFontSetBuilder1 *) win32fontmap->font_set_builder1;
 
   if (filepath_w == NULL)
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Failed to convert file path %s to UTF-16", filepath);
       return FALSE;
     }
@@ -677,7 +677,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
         }
       else
         {
-          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                       "Setup for IDWriteFontSetBuilder1 failed with error code %x\n",
                       (unsigned)hr);
           hr = E_FAIL;
@@ -689,7 +689,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
 
   if (FAILED (hr) || font_file == NULL)
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "DirectWrite setup for custom font file %s failed with error code %x\n",
                    filepath, (unsigned)hr);
       hr = E_FAIL;
@@ -702,13 +702,13 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
     {
       if (hr == DWRITE_E_FILEFORMAT)
         {
-          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+          pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_INVAL,
                        "Specified font file '%s' is not supported by DirectWrite",
                        filepath);
         }
       else
         {
-          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                        "Loading custom font '%s' file failed with error code %x\n",
                        filepath, (unsigned)hr);
         }
@@ -731,7 +731,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
   HRESULT hr = S_OK;
   IDWriteFontFile *font_file = NULL;
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (font_map);
-  wchar_t *filepath_w = reinterpret_cast<wchar_t*> (g_utf8_to_utf16 (filepath, -1, NULL, NULL, error));
+  wchar_t *filepath_w = reinterpret_cast<wchar_t*> (pb_utf8_to_utf16 (filepath, -1, NULL, NULL, error));
   gboolean supported;
   DWRITE_FONT_FILE_TYPE file_type;
   UINT32 num_fonts;
@@ -739,7 +739,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (filepath_w == NULL)
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Failed to convert file path %s to UTF-16", filepath);
       return FALSE;
     }
@@ -754,7 +754,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
         }
       else
         {
-          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                       "Setup for IDWriteFontSetBuilder failed with error code %x\n",
                       (unsigned)hr);
           hr = E_FAIL;
@@ -766,7 +766,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (FAILED (hr) || font_file == NULL)
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "DirectWrite setup for custom font file failed with error code %x\n",
                    (unsigned)hr);
       hr = E_FAIL;
@@ -777,7 +777,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (FAILED (hr))
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Loading custom font file failed with error code %x\n",
                    (unsigned)hr);
       hr = E_FAIL;
@@ -786,7 +786,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (!supported)
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_INVAL,
                    "Specified font file '%s' is not supported by DirectWrite",
                    filepath);
       hr = E_FAIL;
@@ -805,7 +805,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
       if (!SUCCEEDED (hr))
         {
-          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                        "Setting up IDWriteFontFaceReference with error code %x",
                        (unsigned)hr);
 
@@ -833,11 +833,11 @@ pango_win32_dwrite_add_font_file (PangoFontMap *font_map,
 
   pb_return_val_if_fail (font_file_path != NULL, FALSE);
 
-  if (!g_file_test (font_file_path, G_FILE_TEST_EXISTS))
+  if (!pb_file_exists (font_file_path))
     {
       pb_set_error (error,
-                   G_FILE_ERROR,
-                   G_FILE_ERROR_NOENT,
+                   PANGO_ERROR_DOMAIN_FILE,
+                   PANGO_FILE_ERROR_NOENT,
                    "Specified font file '%s' does not exist",
                    font_file_path);
 

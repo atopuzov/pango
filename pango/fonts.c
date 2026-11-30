@@ -1455,7 +1455,7 @@ find_field_any (const char *str, int len, PangoFontDescription *desc)
 
 #define FIELD(NAME, MASK) \
   PB_STMT_START { \
-  if (find_field (G_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), str, len, \
+  if (find_field (PB_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), str, len, \
                   desc ? (int *)(void *)&desc->NAME : NULL)) \
     { \
       if (desc) \
@@ -1912,7 +1912,7 @@ pango_font_description_to_string (const PangoFontDescription *desc)
     }
 
 #define FIELD(NAME, MASK) \
-  append_field (result, G_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), desc->NAME)
+  append_field (result, PB_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), desc->NAME)
 
   FIELD (weight,  PANGO_FONT_MASK_WEIGHT);
   FIELD (style,   PANGO_FONT_MASK_STYLE);
@@ -2054,7 +2054,7 @@ parse_field (const char *what,
 }
 
 #define FIELD(NAME, MASK) \
-  parse_field (G_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), str, (int *)(void *)NAME, warn)
+  parse_field (PB_STRINGIFY (NAME), NAME##_map, PB_N_ELEMENTS (NAME##_map), str, (int *)(void *)NAME, warn)
 
 /**
  * pango_parse_style:

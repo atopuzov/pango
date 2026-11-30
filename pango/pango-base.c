@@ -40,6 +40,12 @@
 
 #include "pango-base-private.h"
 
+#ifdef _WIN32
+#define getpid_compat() GetCurrentProcessId ()
+#else
+#define getpid_compat() getpid ()
+#endif
+
 /* A small lock for the short sections that use the tables. Phase 5 gives
  * a general mutex, but this layer must not need it.
  */
@@ -1457,7 +1463,7 @@ pb_ptr_array_copy (PbPtrArray *array, PbCopyFunc func, void *user_data)
 void
 pb_ptr_array_sort (PbPtrArray *array, PbCompareFunc compare_func)
 {
-  /* The compare function gets pointers to the elements, as in g_ptr_array_sort(). */
+  /* The compare function gets pointers to the elements, as in pb_ptr_array_sort(). */
   if (array->len > 1)
     qsort (array->pdata, array->len, sizeof (void *), compare_func);
 }
@@ -2875,12 +2881,8 @@ pb_utf16_to_utf8 (const uint16_t *str, long len, long *items_read,
   PbString *out;
   uint32_t high_surrogate = 0;
   char *result = NULL;
-  static PbQuark convert_error;
 
   pb_return_val_if_fail (str != NULL, NULL);
-
-  if (!convert_error)
-    convert_error = pb_quark_from_static_string ("pango-convert-error");
 
   out = pb_string_new (NULL);
   in = str;
@@ -2893,7 +2895,7 @@ pb_utf16_to_utf8 (const uint16_t *str, long len, long *items_read,
         {
           if (!high_surrogate)
             {
-              pb_set_error_literal (error, convert_error, 1, "Invalid sequence in conversion input");
+              pb_set_error_literal (error, PANGO_ERROR_DOMAIN_CONVERT, PANGO_CONVERT_ERROR_ILLEGAL_SEQUENCE, "Invalid sequence in conversion input");
               goto out;
             }
           wc = (((high_surrogate - 0xd800) << 10) | (c - 0xdc00)) + 0x10000;
@@ -2903,7 +2905,7 @@ pb_utf16_to_utf8 (const uint16_t *str, long len, long *items_read,
         {
           if (high_surrogate)
             {
-              pb_set_error_literal (error, convert_error, 1, "Invalid sequence in conversion input");
+              pb_set_error_literal (error, PANGO_ERROR_DOMAIN_CONVERT, PANGO_CONVERT_ERROR_ILLEGAL_SEQUENCE, "Invalid sequence in conversion input");
               goto out;
             }
 
@@ -2922,7 +2924,7 @@ pb_utf16_to_utf8 (const uint16_t *str, long len, long *items_read,
 
   if (high_surrogate && !items_read)
     {
-      pb_set_error_literal (error, convert_error, 2, "Partial character sequence at end of input");
+      pb_set_error_literal (error, PANGO_ERROR_DOMAIN_CONVERT, PANGO_CONVERT_ERROR_PARTIAL_INPUT, "Partial character sequence at end of input");
       goto out;
     }
 
@@ -2944,16 +2946,12 @@ uint16_t *
 pb_utf8_to_utf16 (const char *str, long len, long *items_read,
                   long *items_written, PangoError **error)
 {
-  static PbQuark convert_error;
   const char *p = str;
   uint16_t *result;
   size_t n_units = 0;
   size_t out = 0;
 
   pb_return_val_if_fail (str != NULL, NULL);
-
-  if (!convert_error)
-    convert_error = pb_quark_from_static_string ("pango-convert-error");
 
   /* First pass: check the text and count the units. */
   while ((len < 0 || p - str < len) && *p)
@@ -2962,7 +2960,7 @@ pb_utf8_to_utf16 (const char *str, long len, long *items_read,
 
       if (wc == (uint32_t) -1)
         {
-          pb_set_error_literal (error, convert_error, 1, "Invalid sequence in conversion input");
+          pb_set_error_literal (error, PANGO_ERROR_DOMAIN_CONVERT, PANGO_CONVERT_ERROR_ILLEGAL_SEQUENCE, "Invalid sequence in conversion input");
           if (items_read)
             *items_read = p - str;
           return NULL;
@@ -2974,7 +2972,7 @@ pb_utf8_to_utf16 (const char *str, long len, long *items_read,
               *items_read = p - str;
               break;
             }
-          pb_set_error_literal (error, convert_error, 2, "Partial character sequence at end of input");
+          pb_set_error_literal (error, PANGO_ERROR_DOMAIN_CONVERT, PANGO_CONVERT_ERROR_PARTIAL_INPUT, "Partial character sequence at end of input");
           return NULL;
         }
       n_units += wc >= 0x10000 ? 2 : 1;
@@ -3109,6 +3107,53 @@ pb_file_exists (const char *filename)
   struct stat st;
 
   return stat (filename, &st) == 0;
+}
+
+bool
+pb_file_set_contents (const char *filename, const char *contents,
+                      ptrdiff_t length, PangoError **error)
+{
+  char *tmp_name;
+  FILE *f;
+  size_t n = length < 0 ? strlen (contents) : (size_t) length;
+
+  pb_return_val_if_fail (filename != NULL, false);
+  pb_return_val_if_fail (contents != NULL || n == 0, false);
+
+  /* Write to a new file and rename it, so that a reader never sees half a file. */
+  tmp_name = pb_strdup_printf ("%s.tmp%ld", filename, (long) getpid_compat ());
+  f = fopen (tmp_name, "wb");
+  if (!f)
+    {
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED, "Failed to create file '%s': %s", tmp_name, strerror (errno));
+      pb_free (tmp_name);
+      return false;
+    }
+
+  if ((n > 0 && fwrite (contents, 1, n, f) != n) || fflush (f) != 0)
+    {
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED, "Failed to write file '%s': %s", tmp_name, strerror (errno));
+      fclose (f);
+      remove (tmp_name);
+      pb_free (tmp_name);
+      return false;
+    }
+  fclose (f);
+
+#ifdef _WIN32
+  remove (filename);
+#endif
+  if (rename (tmp_name, filename) != 0)
+    {
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED, "Failed to rename file '%s' to '%s': %s",
+                    tmp_name, filename, strerror (errno));
+      remove (tmp_name);
+      pb_free (tmp_name);
+      return false;
+    }
+
+  pb_free (tmp_name);
+  return true;
 }
 
 /* SHA-256 */

@@ -3915,7 +3915,7 @@ pango_fc_font_map_add_font_file (PangoFontMap  *fontmap,
   set = FcFontSetCreate ();
   if (!FcFreeTypeQueryAll ((const FcChar8 *) filename, -1, NULL, NULL, set))
     {
-      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Adding font %s to fontconfig configuration failed",
                    filename);
       return FALSE;

@@ -153,7 +153,7 @@ struct _PangoLayoutClass
 
 #define LINE_IS_VALID(line) ((line) && (line)->layout != NULL)
 
-#ifdef G_DISABLE_CHECKS
+#ifdef PANGO_DISABLE_CHECKS
 #define ITER_IS_INVALID(iter) FALSE
 #else
 #define ITER_IS_INVALID(iter) PB_UNLIKELY (check_invalid ((iter), PB_STRLOC))
@@ -4541,7 +4541,7 @@ process_item (PangoLayout     *layout,
     {
       PangoGlyphString *glyphs;
 
-      DEBUG1 ("%" G_GINT64_FORMAT " + %d <= %d", width, extra_width, state->remaining_width);
+      DEBUG1 ("%" PB_INT64_FORMAT " + %d <= %d", width, extra_width, state->remaining_width);
       if (state->log_widths_offset == 0)
         glyphs = state->glyphs;
       else
@@ -4614,7 +4614,7 @@ retry_break:
       if (PB_MIN (width + extra_width, width) > state->remaining_width + safe_distance &&
           break_num_chars < item->num_chars)
         {
-          DEBUG1 ("at %d, PB_MIN (%" G_GINT64_FORMAT ", %" G_GINT64_FORMAT " + %d) > %d + MARGIN, breaking at %d",
+          DEBUG1 ("at %d, PB_MIN (%" PB_INT64_FORMAT ", %" PB_INT64_FORMAT " + %d) > %d + MARGIN, breaking at %d",
                   num_chars, width, extra_width, width, state->remaining_width, break_num_chars);
           break;
         }
@@ -4679,7 +4679,7 @@ retry_break:
                   new_break_width + extra_width <= state->remaining_width ||
                   new_break_width + extra_width < break_width + break_extra_width)
                 {
-                  DEBUG1 ("accept breakpoint %d: %d + %d <= %" G_GINT64_FORMAT " + %d",
+                  DEBUG1 ("accept breakpoint %d: %d + %d <= %" PB_INT64_FORMAT " + %d",
                           num_chars, new_break_width, extra_width, break_width, break_extra_width);
                   DEBUG1 ("replace bp %d by %d", break_num_chars, num_chars);
                   break_num_chars = num_chars;

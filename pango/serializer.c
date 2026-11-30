@@ -34,7 +34,11 @@
 
 /* {{{ Error handling */
 
-G_DEFINE_QUARK(pango-layout-deserialize-error-quark, pango_layout_deserialize_error)
+PbQuark
+pango_layout_deserialize_error_quark (void)
+{
+  return pb_quark_from_static_string ("pango-layout-deserialize-error-quark");
+}
 
 /* }}} */
 /* {{{ Enum names */
@@ -610,7 +614,7 @@ add_font (GtkJsonPrinter *printer,
   blob = hb_face_reference_blob (face);
 
   data = hb_blob_get_data (blob, &length);
-  str = g_compute_checksum_for_data (G_CHECKSUM_SHA256, (const guchar *)data, length);
+  str = pb_compute_sha256_hex ((const uint8_t *) data, length);
 
   gtk_json_printer_add_string (printer, "checksum", str);
 
@@ -1710,7 +1714,7 @@ pango_layout_write_to_file (PangoLayout                *layout,
   pb_return_val_if_fail (error == NULL || *error == NULL, FALSE);
 
   bytes = pango_layout_serialize (layout, flags);
-  result = g_file_set_contents (filename,
+  result = pb_file_set_contents (filename,
                                 g_bytes_get_data (bytes, NULL),
                                 g_bytes_get_size (bytes),
                                 error);
@@ -1773,7 +1777,7 @@ pango_layout_deserialize (PangoContext                 *context,
         code = PANGO_LAYOUT_DESERIALIZE_INVALID;
 
       pb_set_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, code,
-                   "%" G_GSIZE_FORMAT ":%" G_GSIZE_FORMAT ": %s", start, end, parser_error->message);
+                   "%" PB_SIZE_FORMAT ":%" PB_SIZE_FORMAT ": %s", start, end, parser_error->message);
 
       g_clear_object (&layout);
     }

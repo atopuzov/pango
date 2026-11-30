@@ -51,7 +51,7 @@
 PangoBidiType
 pango_bidi_type_for_unichar (gunichar ch)
 {
-  G_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
+  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
 
   switch ((guint) fribidi_get_bidi_type (ch))
     {
@@ -143,8 +143,8 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
   FriBidiCharType ored_types = 0;
   FriBidiCharType anded_strongs = FRIBIDI_TYPE_RLE;
 
-  G_STATIC_ASSERT (sizeof (FriBidiLevel) == sizeof (guint8));
-  G_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
+  PB_STATIC_ASSERT (sizeof (FriBidiLevel) == sizeof (guint8));
+  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
 
   switch (*pbase_dir)
     {
@@ -285,7 +285,7 @@ pango_unichar_direction (gunichar ch)
 {
   FriBidiCharType fribidi_ch_type;
 
-  G_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
+  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
 
   fribidi_ch_type = fribidi_get_bidi_type (ch);
 

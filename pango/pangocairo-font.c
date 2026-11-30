@@ -32,7 +32,7 @@
 #define PANGO_CAIRO_FONT_PRIVATE(font)		\
   ((PangoCairoFontPrivate *)			\
    (font == NULL ? NULL :			\
-    G_STRUCT_MEMBER_P (font,			\
+    PB_STRUCT_MEMBER_P (font,			\
     PANGO_CAIRO_FONT_GET_IFACE(PANGO_CAIRO_FONT(font))->cf_priv_offset)))
 
 typedef PangoCairoFontIface PangoCairoFontInterface;
