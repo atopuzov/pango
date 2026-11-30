@@ -161,7 +161,7 @@ Phase 12: `pv_spawn_with_stdin` on win32 (it returns an error), `utils/viewer-ut
 (`fork`, `execvp`), `examples/pangowin32tobmp.c`.
 Phase 11: the helpers of `tests/pango-test.c` for win32 (`Sleep`, `popen`, `setenv` in
 `testlanguage.c`, `mkstemp`, `opendir`). The Windows branches of `tests/test-common.c`.
-Phase 10: `build-aux/cross/wasm32-emscripten.ini` (configured only). iOS and Android: see "iOS and Android" below.
+Phase 10: iOS, Android and emscripten: see "iOS and Android" and "Emscripten" below.
 Phase 6: `pango_language_get_default` (Windows branch with `GetUserDefaultLocaleName`), `pb_win32_error_message`, `pb_locale_to_utf8` in pango-base.c; their uses in pangowin32.c and pangowin32-fontmap.c.
 Phase 3.2: these files do not build on this host. They are converted with the
 same mapping as the other files.
@@ -176,7 +176,7 @@ same mapping as the other files.
 ## What is left (Phase 11 to Phase 13)
 - Fix the callback casts that clang `-fsanitize=function` reports (cast to `PbHashFunc`,
   `PbDestroyNotify`, `PbEqualFunc` and the interface init functions), if you need that check.
-- On a host with the tools: build for Windows with MSVC, and build for emscripten.  Run the Windows tests on Windows (or Wine). Only the
+- On a host with the tools: build for Windows with MSVC.  Run the Windows tests on Windows (or Wine). Only the
   mingw-w64 builds ran here (compile and link, see Phase 10.4).
 - Run `tools/gen-break-table.py` and `tools/gen-emoji-table.py` with the Unicode data files.
   Their output must be the same as `pango/pango-break-table.h` and
@@ -231,6 +231,31 @@ Android (NDK 27.3, API 24, arm64, emulator Medium_Phone API 37, arm64-v8a):
   was not run on Android.
 - The macOS gate after these changes: config A 31 OK, 1 fail, 4 skip; config B 25 OK;
   `-Dthreads=none` 30 OK, 1 fail, 4 skip. No change.
+
+## Emscripten (checked in a container)
+emscripten 7.0.1 (image `emscripten/emsdk`, arm64), Meson 1.12.1, tests run with Node 24.
+- With `-Ddefault_library=static` and `-pthread`, `libpango`, `libpangoft2`, `libpangocairo`,
+  the three tools and all test programs build, with the wraps for Cairo, FontConfig,
+  FreeType, HarfBuzz and FriBidi. The `.wasm` files have no GLib import (the only match
+  for "g_" is `emscripten_check_blocking_allowed`). Both `-Dthreads=auto` (POSIX) and
+  `-Dthreads=none` build and give the same test results.
+- FOUND and FIXED: wasm traps (`null function or function signature mismatch`) when code
+  calls a function through a pointer with another number of arguments. `pb_slist_free_full`
+  and `pb_list_free_full` cast a one-argument function to `PbFunc`, and
+  `pango_attr_list_copy` cast `pango_attribute_copy` to `PbCopyFunc`. The foreach-then-free
+  sites now use `pb_slist_free_full` and `pb_list_free_full`. Clang
+  `-Wcast-function-type-strict` on the macOS build lists the other casts. All keep the same
+  number of arguments and the same wasm types (pointers, `int`, `bool`), so they are safe
+  on wasm. They stay as the optional clean-up.
+- Results with Node (`meson test`, 35 tests): 24 OK, 8 fail, 3 skip.
+  - Fail because wasm has no processes: `testlanguage` (it starts itself with `popen`),
+    `markup-parse`, `test-break`, `test-layout` and `test-fonts` (they start `diff`).
+  - Fail as on `main` on Linux: `test-font` (small caps) and `test-font-data`.
+  - `golden-render-fc` fails under `meson test` only because the Python script cannot start
+    the `.js` file. With a wrapper script that runs `node golden-render.js`, all 23
+    fontconfig goldens are identical, byte for byte. No golden changed.
+- Not done: a browser run, `-sNODERAWFS` is for Node only, and the layout and break tests
+  that need `diff`.
 
 ## Final acceptance (Phase 13)
 - GLib-free check of section 2.5: `otool -L` and `nm -u` on the three libraries and on the
