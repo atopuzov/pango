@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <stdlib.h>
 
 #include "pango-renderer.h"
@@ -173,8 +174,8 @@ pango_renderer_draw_layout (PangoRenderer *renderer,
 {
   PangoLayoutIter iter;
 
-  g_return_if_fail (PANGO_IS_RENDERER (renderer));
-  g_return_if_fail (PANGO_IS_LAYOUT (layout));
+  pb_return_if_fail (PANGO_IS_RENDERER (renderer));
+  pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
   /* We only change the matrix if the renderer isn't already
    * active.
@@ -234,7 +235,7 @@ draw_underline (PangoRenderer *renderer,
                                      rect->y + 2 * rect->height,
                                      rect->width,
                                      rect->height);
-      G_GNUC_FALLTHROUGH;
+      PB_FALLTHROUGH;
     case PANGO_UNDERLINE_SINGLE:
     case PANGO_UNDERLINE_LOW:
     case PANGO_UNDERLINE_SINGLE_LINE:
@@ -365,15 +366,15 @@ add_underline (PangoRenderer    *renderer,
   int underline_thickness = pango_font_metrics_get_underline_thickness (metrics);
   int underline_position = pango_font_metrics_get_underline_position (metrics);
 
-  new_rect.x = base_x + MIN (ink_rect->x, logical_rect->x);
-  new_rect.width = MAX (ink_rect->width, logical_rect->width);
+  new_rect.x = base_x + PB_MIN (ink_rect->x, logical_rect->x);
+  new_rect.width = PB_MAX (ink_rect->width, logical_rect->width);
   new_rect.height = underline_thickness;
   new_rect.y = base_y;
 
   switch (renderer->underline)
     {
     case PANGO_UNDERLINE_NONE:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
       break;
     case PANGO_UNDERLINE_SINGLE:
     case PANGO_UNDERLINE_DOUBLE:
@@ -389,8 +390,8 @@ add_underline (PangoRenderer    *renderer,
       new_rect.y -= underline_position;
       if (state->underline == renderer->underline)
         {
-          new_rect.y = MAX (current_rect->y, new_rect.y);
-          new_rect.height = MAX (current_rect->height, new_rect.height);
+          new_rect.y = PB_MAX (current_rect->y, new_rect.y);
+          new_rect.height = PB_MAX (current_rect->height, new_rect.height);
           current_rect->y = new_rect.y;
           current_rect->height = new_rect.height;
         }
@@ -428,22 +429,22 @@ add_overline (PangoRenderer    *renderer,
   int underline_thickness = pango_font_metrics_get_underline_thickness (metrics);
   int ascent = pango_font_metrics_get_ascent (metrics);
 
-  new_rect.x = base_x + MIN (ink_rect->x, logical_rect->x);
-  new_rect.width = MAX (ink_rect->width, logical_rect->width);
+  new_rect.x = base_x + PB_MIN (ink_rect->x, logical_rect->x);
+  new_rect.width = PB_MAX (ink_rect->width, logical_rect->width);
   new_rect.height = underline_thickness;
   new_rect.y = base_y;
 
   switch (renderer->priv->overline)
     {
     case PANGO_OVERLINE_NONE:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
       break;
     case PANGO_OVERLINE_SINGLE:
       new_rect.y -= ascent;
       if (state->overline == renderer->priv->overline)
         {
-          new_rect.y = MIN (current_rect->y, new_rect.y);
-          new_rect.height = MAX (current_rect->height, new_rect.height);
+          new_rect.y = PB_MIN (current_rect->y, new_rect.y);
+          new_rect.height = PB_MAX (current_rect->height, new_rect.height);
           current_rect->y = new_rect.y;
           current_rect->height = new_rect.height;
         }
@@ -473,7 +474,7 @@ add_strikethrough (PangoRenderer    *renderer,
                    PangoFontMetrics *metrics,
                    int               base_x,
                    int               base_y,
-                   PangoRectangle   *ink_rect G_GNUC_UNUSED,
+                   PangoRectangle   *ink_rect PB_UNUSED,
                    PangoRectangle   *logical_rect,
                    int               num_glyphs)
 {
@@ -483,8 +484,8 @@ add_strikethrough (PangoRenderer    *renderer,
   int strikethrough_thickness = pango_font_metrics_get_strikethrough_thickness (metrics);
   int strikethrough_position = pango_font_metrics_get_strikethrough_position (metrics);
 
-  new_rect.x = base_x + MIN (ink_rect->x, logical_rect->x);
-  new_rect.width = MAX (ink_rect->width, logical_rect->width);
+  new_rect.x = base_x + PB_MIN (ink_rect->x, logical_rect->x);
+  new_rect.width = PB_MAX (ink_rect->width, logical_rect->width);
   new_rect.y = (base_y - strikethrough_position) * num_glyphs;
   new_rect.height = strikethrough_thickness * num_glyphs;
 
@@ -507,7 +508,7 @@ static void
 get_item_properties (PangoItem       *item,
                      PangoAttrShape **shape_attr)
 {
-  GSList *l;
+  PangoSList *l;
 
   if (shape_attr)
     *shape_attr = NULL;
@@ -579,19 +580,19 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
   int x_off = 0;
   int glyph_string_width;
   LineState state = { 0, };
-  GSList *l;
+  PangoSList *l;
   gboolean got_overall = FALSE;
   PangoRectangle overall_rect;
   const char *text;
 
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
 
   /* We only change the matrix if the renderer isn't already
    * active.
    */
   if (!renderer->active_count)
     pango_renderer_set_matrix (renderer,
-                               G_LIKELY (line->layout) ?
+                               PB_LIKELY (line->layout) ?
                                pango_context_get_matrix
                                (pango_layout_get_context (line->layout)) :
                                NULL);
@@ -605,7 +606,7 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
   state.overline = PANGO_OVERLINE_NONE;
   state.strikethrough = FALSE;
 
-  text = G_LIKELY (line->layout) ? pango_layout_get_text (line->layout) : NULL;
+  text = PB_LIKELY (line->layout) ? pango_layout_get_text (line->layout) : NULL;
 
   for (l = line->runs; l; l = l->next)
     {
@@ -643,7 +644,7 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
               ink = &ink_rect;
               logical = &logical_rect;
             }
-          if (G_UNLIKELY (ink || logical))
+          if (PB_UNLIKELY (ink || logical))
             pango_glyph_string_extents (run->glyphs, run->item->analysis.font, ink, logical);
           if (logical)
             glyph_string_width = logical_rect.width;
@@ -758,7 +759,7 @@ part_to_component (PangoRenderPart part)
     case PANGO_RENDER_PART_UNDERLINE: return PANGO_RENDER_COMPONENT_UNDERLINE;
     case PANGO_RENDER_PART_STRIKETHROUGH: return PANGO_RENDER_COMPONENT_STRIKETHROUGH;
     case PANGO_RENDER_PART_OVERLINE: return PANGO_RENDER_COMPONENT_OVERLINE;
-    default: g_assert_not_reached ();
+    default: pb_assert_not_reached ();
     }
 }
 
@@ -797,7 +798,7 @@ pango_renderer_draw_glyphs (PangoRenderer    *renderer,
                             int               x,
                             int               y)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
 
   pango_renderer_activate (renderer);
 
@@ -880,7 +881,7 @@ pango_renderer_draw_glyph_item (PangoRenderer  *renderer,
       return;
     }
 
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
 
   if (should_draw_part (renderer, PANGO_RENDER_PART_FOREGROUND))
     {
@@ -892,7 +893,7 @@ pango_renderer_draw_glyph_item (PangoRenderer  *renderer,
 
 static void
 pango_renderer_default_draw_glyph_item (PangoRenderer  *renderer,
-                                        const char     *text G_GNUC_UNUSED,
+                                        const char     *text PB_UNUSED,
                                         PangoGlyphItem *glyph_item,
                                         int             x,
                                         int             y)
@@ -930,9 +931,9 @@ pango_renderer_draw_rectangle (PangoRenderer   *renderer,
                                int              width,
                                int              height)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (IS_VALID_PART (part));
-  g_return_if_fail (renderer->active_count > 0);
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (IS_VALID_PART (part));
+  pb_return_if_fail (renderer->active_count > 0);
 
   if (should_draw_part (renderer, part))
     PANGO_RENDERER_GET_CLASS (renderer)->draw_rectangle (renderer, part, x, y, width, height);
@@ -1072,8 +1073,8 @@ pango_renderer_draw_error_underline (PangoRenderer *renderer,
                                      int            width,
                                      int            height)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (renderer->active_count > 0);
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (renderer->active_count > 0);
 
   if (should_draw_part (renderer, PANGO_RENDER_PART_UNDERLINE))
     PANGO_RENDERER_GET_CLASS (renderer)->draw_error_underline (renderer, x, y, width, height);
@@ -1232,8 +1233,8 @@ pango_renderer_draw_trapezoid (PangoRenderer   *renderer,
                                double           x12,
                                double           x22)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (renderer->active_count > 0);
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (renderer->active_count > 0);
 
   if (should_draw_part (renderer, part) &&
       PANGO_RENDERER_GET_CLASS (renderer)->draw_trapezoid)
@@ -1261,8 +1262,8 @@ pango_renderer_draw_glyph (PangoRenderer *renderer,
                            double         x,
                            double         y)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (renderer->active_count > 0);
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (renderer->active_count > 0);
 
   if (glyph == PANGO_GLYPH_EMPTY) /* glyph PANGO_GLYPH_EMPTY never renders */
     return;
@@ -1291,7 +1292,7 @@ pango_renderer_draw_glyph (PangoRenderer *renderer,
 void
 pango_renderer_activate (PangoRenderer *renderer)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
 
   renderer->active_count++;
   if (renderer->active_count == 1)
@@ -1314,8 +1315,8 @@ pango_renderer_activate (PangoRenderer *renderer)
 void
 pango_renderer_deactivate (PangoRenderer *renderer)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (renderer->active_count > 0);
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (renderer->active_count > 0);
 
   if (renderer->active_count == 1)
     {
@@ -1342,8 +1343,8 @@ pango_renderer_set_color (PangoRenderer    *renderer,
                           PangoRenderPart   part,
                           const PangoColor *color)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (IS_VALID_PART (part));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (IS_VALID_PART (part));
 
   if ((!color && !renderer->priv->color_set[part]) ||
       (color && renderer->priv->color_set[part] &&
@@ -1382,8 +1383,8 @@ PangoColor *
 pango_renderer_get_color (PangoRenderer   *renderer,
                           PangoRenderPart  part)
 {
-  g_return_val_if_fail (PANGO_IS_RENDERER_FAST (renderer), NULL);
-  g_return_val_if_fail (IS_VALID_PART (part), NULL);
+  pb_return_val_if_fail (PANGO_IS_RENDERER_FAST (renderer), NULL);
+  pb_return_val_if_fail (IS_VALID_PART (part), NULL);
 
   if (renderer->priv->color_set[part])
     return &renderer->priv->color[part];
@@ -1409,8 +1410,8 @@ pango_renderer_set_alpha (PangoRenderer   *renderer,
                           PangoRenderPart  part,
                           guint16          alpha)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (IS_VALID_PART (part));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (IS_VALID_PART (part));
 
   if ((!alpha && !renderer->priv->alpha[part]) ||
       (alpha && renderer->priv->alpha[part] &&
@@ -1439,8 +1440,8 @@ guint16
 pango_renderer_get_alpha (PangoRenderer   *renderer,
                           PangoRenderPart  part)
 {
-  g_return_val_if_fail (PANGO_IS_RENDERER_FAST (renderer), 0);
-  g_return_val_if_fail (IS_VALID_PART (part), 0);
+  pb_return_val_if_fail (PANGO_IS_RENDERER_FAST (renderer), 0);
+  pb_return_val_if_fail (IS_VALID_PART (part), 0);
 
   return renderer->priv->alpha[part];
 }
@@ -1472,9 +1473,9 @@ void
 pango_renderer_part_changed (PangoRenderer   *renderer,
                              PangoRenderPart  part)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
-  g_return_if_fail (IS_VALID_PART (part));
-  g_return_if_fail (renderer->active_count > 0);
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (IS_VALID_PART (part));
+  pb_return_if_fail (renderer->active_count > 0);
 
   handle_line_state_change (renderer, part);
 
@@ -1495,7 +1496,7 @@ static void
 pango_renderer_prepare_run (PangoRenderer  *renderer,
                             PangoLayoutRun *run)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
 
   PANGO_RENDERER_GET_CLASS (renderer)->prepare_run (renderer, run);
 }
@@ -1511,7 +1512,7 @@ pango_renderer_default_prepare_run (PangoRenderer  *renderer,
   PangoColor *strikethrough_color = NULL;
   guint16 fg_alpha = 0;
   guint16 bg_alpha = 0;
-  GSList *l;
+  PangoSList *l;
 
   renderer->underline = PANGO_UNDERLINE_NONE;
   renderer->priv->overline = PANGO_OVERLINE_NONE;
@@ -1604,7 +1605,7 @@ void
 pango_renderer_set_matrix (PangoRenderer     *renderer,
                            const PangoMatrix *matrix)
 {
-  g_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
+  pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
 
   pango_matrix_free (renderer->matrix);
   renderer->matrix = pango_matrix_copy (matrix);
@@ -1628,7 +1629,7 @@ pango_renderer_set_matrix (PangoRenderer     *renderer,
 const PangoMatrix *
 pango_renderer_get_matrix (PangoRenderer *renderer)
 {
-  g_return_val_if_fail (PANGO_IS_RENDERER (renderer), NULL);
+  pb_return_val_if_fail (PANGO_IS_RENDERER (renderer), NULL);
 
   return renderer->matrix;
 }
@@ -1653,7 +1654,7 @@ pango_renderer_get_matrix (PangoRenderer *renderer)
 PangoLayout *
 pango_renderer_get_layout (PangoRenderer *renderer)
 {
-  if (G_UNLIKELY (renderer->priv->line == NULL))
+  if (PB_UNLIKELY (renderer->priv->line == NULL))
     return NULL;
 
   return renderer->priv->line->layout;
