@@ -55,7 +55,7 @@
  * of the copyright holder.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -72,12 +72,12 @@ static char *
 unescape (const char *text)
 {
   bool escaped = false;
-  GString *result = g_string_new (NULL);
+  PbString *result = pb_string_new (NULL);
   const char *p;
 
-  for (p = text; *p; p = g_utf8_next_char (p))
+  for (p = text; *p; p = pb_utf8_next_char (p))
     {
-      uint32_t ch = g_utf8_get_char (p);
+      uint32_t ch = pb_utf8_get_char (p);
 
       if (escaped)
 	{
@@ -98,7 +98,7 @@ unescape (const char *text)
 		  else if (*p <= 'f' && *p >= 'a')
 		    ch += 10 + *p - 'a';
 		  else
-		    g_assert_not_reached ();
+		    pango_assert_not_reached ();
 		}
 	    }
 	  else if (ch == '\\')
@@ -107,7 +107,7 @@ unescape (const char *text)
 	    }
 	  else
 	    {
-	      g_assert_not_reached ();
+	      pango_assert_not_reached ();
 	    }
 
 	  escaped = false;
@@ -121,10 +121,10 @@ unescape (const char *text)
 	    }
 	}
 
-      g_string_append_unichar (result, ch);
+      pb_string_append_unichar (result, ch);
     }
 
-  return g_string_free (result, false);
+  return pb_string_free (result, false);
 }
 
 static void
@@ -145,53 +145,53 @@ test_script_iter (void)
 
   PangoScriptIter *iter;
   PangoScriptIter *iter2;
-  GString *all = g_string_new (false);
+  PbString *all = pb_string_new (false);
   char *pos;
   const char *start;
   const char *end;
   PangoScript script;
   unsigned int i;
 
-  for (i = 0; i < G_N_ELEMENTS(test_data); i++)
+  for (i = 0; i < PB_N_ELEMENTS(test_data); i++)
     {
       test_data[i].run_text = unescape (test_data[i].run_text_escaped);
-      g_string_append (all, test_data[i].run_text);
+      pb_string_append (all, test_data[i].run_text);
     }
 
   iter = pango_script_iter_new (all->str, -1);
 
   iter2 = pango_script_iter_new (all->str, -1);
 
-  g_test_message ("Total length: %" G_GSIZE_FORMAT "\n", all->len);
+  pango_test_message ("Total length: %" "zu" "\n", all->len);
 
   pos = all->str;
-  for (i = 0; i < G_N_ELEMENTS(test_data); i++)
+  for (i = 0; i < PB_N_ELEMENTS(test_data); i++)
     {
       char *next_pos = pos + strlen (test_data[i].run_text);
       bool result;
 
       pango_script_iter_get_range (iter, &start, &end, &script);
 
-      g_test_message ("Range: %d-%d: %d\n",
+      pango_test_message ("Range: %d-%d: %d\n",
                       (int) (start - all->str),
                       (int) (end - all->str),
                       script);
 
-      g_assert_true (start == pos);
-      g_assert_true (end == next_pos);
-      g_assert_true (script == test_data[i].run_code);
+      pango_assert_true (start == pos);
+      pango_assert_true (end == next_pos);
+      pango_assert_true (script == test_data[i].run_code);
 
       result = pango_script_iter_next (iter);
-      g_assert_true (result == (i != G_N_ELEMENTS (test_data) - 1));
+      pango_assert_true (result == (i != PB_N_ELEMENTS (test_data) - 1));
 
       pos = next_pos;
     }
 
   /* Check that copying the iter worked */
   pango_script_iter_get_range (iter2, &start, &end, &script);
-  g_assert_true (start == all->str);
-  g_assert_true (end == all->str + strlen (test_data[0].run_text));
-  g_assert_true (script == test_data[0].run_code);
+  pango_assert_true (start == all->str);
+  pango_assert_true (end == all->str + strlen (test_data[0].run_text));
+  pango_assert_true (script == test_data[0].run_code);
   pango_script_iter_free (iter2);
 
   pango_script_iter_free (iter);
@@ -203,27 +203,27 @@ test_script_iter (void)
 
   pango_script_iter_get_range (iter, &start, &end, &script);
 
-  g_assert_true (start == all->str);
-  g_assert_true (end == all->str);
-  g_assert_true (script == PANGO_SCRIPT_COMMON);
-  g_assert_true (!pango_script_iter_next (iter));
+  pango_assert_true (start == all->str);
+  pango_assert_true (end == all->str);
+  pango_assert_true (script == PANGO_SCRIPT_COMMON);
+  pango_assert_true (!pango_script_iter_next (iter));
 
   pango_script_iter_free (iter);
 
   /* Cleanup */
 
-  for (i = 0; i < G_N_ELEMENTS (test_data); i++)
-    g_free (test_data[i].run_text);
+  for (i = 0; i < PB_N_ELEMENTS (test_data); i++)
+    pb_free (test_data[i].run_text);
 
-  g_string_free (all, true);
+  pb_string_free (all, true);
 }
 
 int
 main (int argc, char **argv)
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/script/iter", test_script_iter);
+  pango_test_add_func ("/script/iter", test_script_iter);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
