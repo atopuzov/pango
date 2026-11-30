@@ -23,6 +23,7 @@ pango_sources = [
   'pango-renderer.c',
   'pango-script.c',
   'pango-tabs.c',
+  'pango-base.c',
   'pango-unicode.c',
   'pango-utils.c',
   'reorder-items.c',
@@ -57,6 +58,7 @@ pango_headers = [
   'pango-script.h',
   'pango-tabs.h',
   'pango-types.h',
+  'pango-log.h',
   'pango-utils.h',
 ]
 

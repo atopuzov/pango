@@ -50,8 +50,16 @@ Do not pass them. Set up the build directories like this:
 - Phase 2.2 — done (pango-unicode.[ch])
 - Phase 2.3 — done (tests/test-unicode-equiv.c passes for all code points)
 - Phase 2.4 — done (all call sites in pango/ use pb_unichar_*; g_unichar_to_utf8 stays for Phase 3)
+- Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 
 ## Known issues / deviations
+- The public log API is in a new header, `pango/pango-log.h`, not in
+  `pango-object.h` (that header does not exist yet).
+- The pb hash table visits entries in the order of insertion. GLib's order
+  depends on the hash function.
+- Until Phase 8, `PangoSList`, `PangoList` and `PangoError` are typedefs of the
+  GLib types, and `pb_*error*` call GLib. `pango-base-private.h` includes
+  `<glib.h>` for this reason. Phase 8 removes both.
 - The `pb_*` functions are exported from libpango with default visibility.
   The plan says hidden, but libpangoft2 and libpangocairo are separate
   libraries and must call them. No installed header declares them.

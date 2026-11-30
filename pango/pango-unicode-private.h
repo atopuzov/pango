@@ -23,16 +23,7 @@
 
 #include <hb.h>
 
-/* Internal functions that libpangoft2 and libpangocairo also use. They are
- * exported from libpango, but no installed header declares them.
- */
-#ifndef PB_PRIVATE
-#if defined(__GNUC__) && !defined(_WIN32)
-#define PB_PRIVATE __attribute__ ((visibility ("default")))
-#else
-#define PB_PRIVATE
-#endif
-#endif
+#include "pango-base-private.h"
 
 /* The enumerators have the same order as GUnicodeType. */
 typedef enum {

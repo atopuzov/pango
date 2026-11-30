@@ -95,6 +95,30 @@ custom_target('all-unicode',
                 gen_all_unicode, '@OUTPUT@'
               ])
 
+# The base layer is compiled into the test: it is exported from libpango
+# only for the other Pango libraries.
+test_base = executable('test-base',
+                       [ 'test-base.c', '../pango/pango-base.c' ],
+                       dependencies: [ glib_dep, gobject_dep ],
+                       include_directories: [ root_inc, pango_inc ],
+                       c_args: common_cflags + test_cflags)
+test('test-base', test_base,
+     args: ['-k', '--tap'],
+     env: test_env,
+     suite: 'pango',
+     protocol: 'tap')
+
+test_env_de = environment()
+test_env_de.set('srcdir', meson.current_source_dir())
+test_env_de.set('G_TEST_SRCDIR', meson.current_source_dir())
+test_env_de.set('G_TEST_BUILDDIR', meson.current_build_dir())
+test_env_de.set('LC_ALL', 'de_DE.UTF-8')
+test('test-base-de', test_base,
+     args: ['-k', '--tap'],
+     env: test_env_de,
+     suite: 'pango',
+     protocol: 'tap')
+
 # Temporary (Phase 2.3 to Phase 11): compares pb_unichar_* with GLib.
 # The pb_* functions are hidden in the library, so compile them in.
 test_unicode_equiv = executable('test-unicode-equiv',
