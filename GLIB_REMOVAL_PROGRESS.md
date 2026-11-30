@@ -56,6 +56,16 @@ Do not pass them. Set up the build directories like this:
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 - Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
 - Phase 8 — done (public headers use C types; PangoSList, PangoList, PangoError are real structs)
+- Phase 11 — done for tests/ and tools/ (every test program uses `tests/pango-test.[ch]`
+  and the `pb_*` base layer; no target in tests/ and tools/ uses GLib; the GLib deps are
+  deleted from meson.build). Details: the harness writes TAP (`-k`, `--tap`, `-p`).
+  The GLib script names are in `tests/script-nicks.h` (made from GLib 2.90).
+  `test-unicode-equiv` is replaced by `test-unicode`, which checks a hash of all Unicode
+  properties; the hash was checked against GLib 2.90 in a separate program.
+  The markup parser test checks a hash of the events of each input (hashes from
+  GMarkupParseContext). `test-base` uses fixed values. Directory listings are sorted.
+  `testlanguage` starts itself as a child process. `test-pangocairo-threads` waits on an
+  async queue. All three configurations pass all tests except the baseline `test-fonts`.
 - Phase 10 — partly done. 10.1: the CoreText backend builds for all Apple systems
   (`host_system == 'darwin'`) and `build-aux/cross/ios-arm64.ini` exists. The
   cross build configures. The libpango sources compile for iOS arm64 (36 objects). It
@@ -75,10 +85,7 @@ Do not pass them. Set up the build directories like this:
   cannot be done here: the Homebrew `harfbuzz.pc` requires `glib-2.0`. The check with
   `otool -L`, `nm -u` and `grep` on the three libraries passes. Do the pkg-config check on
   a host that has a HarfBuzz without GLib.
-- Phase 11 and 12 are not done. The tests (tests/*.c) still use GLib: `g_test_*`,
-  `GString`, `g_file_get_contents` and others. `tests/test-error.h` is the bridge.
-  utils/ is not built (`subdir('utils')` is a comment in meson.build).
-- `test_glib_dep`: the tests get `glib_dep` and `gobject_dep` in the loop of tests/meson.build.
+- Phase 12 is not done. utils/ is not built (`subdir('utils')` is a comment in meson.build).
 - Branch names: `glib-removal/<topic>` is not possible in git, because the branch
   `glib-removal` exists. Phase 7 used the sub-branch `glib-removal-phase7`
   and was fast-forwarded into `glib-removal`.
@@ -89,8 +96,6 @@ Do not pass them. Set up the build directories like this:
   end of the public class structs. Properties are deleted.
 - The public log API is in `pango/pango-log.h`, the error domains and codes in
   `pango/pango-error.h`, and the object system in `pango/pango-object.h`.
-- `tests/test-common.c`, `tests/meson.build` and `tools/gen-script-for-lang.c` still use
-  GObject for GLib script names. Replace this in Phase 11.
 - The public log API is in a new header, `pango/pango-log.h`, not in
   `pango-object.h` (that header does not exist yet).
 - The pb hash table visits entries in the order of insertion. GLib's order
@@ -105,14 +110,16 @@ Do not pass them. Set up the build directories like this:
   HarfBuzz 15.2 has newer data, so type, script and mirror tables are
   generated (tools/gen-unicode-tables.py). Decomposition still uses HarfBuzz.
 - GLib 2.90 gives line break class XX for U+33500..U+3FFFD (reserved). The
-  Unicode data gives ID. We follow the Unicode data. test-unicode-equiv
-  checks this range against ID, not against GLib.
+  Unicode data gives ID. We follow the Unicode data. test-unicode
+  keeps the hash of the Unicode data with ID in this range.
 - pb_utf8_strup/strdown do not use the locale (no Turkish or Lithuanian
   rules). GLib uses them when LC_CTYPE is tr, az or lt.
 - test-fonts fails on unmodified code (fontconfig version differences, see above).
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
 ## Unverified changes
+Phase 11: the helpers of `tests/pango-test.c` for win32 (`Sleep`, `popen`, `setenv` in
+`testlanguage.c`, `mkstemp`, `opendir`). The Windows branches of `tests/test-common.c`.
 Phase 10: `build-aux/cross/wasm32-emscripten.ini`, `build-aux/cross/android-arm64.ini`, `build-aux/android/fonts.conf`, `build-aux/cross/ios-arm64.ini` (configured only).
 Phase 6: `pango_language_get_default` (Windows branch with `GetUserDefaultLocaleName`), `pb_win32_error_message`, `pb_locale_to_utf8` in pango-base.c; their uses in pangowin32.c and pangowin32-fontmap.c.
 Phase 3.2: these files do not build on this host. They are converted with the
@@ -126,12 +133,6 @@ same mapping as the other files.
 
 
 ## What is left (Phase 11 to Phase 13)
-- Phase 11: write `tests/pango-test.[ch]` (TAP output, the flags `-k` and `--tap`, assertion
-  macros, `pango_test_build_filename`) and port every test file from GLib. The tests use
-  `g_test_*`, `GString`, `g_file_get_contents`, `GOptionContext`, `GRegex` (in
-  test-layout.c), `g_dir_*`, `g_spawn_sync` and the GLib script names (`test-common.c`).
-  Then delete `tests/test-unicode-equiv.c`, `tests/test-error.h` and the GLib dependencies
-  of `tests/meson.build` and `tools/meson.build`.
 - Phase 12: port `utils/pango-view` and `utils/pango-list` (`GOption`, the cocoa viewer
   with `GResource`), and enable `subdir('utils')` again. Port `examples/`.
 - Phase 13: run the checks of section 2.5 on a host with a HarfBuzz without GLib. Check
