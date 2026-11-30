@@ -191,6 +191,12 @@ pango_test_unichar_isprint (uint32_t c)
 }
 
 static inline bool
+pango_test_unichar_validate (uint32_t c)
+{
+  return c < 0x110000 && (c < 0xD800 || c > 0xDFFF);
+}
+
+static inline bool
 pango_test_unichar_isspace (uint32_t c)
 {
   PbUnicodeType t;

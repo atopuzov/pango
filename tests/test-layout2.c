@@ -20,7 +20,7 @@
 #include "config.h"
 
 #include <string.h>
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include "test-error.h"
 #include <pango/pangocairo.h>
@@ -49,7 +49,7 @@ test_bad_layout (void)
 
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
-  g_assert_nonnull (bytes);
+  pango_assert_nonnull (bytes);
   hb_blob_destroy (bytes);
 
   pango_object_unref (layout);
@@ -85,14 +85,16 @@ test_large_wrapped_item (const void * data)
   pango_layout_set_text (layout, "a", 1);
   pango_layout_get_size (layout, &char_width, NULL);
   if (n_chars == 500000)
-    g_assert_cmpint ((int64_t) char_width * n_chars, >, G_MAXINT);
+    pango_assert_cmpint ((int64_t) char_width * n_chars, >, INT_MAX);
 
-  text = g_strnfill (n_chars, 'a');
+  text = pb_malloc (n_chars + 1);
+  memset (text, 'a', n_chars);
+  text[n_chars] = '\0';
 
   pango_layout_set_text (layout, text, n_chars);
   pango_layout_set_wrap (layout, PANGO_WRAP_CHAR);
   pango_layout_set_width (layout, chars_per_line * char_width);
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, n_chars / chars_per_line);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, n_chars / chars_per_line);
 
   lines = pango_layout_get_lines_readonly (layout);
   for (PangoSList *l = lines; l; l = l->next)
@@ -100,15 +102,15 @@ test_large_wrapped_item (const void * data)
       PangoLayoutLine *line = l->data;
       PangoRectangle rect;
 
-      g_assert_cmpint (line->start_index, ==, offset);
-      g_assert_cmpint (line->length, ==, chars_per_line);
+      pango_assert_cmpint (line->start_index, ==, offset);
+      pango_assert_cmpint (line->length, ==, chars_per_line);
       pango_layout_line_get_extents (line, NULL, &rect);
-      g_assert_cmpint (rect.width, ==, chars_per_line * char_width);
+      pango_assert_cmpint (rect.width, ==, chars_per_line * char_width);
       offset += line->length;
     }
-  g_assert_cmpint (offset, ==, n_chars);
+  pango_assert_cmpint (offset, ==, n_chars);
 
-  g_free (text);
+  pb_free (text);
   pango_object_unref (layout);
   pango_object_unref (context);
 }
@@ -117,10 +119,10 @@ static void
 assert_rectangle_equal (const PangoRectangle *a,
                         const PangoRectangle *b)
 {
-  g_assert_cmpint (a->x, ==, b->x);
-  g_assert_cmpint (a->y, ==, b->y);
-  g_assert_cmpint (a->width, ==, b->width);
-  g_assert_cmpint (a->height, ==, b->height);
+  pango_assert_cmpint (a->x, ==, b->x);
+  pango_assert_cmpint (a->y, ==, b->y);
+  pango_assert_cmpint (a->width, ==, b->width);
+  pango_assert_cmpint (a->height, ==, b->height);
 }
 
 static void
@@ -136,7 +138,7 @@ compare_layouts (PangoLayout *actual,
   pango_layout_get_extents (reference, &bi, &bl);
   assert_rectangle_equal (&ai, &bi);
   assert_rectangle_equal (&al, &bl);
-  g_assert_cmpint (pango_layout_get_line_count (actual), ==,
+  pango_assert_cmpint (pango_layout_get_line_count (actual), ==,
                    pango_layout_get_line_count (reference));
 
   for (a = pango_layout_get_lines_readonly (actual),
@@ -146,34 +148,34 @@ compare_layouts (PangoLayout *actual,
       PangoLayoutLine *lb = b->data;
       PangoSList *ra, *rb;
 
-      g_assert_cmpint (la->start_index, ==, lb->start_index);
-      g_assert_cmpint (la->length, ==, lb->length);
-      g_assert_cmpint (la->resolved_dir, ==, lb->resolved_dir);
+      pango_assert_cmpint (la->start_index, ==, lb->start_index);
+      pango_assert_cmpint (la->length, ==, lb->length);
+      pango_assert_cmpint (la->resolved_dir, ==, lb->resolved_dir);
       pango_layout_line_get_extents (la, &ai, &al);
       pango_layout_line_get_extents (lb, &bi, &bl);
       assert_rectangle_equal (&ai, &bi);
       assert_rectangle_equal (&al, &bl);
-      g_assert_cmpint (g_slist_length (la->runs), ==, g_slist_length (lb->runs));
+      pango_assert_cmpint (pb_slist_length (la->runs), ==, pb_slist_length (lb->runs));
       for (ra = la->runs, rb = lb->runs; ra; ra = ra->next, rb = rb->next)
         {
           PangoGlyphItem *ga = ra->data;
           PangoGlyphItem *gb = rb->data;
 
-          g_assert_cmpint (ga->item->offset, ==, gb->item->offset);
-          g_assert_cmpint (ga->item->length, ==, gb->item->length);
-          g_assert_cmpint (ga->glyphs->num_glyphs, ==, gb->glyphs->num_glyphs);
+          pango_assert_cmpint (ga->item->offset, ==, gb->item->offset);
+          pango_assert_cmpint (ga->item->length, ==, gb->item->length);
+          pango_assert_cmpint (ga->glyphs->num_glyphs, ==, gb->glyphs->num_glyphs);
           for (int i = 0; i < ga->glyphs->num_glyphs; i++)
             {
               PangoGlyphInfo *ia = &ga->glyphs->glyphs[i];
               PangoGlyphInfo *ib = &gb->glyphs->glyphs[i];
 
-              g_assert_cmpuint (ia->glyph, ==, ib->glyph);
-              g_assert_cmpint (ga->glyphs->log_clusters[i], ==, gb->glyphs->log_clusters[i]);
-              g_assert_cmpint (ia->geometry.width, ==, ib->geometry.width);
-              g_assert_cmpint (ia->geometry.x_offset, ==, ib->geometry.x_offset);
-              g_assert_cmpint (ia->geometry.y_offset, ==, ib->geometry.y_offset);
-              g_assert (ia->attr.unsafe_to_break || !ib->attr.unsafe_to_break);
-              g_assert (ia->attr.unsafe_to_concat || !ib->attr.unsafe_to_concat);
+              pango_assert_cmpuint (ia->glyph, ==, ib->glyph);
+              pango_assert_cmpint (ga->glyphs->log_clusters[i], ==, gb->glyphs->log_clusters[i]);
+              pango_assert_cmpint (ia->geometry.width, ==, ib->geometry.width);
+              pango_assert_cmpint (ia->geometry.x_offset, ==, ib->geometry.x_offset);
+              pango_assert_cmpint (ia->geometry.y_offset, ==, ib->geometry.y_offset);
+              pango_assert_true (ia->attr.unsafe_to_break || !ib->attr.unsafe_to_break);
+              pango_assert_true (ia->attr.unsafe_to_concat || !ib->attr.unsafe_to_concat);
             }
         }
     }
@@ -181,7 +183,7 @@ compare_layouts (PangoLayout *actual,
   if (!compare_cursors)
     return;
 
-  for (const char *p = text; ; p = g_utf8_next_char (p))
+  for (const char *p = text; ; p = pb_utf8_next_char (p))
     {
       int index = p - text;
       int ax, bx, aline, bline, aindex, bindex, atrailing, btrailing;
@@ -198,14 +200,14 @@ compare_layouts (PangoLayout *actual,
         {
           pango_layout_index_to_line_x (actual, index, trailing, &aline, &ax);
           pango_layout_index_to_line_x (reference, index, trailing, &bline, &bx);
-          g_assert_cmpint (aline, ==, bline);
-          g_assert_cmpint (ax, ==, bx);
+          pango_assert_cmpint (aline, ==, bline);
+          pango_assert_cmpint (ax, ==, bx);
         }
       ar = pango_layout_xy_to_index (actual, ai.x, ai.y, &aindex, &atrailing);
       br = pango_layout_xy_to_index (reference, bi.x, bi.y, &bindex, &btrailing);
-      g_assert_cmpint (ar, ==, br);
-      g_assert_cmpint (aindex, ==, bindex);
-      g_assert_cmpint (atrailing, ==, btrailing);
+      pango_assert_cmpint (ar, ==, br);
+      pango_assert_cmpint (aindex, ==, bindex);
+      pango_assert_cmpint (atrailing, ==, btrailing);
       if (!*p)
         break;
     }
@@ -234,10 +236,10 @@ test_wrapping_broken_syllables (void)
   font = pango_context_load_font (context, desc);
   loaded_desc = font ? pango_font_describe (font) : NULL;
   if (!loaded_desc ||
-      g_strcmp0 (pango_font_description_get_family (loaded_desc), "Noto Sans Bengali") != 0)
+      pb_strcmp0 (pango_font_description_get_family (loaded_desc), "Noto Sans Bengali") != 0)
     {
-      g_test_skip ("Noto Sans Bengali is required for this test");
-      g_clear_pointer (&loaded_desc, pango_font_description_free);
+      pango_test_skip ("Noto Sans Bengali is required for this test");
+      pb_clear_pointer (&loaded_desc, pango_font_description_free);
       pango_object_clear (&font);
       pango_font_description_free (desc);
       pango_object_unref (context);
@@ -261,29 +263,29 @@ test_wrapping_broken_syllables (void)
   pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
   compare_layouts (layout, reference, true);
 
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
   line = pango_layout_get_line_readonly (layout, 1);
-  g_assert_cmpuint (g_slist_length (line->runs), ==, 1);
+  pango_assert_cmpuint (pb_slist_length (line->runs), ==, 1);
   run = line->runs->data;
-  g_assert_cmpstr (text + run->item->offset, ==, "ষংংংাা");
+  pango_assert_cmpstr (text + run->item->offset, ==, "ষংংংাা");
 
   glyphs = pango_glyph_string_new ();
   pango_layout_get_log_attrs (layout, &log_attrs, NULL);
-  char_offset = g_utf8_pointer_to_offset (text, text + run->item->offset);
+  char_offset = pb_utf8_pointer_to_offset (text, text + run->item->offset);
   pango_shape_item (run->item, text, strlen (text), log_attrs + char_offset,
                     glyphs, PANGO_SHAPE_ROUND_POSITIONS);
-  g_assert_cmpint (run->glyphs->num_glyphs, ==, glyphs->num_glyphs);
+  pango_assert_cmpint (run->glyphs->num_glyphs, ==, glyphs->num_glyphs);
   for (int i = 0; i < glyphs->num_glyphs; i++)
     {
-      g_assert_cmpuint (run->glyphs->glyphs[i].glyph, ==, glyphs->glyphs[i].glyph);
-      g_assert_cmpint (run->glyphs->log_clusters[i], ==, glyphs->log_clusters[i]);
-      g_assert_cmpint (run->glyphs->glyphs[i].geometry.width, ==, glyphs->glyphs[i].geometry.width);
-      g_assert_cmpint (run->glyphs->glyphs[i].geometry.x_offset, ==, glyphs->glyphs[i].geometry.x_offset);
-      g_assert_cmpint (run->glyphs->glyphs[i].geometry.y_offset, ==, glyphs->glyphs[i].geometry.y_offset);
+      pango_assert_cmpuint (run->glyphs->glyphs[i].glyph, ==, glyphs->glyphs[i].glyph);
+      pango_assert_cmpint (run->glyphs->log_clusters[i], ==, glyphs->log_clusters[i]);
+      pango_assert_cmpint (run->glyphs->glyphs[i].geometry.width, ==, glyphs->glyphs[i].geometry.width);
+      pango_assert_cmpint (run->glyphs->glyphs[i].geometry.x_offset, ==, glyphs->glyphs[i].geometry.x_offset);
+      pango_assert_cmpint (run->glyphs->glyphs[i].geometry.y_offset, ==, glyphs->glyphs[i].geometry.y_offset);
     }
 
   pango_glyph_string_free (glyphs);
-  g_free (log_attrs);
+  pb_free (log_attrs);
   pango_object_unref (reference);
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -312,10 +314,10 @@ test_wrapping_arabic_context (void)
   font = pango_context_load_font (context, desc);
   loaded_desc = font ? pango_font_describe (font) : NULL;
   if (!loaded_desc ||
-      g_strcmp0 (pango_font_description_get_family (loaded_desc), "Droid Arabic Kufi") != 0)
+      pb_strcmp0 (pango_font_description_get_family (loaded_desc), "Droid Arabic Kufi") != 0)
     {
-      g_test_skip ("Droid Arabic Kufi is required for this test");
-      g_clear_pointer (&loaded_desc, pango_font_description_free);
+      pango_test_skip ("Droid Arabic Kufi is required for this test");
+      pb_clear_pointer (&loaded_desc, pango_font_description_free);
       pango_object_clear (&font);
       pango_font_description_free (desc);
       pango_object_unref (context);
@@ -335,28 +337,28 @@ test_wrapping_arabic_context (void)
   pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
   compare_layouts (layout, reference, true);
 
-  g_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
+  pango_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
   line = pango_layout_get_line_readonly (layout, 1);
-  g_assert_cmpuint (g_slist_length (line->runs), ==, 1);
+  pango_assert_cmpuint (pb_slist_length (line->runs), ==, 1);
   run = line->runs->data;
-  g_assert_cmpstr (text + run->item->offset, ==, "\u0639");
+  pango_assert_cmpstr (text + run->item->offset, ==, "\u0639");
 
   glyphs = pango_glyph_string_new ();
   pango_layout_get_log_attrs (layout, &log_attrs, NULL);
-  char_offset = g_utf8_pointer_to_offset (text, text + run->item->offset);
+  char_offset = pb_utf8_pointer_to_offset (text, text + run->item->offset);
   pango_shape_item (run->item, text, strlen (text), log_attrs + char_offset, glyphs, PANGO_SHAPE_ROUND_POSITIONS);
-  g_assert_cmpint (glyphs->num_glyphs, ==, 1);
-  g_assert_cmpint (run->glyphs->num_glyphs, ==, 1);
-  g_assert_cmpuint (run->glyphs->glyphs[0].glyph, ==, glyphs->glyphs[0].glyph);
-  g_assert_cmpint (run->glyphs->log_clusters[0], ==, glyphs->log_clusters[0]);
-  g_assert_cmpint (run->glyphs->glyphs[0].geometry.width, ==, glyphs->glyphs[0].geometry.width);
-  g_assert_cmpint (run->glyphs->glyphs[0].geometry.x_offset, ==, glyphs->glyphs[0].geometry.x_offset);
-  g_assert_cmpint (run->glyphs->glyphs[0].geometry.y_offset, ==, glyphs->glyphs[0].geometry.y_offset);
+  pango_assert_cmpint (glyphs->num_glyphs, ==, 1);
+  pango_assert_cmpint (run->glyphs->num_glyphs, ==, 1);
+  pango_assert_cmpuint (run->glyphs->glyphs[0].glyph, ==, glyphs->glyphs[0].glyph);
+  pango_assert_cmpint (run->glyphs->log_clusters[0], ==, glyphs->log_clusters[0]);
+  pango_assert_cmpint (run->glyphs->glyphs[0].geometry.width, ==, glyphs->glyphs[0].geometry.width);
+  pango_assert_cmpint (run->glyphs->glyphs[0].geometry.x_offset, ==, glyphs->glyphs[0].geometry.x_offset);
+  pango_assert_cmpint (run->glyphs->glyphs[0].geometry.y_offset, ==, glyphs->glyphs[0].geometry.y_offset);
   pango_layout_line_get_extents (line, NULL, &rect);
-  g_assert_cmpint (rect.width, ==, pango_glyph_string_get_width (glyphs));
+  pango_assert_cmpint (rect.width, ==, pango_glyph_string_get_width (glyphs));
 
   pango_glyph_string_free (glyphs);
-  g_free (log_attrs);
+  pb_free (log_attrs);
   pango_object_unref (reference);
   pango_object_unref (layout);
   pango_font_description_free (desc);
@@ -386,8 +388,8 @@ test_wrapping_reuse (void)
   PangoContext *context;
 
   context = pango_font_map_create_context (pango_cairo_font_map_get_default ());
-  for (int t = 0; t < G_N_ELEMENTS (texts); t++)
-    for (int w = 0; w < G_N_ELEMENTS (widths); w++)
+  for (int t = 0; t < PB_N_ELEMENTS (texts); t++)
+    for (int w = 0; w < PB_N_ELEMENTS (widths); w++)
       for (int wrap = PANGO_WRAP_WORD; wrap <= PANGO_WRAP_WORD_CHAR; wrap++)
         for (int variant = 0; variant < 11; variant++)
           {
@@ -443,8 +445,8 @@ test_wrapping_reuse (void)
                 {
                   PangoAttribute *attr = pango_attr_weight_new (PANGO_WEIGHT_BOLD);
 
-                  attr->start_index = g_utf8_offset_to_pointer (texts[t], 4) - texts[t];
-                  attr->end_index = g_utf8_offset_to_pointer (texts[t], 11) - texts[t];
+                  attr->start_index = pb_utf8_offset_to_pointer (texts[t], 4) - texts[t];
+                  attr->end_index = pb_utf8_offset_to_pointer (texts[t], 11) - texts[t];
                   pango_attr_list_insert (attrs, attr);
                 }
                 break;
@@ -456,7 +458,7 @@ test_wrapping_reuse (void)
             pango_attr_list_unref (attrs);
             reference = pango_layout_copy (actual);
             pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
-            g_test_message ("text %d width %d wrap %d variant %d", t, widths[w], wrap, variant);
+            pango_test_message ("text %d width %d wrap %d variant %d", t, widths[w], wrap, variant);
             compare_layouts (actual, reference, variant != 4 || (t != 3 && t != 4));
             pango_object_unref (reference);
             pango_object_unref (actual);
@@ -467,16 +469,16 @@ test_wrapping_reuse (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/layout/bad.layout", test_bad_layout);
-  g_test_add_data_func ("/layout/large-wrapped-item", GINT_TO_POINTER (500000), test_large_wrapped_item);
-  g_test_add_data_func ("/layout/wrapped-item-125000", GINT_TO_POINTER (125000), test_large_wrapped_item);
-  g_test_add_data_func ("/layout/wrapped-item-250000", GINT_TO_POINTER (250000), test_large_wrapped_item);
+  pango_test_add_func ("/layout/bad.layout", test_bad_layout);
+  pango_test_add_data_func ("/layout/large-wrapped-item", GINT_TO_POINTER (500000), test_large_wrapped_item);
+  pango_test_add_data_func ("/layout/wrapped-item-125000", GINT_TO_POINTER (125000), test_large_wrapped_item);
+  pango_test_add_data_func ("/layout/wrapped-item-250000", GINT_TO_POINTER (250000), test_large_wrapped_item);
 
-  g_test_add_func ("/layout/wrapping-reuse", test_wrapping_reuse);
-  g_test_add_func ("/layout/wrapping-broken-syllables", test_wrapping_broken_syllables);
-  g_test_add_func ("/layout/wrapping-arabic-context", test_wrapping_arabic_context);
+  pango_test_add_func ("/layout/wrapping-reuse", test_wrapping_reuse);
+  pango_test_add_func ("/layout/wrapping-broken-syllables", test_wrapping_broken_syllables);
+  pango_test_add_func ("/layout/wrapping-arabic-context", test_wrapping_arabic_context);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

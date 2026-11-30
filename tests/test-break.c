@@ -19,11 +19,11 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -36,7 +36,7 @@
 static bool opt_hex_chars;
 
 static bool
-test_file (const char *filename, GString *string)
+test_file (const char *filename, PbString *string)
 {
   char *contents;
   size_t  length;
@@ -49,7 +49,7 @@ test_file (const char *filename, GString *string)
   int len2;
   char *p;
   int i;
-  GString *s1, *s2, *s3, *s4, *s5, *s6;
+  PbString *s1, *s2, *s3, *s4, *s5, *s6;
   int m;
   char *test;
   char *text;
@@ -57,7 +57,7 @@ test_file (const char *filename, GString *string)
   PangoLayout *layout;
   PangoLayout *layout2;
 
-  test_get_file_contents (filename, &contents, &length, &error);
+  pango_test_get_file_contents (filename, &contents, &length, &error);
   pango_assert_no_error (error);
 
   test = contents;
@@ -67,7 +67,7 @@ test_file (const char *filename, GString *string)
     test = strchr (test, '\n') + 1;
 
   length = strlen (test);
-  len = g_utf8_strlen (test, -1) + 1;
+  len = pb_utf8_strlen (test, -1) + 1;
 
   pango_parse_markup (test, -1, 0, &attributes, &text, NULL, &error);
   pango_assert_no_error (error);
@@ -81,16 +81,13 @@ test_file (const char *filename, GString *string)
 #if 0
   if (pango_layout_get_unknown_glyphs_count (layout) > 0)
     {
-      char *msg = g_strdup_printf ("Missing glyphs - skipping %s. Maybe fonts are missing?", filename);
-      if (g_test_initialized())
-        g_test_skip (msg);
-      else
-        g_warning ("%s", msg);
-      g_free (msg);
-      g_free (contents);
+      char *msg = pb_strdup_printf ("Missing glyphs - skipping %s. Maybe fonts are missing?", filename);
+      pango_test_skip (msg);
+      pb_free (msg);
+      pb_free (contents);
       pango_object_unref (layout);
       pango_attr_list_unref (attributes);
-      g_free (text);
+      pb_free (text);
       pango_object_unref (context);
       pango_object_unref (fontmap);
       return false;
@@ -100,48 +97,48 @@ test_file (const char *filename, GString *string)
   pango_layout_get_log_attrs (layout, &attrs, &len);
   attrs2 = pango_layout_get_log_attrs_readonly (layout, &len2);
 
-  g_assert_cmpint (len, ==, len2);
-  g_assert_true (memcmp (attrs, attrs2, sizeof (PangoLogAttr) * len) == 0);
+  pango_assert_cmpint (len, ==, len2);
+  pango_assert_true (memcmp (attrs, attrs2, sizeof (PangoLogAttr) * len) == 0);
   {
-    GError *gerror = NULL;
+    PangoError *gerror = NULL;
 
     if (!pango_validate_log_attrs (text, length, attrs, len, &gerror))
-      g_warning ("%s: Log attrs invalid: %s", filename, gerror->message);
-    g_clear_error (&gerror);
+      pb_warning ("%s: Log attrs invalid: %s", filename, gerror->message);
+    pango_clear_error (&gerror);
   }
   if (false)
     {
-//      g_assert_not_reached ();
+//      pango_assert_not_reached ();
     }
 
   layout2 = pango_layout_copy (layout);
   attrs2 = pango_layout_get_log_attrs_readonly (layout2, &len2);
 
-  g_assert_cmpint (len, ==, len2);
-  g_assert_true (memcmp (attrs, attrs2, sizeof (PangoLogAttr) * len) == 0);
+  pango_assert_cmpint (len, ==, len2);
+  pango_assert_true (memcmp (attrs, attrs2, sizeof (PangoLogAttr) * len) == 0);
 
   pango_object_unref (layout2);
 
-  s1 = g_string_new ("Breaks: ");
-  s2 = g_string_new ("Whitespace: ");
-  s3 = g_string_new ("Sentences:");
-  s4 = g_string_new ("Words:");
-  s5 = g_string_new ("Graphemes:");
-  s6 = g_string_new ("Hyphens:");
+  s1 = pb_string_new ("Breaks: ");
+  s2 = pb_string_new ("Whitespace: ");
+  s3 = pb_string_new ("Sentences:");
+  s4 = pb_string_new ("Words:");
+  s5 = pb_string_new ("Graphemes:");
+  s6 = pb_string_new ("Hyphens:");
 
-  g_string_append (string, "Text: ");
+  pb_string_append (string, "Text: ");
 
-  m = MAX (MAX (MAX (s1->len, s2->len), MAX (s3->len, s4->len)), s5->len);
+  m = PB_MAX (PB_MAX (PB_MAX (s1->len, s2->len), PB_MAX (s3->len, s4->len)), s5->len);
 
-  g_string_append_printf (s1, "%*s", (int)(m - s1->len), "");
-  g_string_append_printf (s2, "%*s", (int)(m - s2->len), "");
-  g_string_append_printf (s3, "%*s", (int)(m - s3->len), "");
-  g_string_append_printf (s4, "%*s", (int)(m - s4->len), "");
-  g_string_append_printf (s5, "%*s", (int)(m - s5->len), "");
-  g_string_append_printf (s6, "%*s", (int)(m - s6->len), "");
-  g_string_append_printf (string, "%*s", (int)(m - strlen ("Text: ")), "");
+  pb_string_append_printf (s1, "%*s", (int)(m - s1->len), "");
+  pb_string_append_printf (s2, "%*s", (int)(m - s2->len), "");
+  pb_string_append_printf (s3, "%*s", (int)(m - s3->len), "");
+  pb_string_append_printf (s4, "%*s", (int)(m - s4->len), "");
+  pb_string_append_printf (s5, "%*s", (int)(m - s5->len), "");
+  pb_string_append_printf (s6, "%*s", (int)(m - s6->len), "");
+  pb_string_append_printf (string, "%*s", (int)(m - strlen ("Text: ")), "");
 
-  for (i = 0, p = text; i < len; i++, p = g_utf8_next_char (p))
+  for (i = 0, p = text; i < len; i++, p = pb_utf8_next_char (p))
     {
       PangoLogAttr log = attrs[i];
       int b = 0;
@@ -153,157 +150,157 @@ test_file (const char *filename, GString *string)
 
       if (log.is_mandatory_break)
         {
-          g_string_append (s1, "L");
+          pb_string_append (s1, "L");
           b++;
         }
       else if (log.is_line_break)
         {
-          g_string_append (s1, "l");
+          pb_string_append (s1, "l");
           b++;
         }
       if (log.is_char_break)
         {
-          g_string_append (s1, "c");
+          pb_string_append (s1, "c");
           b++;
         }
 
       if (log.is_expandable_space)
         {
-          g_string_append (s2, "x");
+          pb_string_append (s2, "x");
           w++;
         }
       else if (log.is_white)
         {
-          g_string_append (s2, "w");
+          pb_string_append (s2, "w");
           w++;
         }
 
       if (log.is_sentence_boundary)
         {
-          g_string_append (s3, "b");
+          pb_string_append (s3, "b");
           s++;
         }
       if (log.is_sentence_start)
         {
-          g_string_append (s3, "s");
+          pb_string_append (s3, "s");
           s++;
         }
       if (log.is_sentence_end)
         {
-          g_string_append (s3, "e");
+          pb_string_append (s3, "e");
           s++;
         }
 
       if (log.is_word_boundary)
         {
-          g_string_append (s4, "b");
+          pb_string_append (s4, "b");
           o++;
         }
       if (log.is_word_start)
         {
-          g_string_append (s4, "s");
+          pb_string_append (s4, "s");
           o++;
         }
       if (log.is_word_end)
         {
-          g_string_append (s4, "e");
+          pb_string_append (s4, "e");
           o++;
         }
 
       if (log.is_cursor_position)
         {
-          g_string_append (s5, "b");
+          pb_string_append (s5, "b");
           g++;
         }
 
       if (log.break_removes_preceding)
         {
-          g_string_append (s6, "r");
+          pb_string_append (s6, "r");
           h++;
         }
       if (log.break_inserts_hyphen)
         {
-          g_string_append (s6, "i");
+          pb_string_append (s6, "i");
           h++;
         }
 
-      m = MAX (MAX (MAX (b, w), MAX (o, s)), MAX (g, h));
+      m = PB_MAX (PB_MAX (PB_MAX (b, w), PB_MAX (o, s)), PB_MAX (g, h));
 
-      g_string_append_printf (string, "%*s", m, "");
-      g_string_append_printf (s1, "%*s", m - b, "");
-      g_string_append_printf (s2, "%*s", m - w, "");
-      g_string_append_printf (s3, "%*s", m - s, "");
-      g_string_append_printf (s4, "%*s", m - o, "");
-      g_string_append_printf (s5, "%*s", m - g, "");
-      g_string_append_printf (s6, "%*s", m - h, "");
+      pb_string_append_printf (string, "%*s", m, "");
+      pb_string_append_printf (s1, "%*s", m - b, "");
+      pb_string_append_printf (s2, "%*s", m - w, "");
+      pb_string_append_printf (s3, "%*s", m - s, "");
+      pb_string_append_printf (s4, "%*s", m - o, "");
+      pb_string_append_printf (s5, "%*s", m - g, "");
+      pb_string_append_printf (s6, "%*s", m - h, "");
 
       if (i < len - 1)
         {
-          uint32_t ch = g_utf8_get_char (p);
+          uint32_t ch = pb_utf8_get_char (p);
           if (ch == 0x20)
             {
-              g_string_append (string, "[ ]");
-              g_string_append (s1, "   ");
-              g_string_append (s2, "   ");
-              g_string_append (s3, "   ");
-              g_string_append (s4, "   ");
-              g_string_append (s5, "   ");
-              g_string_append (s6, "   ");
+              pb_string_append (string, "[ ]");
+              pb_string_append (s1, "   ");
+              pb_string_append (s2, "   ");
+              pb_string_append (s3, "   ");
+              pb_string_append (s4, "   ");
+              pb_string_append (s5, "   ");
+              pb_string_append (s6, "   ");
             }
           else if (!opt_hex_chars &&
-                   g_unichar_isgraph (ch) &&
-                   !(g_unichar_type (ch) == G_UNICODE_LINE_SEPARATOR ||
-                     g_unichar_type (ch) == G_UNICODE_PARAGRAPH_SEPARATOR))
+                   pango_test_unichar_isgraph (ch) &&
+                   !(pb_unichar_type (ch) == PB_UNICODE_LINE_SEPARATOR ||
+                     pb_unichar_type (ch) == PB_UNICODE_PARAGRAPH_SEPARATOR))
             {
-              g_string_append_unichar (string, 0x2066); // LRI
-              g_string_append_unichar (string, ch);
-              g_string_append_unichar (string, 0x2069); // PDI
-              g_string_append (s1, " ");
-              g_string_append (s2, " ");
-              g_string_append (s3, " ");
-              g_string_append (s4, " ");
-              g_string_append (s5, " ");
-              g_string_append (s6, " ");
+              pb_string_append_unichar (string, 0x2066); // LRI
+              pb_string_append_unichar (string, ch);
+              pb_string_append_unichar (string, 0x2069); // PDI
+              pb_string_append (s1, " ");
+              pb_string_append (s2, " ");
+              pb_string_append (s3, " ");
+              pb_string_append (s4, " ");
+              pb_string_append (s5, " ");
+              pb_string_append (s6, " ");
             }
           else
             {
-              char *str = g_strdup_printf ("[%#04x]", ch);
-              g_string_append (string, str);
-              g_string_append_printf (s1, "%*s", (int)strlen (str), "");
-              g_string_append_printf (s2, "%*s", (int)strlen (str), "");
-              g_string_append_printf (s3, "%*s", (int)strlen (str), "");
-              g_string_append_printf (s4, "%*s", (int)strlen (str), "");
-              g_string_append_printf (s5, "%*s", (int)strlen (str), "");
-              g_string_append_printf (s6, "%*s", (int)strlen (str), "");
-              g_free (str);
+              char *str = pb_strdup_printf ("[%#04x]", ch);
+              pb_string_append (string, str);
+              pb_string_append_printf (s1, "%*s", (int)strlen (str), "");
+              pb_string_append_printf (s2, "%*s", (int)strlen (str), "");
+              pb_string_append_printf (s3, "%*s", (int)strlen (str), "");
+              pb_string_append_printf (s4, "%*s", (int)strlen (str), "");
+              pb_string_append_printf (s5, "%*s", (int)strlen (str), "");
+              pb_string_append_printf (s6, "%*s", (int)strlen (str), "");
+              pb_free (str);
             }
         }
     }
-  g_string_append (string, "\n");
-  g_string_append_len (string, s1->str, s1->len);
-  g_string_append (string, "\n");
-  g_string_append_len (string, s2->str, s2->len);
-  g_string_append (string, "\n");
-  g_string_append_len (string, s3->str, s3->len);
-  g_string_append (string, "\n");
-  g_string_append_len (string, s4->str, s4->len);
-  g_string_append (string, "\n");
-  g_string_append_len (string, s5->str, s5->len);
-  g_string_append (string, "\n");
-  g_string_append_len (string, s6->str, s6->len);
-  g_string_append (string, "\n");
+  pb_string_append (string, "\n");
+  pb_string_append_len (string, s1->str, s1->len);
+  pb_string_append (string, "\n");
+  pb_string_append_len (string, s2->str, s2->len);
+  pb_string_append (string, "\n");
+  pb_string_append_len (string, s3->str, s3->len);
+  pb_string_append (string, "\n");
+  pb_string_append_len (string, s4->str, s4->len);
+  pb_string_append (string, "\n");
+  pb_string_append_len (string, s5->str, s5->len);
+  pb_string_append (string, "\n");
+  pb_string_append_len (string, s6->str, s6->len);
+  pb_string_append (string, "\n");
 
-  g_string_free (s1, true);
-  g_string_free (s2, true);
-  g_string_free (s3, true);
-  g_string_free (s4, true);
-  g_string_free (s5, true);
-  g_string_free (s6, true);
+  pb_string_free (s1, true);
+  pb_string_free (s2, true);
+  pb_string_free (s3, true);
+  pb_string_free (s4, true);
+  pb_string_free (s5, true);
+  pb_string_free (s6, true);
 
   pango_object_unref (layout);
-  g_free (attrs);
-  g_free (contents);
-  g_free (text);
+  pb_free (attrs);
+  pb_free (contents);
+  pb_free (text);
   pango_attr_list_unref (attributes);
   pango_object_unref (context);
   pango_object_unref (fontmap);
@@ -316,13 +313,13 @@ get_expected_filename (const char *filename)
 {
   char *f, *p, *expected;
 
-  f = g_strdup (filename);
+  f = pb_strdup (filename);
   p = strstr (f, ".break");
   if (p)
     *p = 0;
-  expected = g_strconcat (f, ".expected", NULL);
+  expected = pb_strconcat (f, ".expected", NULL);
 
-  g_free (f);
+  pb_free (f);
 
   return expected;
 }
@@ -333,26 +330,26 @@ test_break (const void * d)
   const char *filename = d;
   char *expected_file;
   PangoError *error = NULL;
-  GString *dump;
+  PbString *dump;
   char *diff;
 
-  char *old_locale = g_strdup (setlocale (LC_ALL, NULL));
+  char *old_locale = pb_strdup (setlocale (LC_ALL, NULL));
   setlocale (LC_ALL, "en_US.UTF-8");
   if (strstr (setlocale (LC_ALL, NULL), "en_US") == NULL)
     {
-      char *msg = g_strdup_printf ("Locale en_US.UTF-8 not available, skipping break %s", filename);
-      g_test_skip (msg);
-      g_free (msg);
-      g_free (old_locale);
+      char *msg = pb_strdup_printf ("Locale en_US.UTF-8 not available, skipping break %s", filename);
+      pango_test_skip (msg);
+      pb_free (msg);
+      pb_free (old_locale);
       return;
     }
 
-  dump = g_string_sized_new (0);
+  dump = pb_string_sized_new (0);
 
   if (!test_file (filename, dump))
     {
-      g_free (old_locale);
-      g_string_free (dump, true);
+      pb_free (old_locale);
+      pb_string_free (dump, true);
       return;
     }
 
@@ -362,64 +359,51 @@ test_break (const void * d)
   pango_assert_no_error (error);
 
   setlocale (LC_ALL, old_locale);
-  g_free (old_locale);
+  pb_free (old_locale);
 
   if (diff && diff[0])
     {
-      char **lines = g_strsplit (diff, "\n", -1);
+      char **lines = pb_strsplit (diff, "\n", -1);
       const char *line;
       int i = 0;
 
-      g_test_message ("Contents don't match expected contents");
+      pango_test_message ("Contents don't match expected contents");
 
       for (line = lines[0]; line != NULL; line = lines[++i])
-        g_test_message ("%s", line);
+        pango_test_message ("%s", line);
 
-      g_test_fail ();
+      pango_test_fail ();
 
-      g_strfreev (lines);
+      pb_strfreev (lines);
     }
 
-  g_free (diff);
-  g_string_free (dump, true);
-  g_free (expected_file);
+  pb_free (diff);
+  pb_string_free (dump, true);
+  pb_free (expected_file);
 }
 
 int
 main (int argc, char *argv[])
 {
-  GDir *dir;
+  char **names;
   PangoError *error = NULL;
   const char *name;
   char *path;
   bool opt_legend = 0;
-  GOptionContext *option_context;
-  GOptionEntry entries[] = {
-    { "hex-chars", 0, 0, G_OPTION_ARG_NONE, &opt_hex_chars, "Print all chars in hex", NULL },
-    { "legend", 0, 0, G_OPTION_ARG_NONE, &opt_legend, "Explain the output", NULL },
-    { NULL, 0 },
+  PangoTestOption entries[] = {
+    { "hex-chars", PANGO_TEST_OPT_BOOL, &opt_hex_chars, "Print all chars in hex" },
+    { "legend", PANGO_TEST_OPT_BOOL, &opt_legend, "Explain the output" },
+    { NULL, PANGO_TEST_OPT_BOOL, NULL, NULL },
   };
 
-  option_context = g_option_context_new ("");
-  g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, true);
-  {
-    GError *gerror = NULL;
-
-    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
-      {
-        g_error ("failed to parse options: %s", gerror->message);
-        return 1;
-      }
-  }
-  g_option_context_free (option_context);
+  pango_test_parse_options (&argc, &argv, entries);
 
   setlocale (LC_ALL, "");
 
   if (opt_legend)
     {
-      g_print ("test-break uses the following symbols for log attrs\n\n");
-      g_print ("Breaks:                 Words:                  Graphemes:\n"
+      pb_print ("test-break uses the following symbols for log attrs\n\n");
+      pb_print ("Breaks:                 Words:                  Graphemes:\n"
                " L - mandatory break     b - word boundary       b - grapheme boundary\n"
                " l - line break          s - word start\n"
                " c - char break          e - word end\n"
@@ -433,24 +417,24 @@ main (int argc, char *argv[])
 
   if (argc > 1 && argv[1][0] != '-')
     {
-      GString *string;
+      PbString *string;
 
-      string = g_string_sized_new (0);
+      string = pb_string_sized_new (0);
       test_file (argv[1], string);
-      g_print ("%s", string->str);
+      pb_print ("%s", string->str);
 
-      g_string_free (string, true);
+      pb_string_free (string, true);
 
       return 0;
     }
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  path = g_test_build_filename (G_TEST_DIST, "breaks", NULL);
-  dir = test_dir_open (path, &error);
-  g_free (path);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "breaks", NULL);
+  names = pango_test_list_dir (path, &error);
+  pb_free (path);
   pango_assert_no_error (error);
-  while ((name = g_dir_read_name (dir)) != NULL)
+  for (unsigned int ni = 0; (name = names[ni]) != NULL; ni++)
     {
       if (!strstr (name, "break"))
         continue;
@@ -461,12 +445,12 @@ main (int argc, char *argv[])
         continue;
 #endif
 
-      path = g_strdup_printf ("/break/%s", name);
-      g_test_add_data_func_full (path, g_test_build_filename (G_TEST_DIST, "breaks", name, NULL),
-                                 test_break, g_free);
-      g_free (path);
+      path = pb_strdup_printf ("/break/%s", name);
+      pango_test_add_data_func_full (path, pango_test_build_filename (PANGO_TEST_DIST, "breaks", name, NULL),
+                                 test_break, pb_free);
+      pb_free (path);
     }
-  g_dir_close (dir);
+  pb_strfreev (names);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

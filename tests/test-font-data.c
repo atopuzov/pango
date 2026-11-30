@@ -292,9 +292,9 @@ do { \
                   s, \
                   ar->x, ar->y, ar->width, ar->height, \
                   br->x, br->y, br->width, br->height); \
-      g_assertion_message (G_LOG_DOMAIN, __FILE__, __LINE__, __func__, msg); \
+      pango_test_assertion_failed (__FILE__, __LINE__, __func__, "%s", msg); \
     } \
-} G_STMT_END
+} while (0)
 
 static void
 test_boxes_glyph_metrics (void)

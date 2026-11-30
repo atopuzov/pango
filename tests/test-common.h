@@ -1,12 +1,7 @@
 #ifndef __TEST_COMMON_H__
 #define __TEST_COMMON_H__
 
-#include <glib.h>
-#include <pango/pango.h>
-
-#include "test-error.h"
-
-GDir *test_dir_open (const char *path, PangoError **error);
+#include "pango-test.h"
 
 char * diff_with_file (const char  *file,
                        char        *text,
@@ -22,15 +17,15 @@ bool file_has_prefix (const char  *file,
                           PangoError     **error);
 
 void print_attribute (PangoAttribute *attr,
-                      GString        *string);
+                      PbString        *string);
 
 void print_attributes (PangoSList        *attrs,
-                       GString       *string);
+                       PbString       *string);
 
 void print_attr_list (PangoAttrList  *attrs,
-                      GString        *string);
+                      PbString        *string);
 
-const char *get_script_name (GUnicodeScript s);
+const char *get_script_name (PbUnicodeScript s);
 
 PangoFontMap *get_font_map_with_cantarell (void);
 

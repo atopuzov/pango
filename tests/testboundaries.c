@@ -23,11 +23,11 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include "test-error.h"
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -50,9 +50,9 @@ static const char *line_end = NULL;
 typedef void (* CharForeachFunc) (uint32_t      wc,
 				  uint32_t      prev_wc,
 				  uint32_t      next_wc,
-				  GUnicodeType  type,
-				  GUnicodeType  prev_type,
-				  GUnicodeType  next_type,
+				  PbUnicodeType  type,
+				  PbUnicodeType  prev_type,
+				  PbUnicodeType  next_type,
 				  PangoLogAttr *attr,
 				  PangoLogAttr *prev_attr,
 				  PangoLogAttr *next_attr,
@@ -70,8 +70,8 @@ log_attr_foreach (const char     *text,
   int i = 0;
   uint32_t prev_wc;
   uint32_t next_wc;
-  GUnicodeType prev_type;
-  GUnicodeType next_type;
+  PbUnicodeType prev_type;
+  PbUnicodeType next_type;
 
   if (next == end)
     return;
@@ -79,18 +79,18 @@ log_attr_foreach (const char     *text,
   offset = 0;
   line = 1;
 
-  prev_type = (GUnicodeType) -1;
+  prev_type = (PbUnicodeType) -1;
   prev_wc = 0;
 
-  next_wc = g_utf8_get_char (next);
-  next_type = g_unichar_type (next_wc);
+  next_wc = pb_utf8_get_char (next);
+  next_type = pb_unichar_type (next_wc);
 
   line_start = text;
   line_end = text;
 
   while (next_wc != 0)
     {
-      GUnicodeType type;
+      PbUnicodeType type;
       uint32_t wc;
 
       wc = next_wc;
@@ -98,16 +98,16 @@ log_attr_foreach (const char     *text,
 
       current_wc = wc;
 
-      next = g_utf8_next_char (next);
+      next = pb_utf8_next_char (next);
       line_end = next;
 
       if (next >= end)
 	next_wc = 0;
       else
-	next_wc = g_utf8_get_char (next);
+	next_wc = pb_utf8_get_char (next);
 
       if (next_wc)
-	next_type = g_unichar_type (next_wc);
+	next_type = pb_unichar_type (next_wc);
 
       (* func) (wc, prev_wc, next_wc,
 		type, prev_type, next_type,
@@ -134,56 +134,56 @@ static void
 check_line_char (uint32_t      wc,
 		 uint32_t      prev_wc,
 		 uint32_t      next_wc,
-		 GUnicodeType  type,
-		 GUnicodeType  prev_type,
-		 GUnicodeType  next_type,
+		 PbUnicodeType  type,
+		 PbUnicodeType  prev_type,
+		 PbUnicodeType  next_type,
 		 PangoLogAttr *attr,
 		 PangoLogAttr *prev_attr,
 		 PangoLogAttr *next_attr,
 		 void *      data)
 {
-  GUnicodeBreakType break_type;
-  GUnicodeBreakType prev_break_type;
+  PbUnicodeBreakType break_type;
+  PbUnicodeBreakType prev_break_type;
 
-  break_type = g_unichar_break_type (wc);
+  break_type = pb_unichar_break_type (wc);
   if (prev_wc)
-    prev_break_type = g_unichar_break_type (prev_wc);
+    prev_break_type = pb_unichar_break_type (prev_wc);
   else
-    prev_break_type = G_UNICODE_BREAK_UNKNOWN;
+    prev_break_type = PB_UNICODE_BREAK_UNKNOWN;
 
   if (wc == '\n')
     {
       if (prev_wc == '\r')
 	{
-          if (g_test_verbose ()) if (g_test_verbose ()) g_test_message ("Do not line break between \\r and \\n");
-          g_assert_false (attr->is_line_break);
+          if (pango_test_verbose ()) if (pango_test_verbose ()) pango_test_message ("Do not line break between \\r and \\n");
+          pango_assert_false (attr->is_line_break);
 	}
 
       if (next_attr != NULL)
         {
-          if (g_test_verbose ()) g_test_message ("Line break after \\n");
-          g_assert_true (next_attr->is_line_break);
+          if (pango_test_verbose ()) pango_test_message ("Line break after \\n");
+          pango_assert_true (next_attr->is_line_break);
 	}
     }
 
   if (attr->is_line_break)
     {
-      if (g_test_verbose ()) g_test_message ("first char in string should not be marked as a line break");
-      g_assert_false (prev_wc == 0);
+      if (pango_test_verbose ()) pango_test_message ("first char in string should not be marked as a line break");
+      pango_assert_false (prev_wc == 0);
     }
 
-  if (break_type == G_UNICODE_BREAK_SPACE)
+  if (break_type == PB_UNICODE_BREAK_SPACE)
     {
-      if (g_test_verbose ()) g_test_message ("can't break lines before a space unless a mandatory break char precedes it or a combining mark follows; prev char was: " CHFORMAT, prev_wc);
-      g_assert_false (attr->is_line_break && prev_attr != NULL &&
+      if (pango_test_verbose ()) pango_test_message ("can't break lines before a space unless a mandatory break char precedes it or a combining mark follows; prev char was: " CHFORMAT, prev_wc);
+      pango_assert_false (attr->is_line_break && prev_attr != NULL &&
                       !attr->is_mandatory_break &&
-                      !(next_wc && g_unichar_break_type (next_wc) == G_UNICODE_BREAK_COMBINING_MARK));
+                      !(next_wc && pb_unichar_break_type (next_wc) == PB_UNICODE_BREAK_COMBINING_MARK));
     }
 
   if (attr->is_mandatory_break)
     {
-      if (g_test_verbose ()) g_test_message ("mandatory breaks must also be marked as regular breaks");
-      g_assert_true (attr->is_line_break);
+      if (pango_test_verbose ()) pango_test_message ("mandatory breaks must also be marked as regular breaks");
+      pango_assert_true (attr->is_line_break);
     }
 
 
@@ -192,21 +192,21 @@ check_line_char (uint32_t      wc,
    * be that hard to do.
    */
 
-  if (g_test_verbose ()) g_test_message ("can't break between two open punctuation chars");
-  g_assert_false (break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
-                  prev_break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
+  if (pango_test_verbose ()) pango_test_message ("can't break between two open punctuation chars");
+  pango_assert_false (break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
+                  prev_break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
                   attr->is_line_break &&
                   !attr->is_mandatory_break);
 
-  if (g_test_verbose ()) g_test_message ("can't break between two close punctuation chars");
-  g_assert_false (break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION &&
-                  prev_break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION &&
+  if (pango_test_verbose ()) pango_test_message ("can't break between two close punctuation chars");
+  pango_assert_false (break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION &&
+                  prev_break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION &&
                   attr->is_line_break &&
                   !attr->is_mandatory_break);
 
-  if (g_test_verbose ()) g_test_message ("can't break letter-quotemark sequence");
-  g_assert_false (break_type == G_UNICODE_BREAK_QUOTATION &&
-                  prev_break_type == G_UNICODE_BREAK_ALPHABETIC &&
+  if (pango_test_verbose ()) pango_test_message ("can't break letter-quotemark sequence");
+  pango_assert_false (break_type == PB_UNICODE_BREAK_QUOTATION &&
+                  prev_break_type == PB_UNICODE_BREAK_ALPHABETIC &&
                   attr->is_line_break &&
                   !attr->is_mandatory_break);
 }
@@ -260,13 +260,13 @@ print_sentences (const char   *text,
     {
       if (attrs[i].is_sentence_boundary)
 	{
-	  char *s = g_strndup (last, p - last);
+	  char *s = pb_strndup (last, p - last);
 	  printf ("%s\n", s);
-	  g_free (s);
+	  pb_free (s);
 	  last = p;
 	}
 
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
       ++i;
     }
 }
@@ -278,10 +278,10 @@ check_invariants (const char *text)
   int len;
   PangoLogAttr *attrs;
 
-  g_assert_true (g_utf8_validate (text, -1, NULL));
+  pango_assert_true (pb_utf8_validate (text, -1, NULL));
 
-  len = g_utf8_strlen (text, -1);
-  attrs = g_new0 (PangoLogAttr, len + 1);
+  len = pb_utf8_strlen (text, -1);
+  attrs = pb_new0 (PangoLogAttr, len + 1);
 
   pango_get_log_attrs (text,
 		       -1,
@@ -299,7 +299,7 @@ check_invariants (const char *text)
   print_sentences (text, attrs);
 #endif
 
-  g_free (attrs);
+  pb_free (attrs);
 }
 
 static void
@@ -309,24 +309,24 @@ test_boundaries (void)
   PangoError *error = NULL;
   char *text;
 
-  filename = g_test_get_filename (G_TEST_DIST, "boundaries.utf8", NULL);
+  filename = pango_test_get_filename (PANGO_TEST_DIST, "boundaries.utf8", NULL);
 
-  if (g_test_verbose ()) g_test_message ("sample file: %s\n", filename);
+  if (pango_test_verbose ()) pango_test_message ("sample file: %s\n", filename);
 
-  test_get_file_contents (filename, &text, NULL, &error);
+  pango_test_get_file_contents (filename, &text, NULL, &error);
   pango_assert_no_error (error);
 
   check_invariants (text);
 
-  g_free (text);
+  pb_free (text);
 }
 
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/text/boundaries", test_boundaries);
+  pango_test_add_func ("/text/boundaries", test_boundaries);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

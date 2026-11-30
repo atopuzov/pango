@@ -20,8 +20,6 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#undef G_DISABLE_ASSERT
-#undef G_LOG_DOMAIN
 
 #include <stdarg.h>
 #include <stdio.h>

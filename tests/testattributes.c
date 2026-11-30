@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include "test-error.h"
 #include "pango/pango-enum-tables-private.h"
@@ -30,7 +30,7 @@ test_copy (PangoAttribute *attr)
   PangoAttribute *a;
 
   a = pango_attribute_copy (attr);
-  g_assert_true (pango_attribute_equal (attr, a));
+  pango_assert_true (pango_attribute_equal (attr, a));
   pango_attribute_destroy (a);
   pango_attribute_destroy (attr);
 }
@@ -93,8 +93,8 @@ test_attributes_equal (void)
   attr3->start_index = 1;
   attr3->end_index = 2;
 
-  g_assert_true (!pango_attribute_equal (attr1, attr2));
-  g_assert_true (pango_attribute_equal (attr2, attr3));
+  pango_assert_true (!pango_attribute_equal (attr1, attr2));
+  pango_assert_true (pango_attribute_equal (attr2, attr3));
 
   pango_attribute_destroy (attr1);
   pango_attribute_destroy (attr2);
@@ -108,12 +108,12 @@ test_attributes_register (void)
   const PbEnumTable *table = PB_ENUM_TABLE (PangoAttrType);
 
   type = pango_attr_type_register ("my-attribute");
-  g_assert_cmpstr (pango_attr_type_get_name (type), ==, "my-attribute");
+  pango_assert_cmpstr (pango_attr_type_get_name (type), ==, "my-attribute");
 
   for (unsigned int i = 0; i < table->n_values; i++)
     {
-      g_assert_cmpint (type, !=, table->values[i].value);
-      g_assert_null (pango_attr_type_get_name (table->values[i].value));
+      pango_assert_cmpint (type, !=, table->values[i].value);
+      pango_assert_null (pango_attr_type_get_name (table->values[i].value));
     }
 }
 
@@ -132,35 +132,35 @@ test_binding (PangoAttribute *attr)
   switch (attr_base[attr->klass->type])
     {
     case INT:
-      g_assert_nonnull (pango_attribute_as_int (attr));
+      pango_assert_nonnull (pango_attribute_as_int (attr));
       break;
     case LANGUAGE:
-      g_assert_nonnull (pango_attribute_as_language (attr));
+      pango_assert_nonnull (pango_attribute_as_language (attr));
       break;
     case STRING:
-      g_assert_nonnull (pango_attribute_as_string (attr));
+      pango_assert_nonnull (pango_attribute_as_string (attr));
       break;
     case SIZE:
-      g_assert_nonnull (pango_attribute_as_size (attr));
+      pango_assert_nonnull (pango_attribute_as_size (attr));
       break;
     case FONT_DESC:
-      g_assert_nonnull (pango_attribute_as_font_desc (attr));
+      pango_assert_nonnull (pango_attribute_as_font_desc (attr));
       break;
     case COLOR:
-      g_assert_nonnull (pango_attribute_as_color (attr));
+      pango_assert_nonnull (pango_attribute_as_color (attr));
       break;
     case SHAPE:
-      g_assert_nonnull (pango_attribute_as_shape (attr));
+      pango_assert_nonnull (pango_attribute_as_shape (attr));
       break;
     case FLOAT:
-      g_assert_nonnull (pango_attribute_as_float (attr));
+      pango_assert_nonnull (pango_attribute_as_float (attr));
       break;
     case FONT_FEATURES:
-      g_assert_nonnull (pango_attribute_as_font_features (attr));
+      pango_assert_nonnull (pango_attribute_as_font_features (attr));
       break;
     case INVALID:
     default:
-      g_assert_not_reached ();
+      pango_assert_not_reached ();
     }
 
   pango_attribute_destroy (attr);
@@ -222,15 +222,15 @@ assert_attributes (PangoSList     *attrs,
   list2 = pango_attr_list_from_string (expected);
   attrs2 = pango_attr_list_get_attributes (list2);
 
-  if (g_slist_length (attrs) != g_slist_length (attrs2))
-    g_assert_not_reached ();
+  if (pb_slist_length (attrs) != pb_slist_length (attrs2))
+    pango_assert_not_reached ();
 
   for (l = attrs, l2 = attrs2; l; l = l->next, l2 = l2->next)
     {
       PangoAttribute *a = l->data;
       PangoAttribute *a2 = l2->data;
       if (!pango_attribute_equal (a, a2))
-        g_assert_not_reached ();
+        pango_assert_not_reached ();
     }
 
   pango_slist_free_full (attrs2, (PangoDestroyNotify)pango_attribute_destroy);
@@ -248,7 +248,7 @@ assert_attr_list_order (PangoAttrList *list)
   for (l = attrs; l; l = l->next)
     {
       PangoAttribute *attr = l->data;
-      g_assert_cmpint (start, <=, attr->start_index);
+      pango_assert_cmpint (start, <=, attr->start_index);
       start = attr->start_index;
     }
 
@@ -267,10 +267,10 @@ assert_attr_list (PangoAttrList *list,
   if (!pango_attr_list_equal (list, list2))
     {
       char *s = pango_attr_list_to_string (list);
-      g_print ("-----\nattribute list mismatch\nexpected:\n%s\n-----\nreceived:\n%s\n-----\n",
+      pb_print ("-----\nattribute list mismatch\nexpected:\n%s\n-----\nreceived:\n%s\n-----\n",
                expected, s);
-      g_free (s);
-      g_assert_not_reached ();
+      pb_free (s);
+      pango_assert_not_reached ();
     }
 
   pango_attr_list_unref (list2);
@@ -296,7 +296,7 @@ attribute_from_string (const char *str)
 
   list = pango_attr_list_from_string (str);
   attrs = pango_attr_list_get_attributes (list);
-  g_assert_true (attrs->next == NULL);
+  pango_assert_true (attrs->next == NULL);
 
   attr = attrs->data;
 
@@ -324,7 +324,7 @@ test_list (void)
   list2 = pango_attr_list_from_string ("0 -1 size 10\n"
                                        "0 -1 size 20\n"
                                        "0 -1 size 30\n");
-  g_assert_true (pango_attr_list_equal (list, list2));
+  pango_assert_true (pango_attr_list_equal (list, list2));
   pango_attr_list_unref (list2);
 
   assert_attr_list (list, "0 -1 size 10\n"
@@ -474,9 +474,9 @@ test_list_change5 (void)
 
   /* insertion with joining */
   attr = attribute_from_string ("5 15 style italic");
-  g_assert_cmpint (attr->start_index, ==, 5);
-  g_assert_cmpint (attr->end_index, ==, 15);
-  g_assert_cmpint (((PangoAttrInt *)attr)->value, ==, PANGO_STYLE_ITALIC);
+  pango_assert_cmpint (attr->start_index, ==, 5);
+  pango_assert_cmpint (attr->end_index, ==, 15);
+  pango_assert_cmpint (((PangoAttrInt *)attr)->value, ==, PANGO_STYLE_ITALIC);
   pango_attr_list_change (list, attr);
 
   assert_attr_list (list, "0 3 weight ultrabold\n"
@@ -717,7 +717,7 @@ test_list_splice2 (void)
 
   pango_attr_list_splice (list, other, 11, 5);
 
-  g_assert_null (pango_attr_list_get_attributes (list));
+  pango_assert_null (pango_attr_list_get_attributes (list));
 
   attr = attribute_from_string ("0 -1 size 10");
   pango_attr_list_insert (other, attr);
@@ -782,10 +782,10 @@ test_list_filter (void)
                                       "20 -1 weight 700\n");
 
   out = pango_attr_list_filter (list, never_true, NULL);
-  g_assert_null (out);
+  pango_assert_null (out);
 
   out = pango_attr_list_filter (list, just_weight, NULL);
-  g_assert_nonnull (out);
+  pango_assert_nonnull (out);
 
   assert_attr_list (list, "0 -1 size 10\n"
                           "10 20 stretch condensed\n");
@@ -808,8 +808,8 @@ test_iter (void)
   list = pango_attr_list_new ();
   iter = pango_attr_list_get_iterator (list);
 
-  g_assert_false (pango_attr_iterator_next (iter));
-  g_assert_null (pango_attr_iterator_get_attrs (iter));
+  pango_assert_false (pango_attr_iterator_next (iter));
+  pango_assert_null (pango_attr_iterator_get_attrs (iter));
   pango_attr_iterator_destroy (iter);
   pango_attr_list_unref (list);
 
@@ -824,31 +824,31 @@ test_iter (void)
   iter = pango_attr_list_get_iterator (list);
   copy = pango_attr_iterator_copy (iter);
   pango_attr_iterator_range (iter, &start, &end);
-  g_assert_cmpint (start, ==, 0);
-  g_assert_cmpint (end, ==, 10);
-  g_assert_true (pango_attr_iterator_next (iter));
+  pango_assert_cmpint (start, ==, 0);
+  pango_assert_cmpint (end, ==, 10);
+  pango_assert_true (pango_attr_iterator_next (iter));
   pango_attr_iterator_range (iter, &start, &end);
-  g_assert_cmpint (start, ==, 10);
-  g_assert_cmpint (end, ==, 20);
-  g_assert_true (pango_attr_iterator_next (iter));
+  pango_assert_cmpint (start, ==, 10);
+  pango_assert_cmpint (end, ==, 20);
+  pango_assert_true (pango_attr_iterator_next (iter));
   pango_attr_iterator_range (iter, &start, &end);
-  g_assert_cmpint (start, ==, 20);
-  g_assert_cmpint (end, ==, 30);
-  g_assert_true (pango_attr_iterator_next (iter));
+  pango_assert_cmpint (start, ==, 20);
+  pango_assert_cmpint (end, ==, 30);
+  pango_assert_true (pango_attr_iterator_next (iter));
   pango_attr_iterator_range (iter, &start, &end);
-  g_assert_cmpint (start, ==, 30);
-  g_assert_cmpint (end, ==, G_MAXINT);
-  g_assert_true (pango_attr_iterator_next (iter));
+  pango_assert_cmpint (start, ==, 30);
+  pango_assert_cmpint (end, ==, INT_MAX);
+  pango_assert_true (pango_attr_iterator_next (iter));
   pango_attr_iterator_range (iter, &start, &end);
-  g_assert_cmpint (start, ==, G_MAXINT);
-  g_assert_cmpint (end, ==, G_MAXINT);
-  g_assert_true (!pango_attr_iterator_next (iter));
+  pango_assert_cmpint (start, ==, INT_MAX);
+  pango_assert_cmpint (end, ==, INT_MAX);
+  pango_assert_true (!pango_attr_iterator_next (iter));
 
   pango_attr_iterator_destroy (iter);
 
   pango_attr_iterator_range (copy, &start, &end);
-  g_assert_cmpint (start, ==, 0);
-  g_assert_cmpint (end, ==, 10);
+  pango_assert_cmpint (start, ==, 0);
+  pango_assert_cmpint (end, ==, 10);
   pango_attr_iterator_destroy (copy);
 
   pango_attr_list_unref (list);
@@ -872,17 +872,17 @@ test_iter_get (void)
   iter = pango_attr_list_get_iterator (list);
   pango_attr_iterator_next (iter);
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_SIZE);
-  g_assert_nonnull (attr);
-  g_assert_cmpuint (attr->start_index, ==, 0);
-  g_assert_cmpuint (attr->end_index, ==, G_MAXUINT);
+  pango_assert_nonnull (attr);
+  pango_assert_cmpuint (attr->start_index, ==, 0);
+  pango_assert_cmpuint (attr->end_index, ==, UINT_MAX);
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_STRETCH);
-  g_assert_nonnull (attr);
-  g_assert_cmpuint (attr->start_index, ==, 10);
-  g_assert_cmpuint (attr->end_index, ==, 30);
+  pango_assert_nonnull (attr);
+  pango_assert_cmpuint (attr->start_index, ==, 10);
+  pango_assert_cmpuint (attr->end_index, ==, 30);
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_WEIGHT);
-  g_assert_null (attr);
+  pango_assert_null (attr);
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_GRAVITY);
-  g_assert_null (attr);
+  pango_assert_null (attr);
 
   pango_attr_iterator_destroy (iter);
   pango_attr_list_unref (list);
@@ -919,9 +919,9 @@ test_iter_get_font (void)
   desc = pango_font_description_new ();
   pango_attr_iterator_get_font (iter, desc, &lang, &attrs);
   desc2 = pango_font_description_from_string ("Times 10");
-  g_assert_true (pango_font_description_equal (desc, desc2));
-  g_assert_null (lang);
-  g_assert_null (attrs);
+  pango_assert_true (pango_font_description_equal (desc, desc2));
+  pango_assert_null (lang);
+  pango_assert_null (attrs);
   pango_font_description_free (desc);
   pango_font_description_free (desc2);
 
@@ -929,10 +929,10 @@ test_iter_get_font (void)
   desc = pango_font_description_new ();
   pango_attr_iterator_get_font (iter, desc, &lang, &attrs);
   desc2 = pango_font_description_from_string ("Times Condensed 10px");
-  g_assert_true (pango_font_description_equal (desc, desc2));
-  g_assert_nonnull (lang);
-  g_assert_cmpstr (pango_language_to_string (lang), ==, "ja-jp");
-  g_assert_null (attrs);
+  pango_assert_true (pango_font_description_equal (desc, desc2));
+  pango_assert_nonnull (lang);
+  pango_assert_cmpstr (pango_language_to_string (lang), ==, "ja-jp");
+  pango_assert_null (attrs);
   pango_font_description_free (desc);
   pango_font_description_free (desc2);
 
@@ -940,8 +940,8 @@ test_iter_get_font (void)
   desc = pango_font_description_new ();
   pango_attr_iterator_get_font (iter, desc, &lang, &attrs);
   desc2 = pango_font_description_from_string ("Times Condensed 10");
-  g_assert_true (pango_font_description_equal (desc, desc2));
-  g_assert_null (lang);
+  pango_assert_true (pango_font_description_equal (desc, desc2));
+  pango_assert_null (lang);
   assert_attributes (attrs, "20 -1 rise 100\n"
                             "20 -1 fallback false\n");
   pango_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
@@ -998,7 +998,7 @@ test_iter_get_attrs (void)
                               "20 -1 fallback 0\n");
 
   pango_attr_iterator_next (iter);
-  g_assert_null (pango_attr_iterator_get_attrs (iter));
+  pango_assert_null (pango_attr_iterator_get_attrs (iter));
 
   pango_attr_iterator_destroy (iter);
   pango_attr_list_unref (list);
@@ -1034,7 +1034,7 @@ test_list_update2 (void)
   list = pango_attr_list_new ();
   pango_attr_list_update (list, 8, 10, 20);
 
-  g_assert_null (pango_attr_list_get_attributes (list));
+  pango_assert_null (pango_attr_list_get_attributes (list));
 
   pango_attr_list_unref (list);
 }
@@ -1062,33 +1062,33 @@ test_list_equal (void)
   list1 = pango_attr_list_new ();
   list2 = pango_attr_list_new ();
 
-  g_assert_true (pango_attr_list_equal (NULL, NULL));
-  g_assert_false (pango_attr_list_equal (list1, NULL));
-  g_assert_false (pango_attr_list_equal (NULL, list1));
-  g_assert_true (pango_attr_list_equal (list1, list1));
-  g_assert_true (pango_attr_list_equal (list1, list2));
+  pango_assert_true (pango_attr_list_equal (NULL, NULL));
+  pango_assert_false (pango_attr_list_equal (list1, NULL));
+  pango_assert_false (pango_attr_list_equal (NULL, list1));
+  pango_assert_true (pango_attr_list_equal (list1, list1));
+  pango_assert_true (pango_attr_list_equal (list1, list2));
 
   attr = attribute_from_string ("0 7 size 10240");
   pango_attr_list_insert (list1, pango_attribute_copy (attr));
   pango_attr_list_insert (list2, pango_attribute_copy (attr));
   pango_attribute_destroy (attr);
 
-  g_assert_true (pango_attr_list_equal (list1, list2));
+  pango_assert_true (pango_attr_list_equal (list1, list2));
 
   attr = attribute_from_string ("0 1 stretch condensed");
   pango_attr_list_insert (list1, pango_attribute_copy (attr));
-  g_assert_true (!pango_attr_list_equal (list1, list2));
+  pango_assert_true (!pango_attr_list_equal (list1, list2));
 
   pango_attr_list_insert (list2, pango_attribute_copy (attr));
-  g_assert_true (pango_attr_list_equal (list1, list2));
+  pango_assert_true (pango_attr_list_equal (list1, list2));
   pango_attribute_destroy (attr);
 
   /* Same range as the first attribute */
   attr = attribute_from_string ("0 7 size 30720");
   pango_attr_list_insert (list2, pango_attribute_copy (attr));
-  g_assert_true (!pango_attr_list_equal (list1, list2));
+  pango_assert_true (!pango_attr_list_equal (list1, list2));
   pango_attr_list_insert (list1, pango_attribute_copy (attr));
-  g_assert_true (pango_attr_list_equal (list1, list2));
+  pango_assert_true (pango_attr_list_equal (list1, list2));
   pango_attribute_destroy (attr);
 
   pango_attr_list_unref (list1);
@@ -1115,8 +1115,8 @@ test_list_equal (void)
     pango_attribute_destroy (attr1);
     pango_attribute_destroy (attr2);
 
-    g_assert_true (pango_attr_list_equal (list1, list2));
-    g_assert_true (pango_attr_list_equal (list2, list1));
+    pango_assert_true (pango_attr_list_equal (list1, list2));
+    pango_assert_true (pango_attr_list_equal (list2, list1));
 
     pango_attr_list_unref (list1);
     pango_attr_list_unref (list2);
@@ -1270,31 +1270,31 @@ test_merge2 (void)
  */
 static void
 print_tags_for_attributes (PangoAttrIterator *iter,
-                           GString           *s)
+                           PbString           *s)
 {
   PangoAttribute *attr;
 
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_RISE);
   if (attr)
-    g_string_append_printf (s, "%d  %d rise %d\n",
+    pb_string_append_printf (s, "%d  %d rise %d\n",
                             attr->start_index, attr->end_index,
                             ((PangoAttrInt*)attr)->value);
 
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_SIZE);
   if (attr)
-    g_string_append_printf (s, "%d  %d size %d\n",
+    pb_string_append_printf (s, "%d  %d size %d\n",
                             attr->start_index, attr->end_index,
                             ((PangoAttrInt*)attr)->value);
 
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_SCALE);
   if (attr)
-    g_string_append_printf (s, "%d  %d scale %f\n",
+    pb_string_append_printf (s, "%d  %d scale %f\n",
                             attr->start_index, attr->end_index,
                             ((PangoAttrFloat*)attr)->value);
 
   attr = pango_attr_iterator_get (iter, PANGO_ATTR_ALLOW_BREAKS);
   if (attr)
-    g_string_append_printf (s, "%d  %d allow_breaks %d\n",
+    pb_string_append_printf (s, "%d  %d allow_breaks %d\n",
                             attr->start_index, attr->end_index,
                             ((PangoAttrInt*)attr)->value);
 }
@@ -1307,13 +1307,13 @@ test_iter_epsilon_zero (void)
   PangoAttrIterator *attr;
   char *text;
   PangoError *error = NULL;
-  GString *s;
+  PbString *s;
 
-  s = g_string_new ("");
+  s = pb_string_new ("");
 
   pango_parse_markup (markup, -1, 0, &attributes, &text, NULL, &error);
   pango_assert_no_error (error);
-  g_assert_cmpstr (text, ==, "𝜀0 = 𝜔𝜔𝜔...");
+  pango_assert_cmpstr (text, ==, "𝜀0 = 𝜔𝜔𝜔...");
 
   attr = pango_attr_list_get_iterator (attributes);
   do
@@ -1322,13 +1322,13 @@ test_iter_epsilon_zero (void)
 
       pango_attr_iterator_range (attr, &start, &end);
 
-      g_string_append_printf (s, "range: [%d, %d]\n", start, end);
+      pb_string_append_printf (s, "range: [%d, %d]\n", start, end);
 
       print_tags_for_attributes (attr, s);
     }
   while (pango_attr_iterator_next (attr));
 
-  g_assert_cmpstr (s->str, ==,
+  pango_assert_cmpstr (s->str, ==,
                    "range: [0, 4]\n"
                    "range: [4, 5]\n"
                    "4  5 rise -6000\n"
@@ -1351,11 +1351,11 @@ test_iter_epsilon_zero (void)
                    "16  23 scale 0.694444\n"
                    "range: [23, 2147483647]\n");
 
-  g_free (text);
+  pb_free (text);
   pango_attr_list_unref (attributes);
   pango_attr_iterator_destroy (attr);
 
-  g_string_free (s, true);
+  pb_string_free (s, true);
 }
 
 static void
@@ -1423,45 +1423,45 @@ test_pitivi_crash (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/attributes/basic", test_attributes_basic);
-  g_test_add_func ("/attributes/equal", test_attributes_equal);
-  g_test_add_func ("/attributes/register", test_attributes_register);
-  g_test_add_func ("/attributes/binding-helpers", test_binding_helpers);
-  g_test_add_func ("/attributes/list/basic", test_list);
-  g_test_add_func ("/attributes/list/change", test_list_change);
-  g_test_add_func ("/attributes/list/change2", test_list_change2);
-  g_test_add_func ("/attributes/list/change3", test_list_change3);
-  g_test_add_func ("/attributes/list/change4", test_list_change4);
-  g_test_add_func ("/attributes/list/change5", test_list_change5);
-  g_test_add_func ("/attributes/list/change6", test_list_change6);
-  g_test_add_func ("/attributes/list/change7", test_list_change7);
-  g_test_add_func ("/attributes/list/change8", test_list_change8);
-  g_test_add_func ("/attributes/list/change9", test_list_change9);
-  g_test_add_func ("/attributes/list/change10", test_list_change10);
-  g_test_add_func ("/attributes/list/change11", test_list_change11);
-  g_test_add_func ("/attributes/list/change12", test_list_change12);
-  g_test_add_func ("/attributes/list/splice", test_list_splice);
-  g_test_add_func ("/attributes/list/splice2", test_list_splice2);
-  g_test_add_func ("/attributes/list/splice3", test_list_splice3);
-  g_test_add_func ("/attributes/list/filter", test_list_filter);
-  g_test_add_func ("/attributes/list/update", test_list_update);
-  g_test_add_func ("/attributes/list/update2", test_list_update2);
-  g_test_add_func ("/attributes/list/update3", test_list_update3);
-  g_test_add_func ("/attributes/list/equal", test_list_equal);
-  g_test_add_func ("/attributes/list/insert", test_insert);
-  g_test_add_func ("/attributes/list/insert2", test_insert2);
-  g_test_add_func ("/attributes/list/merge", test_merge);
-  g_test_add_func ("/attributes/list/merge2", test_merge2);
-  g_test_add_func ("/attributes/iter/basic", test_iter);
-  g_test_add_func ("/attributes/iter/get", test_iter_get);
-  g_test_add_func ("/attributes/iter/get_font", test_iter_get_font);
-  g_test_add_func ("/attributes/iter/get_attrs", test_iter_get_attrs);
-  g_test_add_func ("/attributes/iter/epsilon_zero", test_iter_epsilon_zero);
-  g_test_add_func ("/attributes/gnumeric-splice", test_gnumeric_splice);
-  g_test_add_func ("/attributes/list/change_order", test_change_order);
-  g_test_add_func ("/attributes/pitivi-crash", test_pitivi_crash);
+  pango_test_add_func ("/attributes/basic", test_attributes_basic);
+  pango_test_add_func ("/attributes/equal", test_attributes_equal);
+  pango_test_add_func ("/attributes/register", test_attributes_register);
+  pango_test_add_func ("/attributes/binding-helpers", test_binding_helpers);
+  pango_test_add_func ("/attributes/list/basic", test_list);
+  pango_test_add_func ("/attributes/list/change", test_list_change);
+  pango_test_add_func ("/attributes/list/change2", test_list_change2);
+  pango_test_add_func ("/attributes/list/change3", test_list_change3);
+  pango_test_add_func ("/attributes/list/change4", test_list_change4);
+  pango_test_add_func ("/attributes/list/change5", test_list_change5);
+  pango_test_add_func ("/attributes/list/change6", test_list_change6);
+  pango_test_add_func ("/attributes/list/change7", test_list_change7);
+  pango_test_add_func ("/attributes/list/change8", test_list_change8);
+  pango_test_add_func ("/attributes/list/change9", test_list_change9);
+  pango_test_add_func ("/attributes/list/change10", test_list_change10);
+  pango_test_add_func ("/attributes/list/change11", test_list_change11);
+  pango_test_add_func ("/attributes/list/change12", test_list_change12);
+  pango_test_add_func ("/attributes/list/splice", test_list_splice);
+  pango_test_add_func ("/attributes/list/splice2", test_list_splice2);
+  pango_test_add_func ("/attributes/list/splice3", test_list_splice3);
+  pango_test_add_func ("/attributes/list/filter", test_list_filter);
+  pango_test_add_func ("/attributes/list/update", test_list_update);
+  pango_test_add_func ("/attributes/list/update2", test_list_update2);
+  pango_test_add_func ("/attributes/list/update3", test_list_update3);
+  pango_test_add_func ("/attributes/list/equal", test_list_equal);
+  pango_test_add_func ("/attributes/list/insert", test_insert);
+  pango_test_add_func ("/attributes/list/insert2", test_insert2);
+  pango_test_add_func ("/attributes/list/merge", test_merge);
+  pango_test_add_func ("/attributes/list/merge2", test_merge2);
+  pango_test_add_func ("/attributes/iter/basic", test_iter);
+  pango_test_add_func ("/attributes/iter/get", test_iter_get);
+  pango_test_add_func ("/attributes/iter/get_font", test_iter_get_font);
+  pango_test_add_func ("/attributes/iter/get_attrs", test_iter_get_attrs);
+  pango_test_add_func ("/attributes/iter/epsilon_zero", test_iter_epsilon_zero);
+  pango_test_add_func ("/attributes/gnumeric-splice", test_gnumeric_splice);
+  pango_test_add_func ("/attributes/list/change_order", test_change_order);
+  pango_test_add_func ("/attributes/pitivi-crash", test_pitivi_crash);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

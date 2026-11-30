@@ -19,13 +19,13 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <stdlib.h>
 #include <string.h>
 
 #include <locale.h>
 
-#ifdef G_OS_WIN32
+#ifdef _WIN32
 #include <io.h>
 #else
 #include <unistd.h>
@@ -33,7 +33,7 @@
 
 #include <pango/pangocairo.h>
 
-#ifdef G_OS_WIN32
+#ifdef _WIN32
 #include <pango/pangowin32.h>
 #endif
 
@@ -43,126 +43,31 @@
 #endif
 
 #include "test-common.h"
-#include <glib-object.h>
+#include "script-nicks.h"
 
 
+/* Write a buffer to a new temporary file. The caller owns the name. */
 static char *
-diff_with_file_glib (const char  *file,
-                     char        *text,
-                     ptrdiff_t    len,
-                     GError     **error)
+write_tmp (const char *text, size_t len, PangoError **error)
 {
-#ifdef G_OS_WIN32
-  const char *command[] = { "diff", "-u", "-i", "--strip-trailing-cr", file, NULL, NULL };
-  const int tmp_file_idx = 5;
-#else
-  const char *command[] = { "diff", "-u", "-i", file, NULL, NULL };
-  const int tmp_file_idx = 4;
-#endif
+  char *name = NULL;
+  int fd = pango_test_open_tmp (&name, error);
 
-  char *diff, *tmpfile;
-  int fd;
-
-  diff = NULL;
-
-  if (len < 0)
-    len = strlen (text);
-
-  /* write the text buffer to a temporary file */
-  fd = g_file_open_tmp (NULL, &tmpfile, error);
   if (fd < 0)
     return NULL;
 
-  if (write (fd, text, len) != (int) len)
+  if (write (fd, text, len) != (ssize_t) len)
     {
       close (fd);
-      g_set_error (error,
-                   G_FILE_ERROR, G_FILE_ERROR_FAILED,
-                   "Could not write data to temporary file '%s'", tmpfile);
-      goto done;
-    }
-  close (fd);
-  command[tmp_file_idx] = tmpfile;
-
-  /* run diff command */
-  g_spawn_sync (NULL,
-                (char **) command,
-                NULL,
-                G_SPAWN_SEARCH_PATH,
-                NULL, NULL,
-                &diff,
-                NULL, NULL,
-                error);
-
-done:
-  unlink (tmpfile);
-  g_free (tmpfile);
-
-  return diff;
-}
-
-static char *
-diff_bytes_glib (hb_blob_t  *b1,
-                 hb_blob_t  *b2,
-                 GError    **error)
-{
-  const char *command[] = { "diff", "-u", "-i", NULL, NULL, NULL };
-  char *diff = NULL, *tmpfile = NULL, *tmpfile2 = NULL;
-  int fd;
-  const char *text;
-  unsigned int len;
-
-  /* write the text buffer to a temporary file */
-  fd = g_file_open_tmp (NULL, &tmpfile, error);
-  if (fd < 0)
-    return NULL;
-
-  text = (const char *) hb_blob_get_data (b1, &len);
-  if (write (fd, text, len) != (int) len)
-    {
-      close (fd);
-      g_set_error (error,
-                   G_FILE_ERROR, G_FILE_ERROR_FAILED,
-                   "Could not write data to temporary file '%s'", tmpfile);
-      goto done;
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
+                    "Could not write data to temporary file '%s'", name);
+      unlink (name);
+      pb_free (name);
+      return NULL;
     }
   close (fd);
 
-  fd = g_file_open_tmp (NULL, &tmpfile2, error);
-  if (fd < 0)
-    return NULL;
-
-  text = (const char *) hb_blob_get_data (b2, &len);
-  if (write (fd, text, len) != (int) len)
-    {
-      close (fd);
-      g_set_error (error,
-                   G_FILE_ERROR, G_FILE_ERROR_FAILED,
-                   "Could not write data to temporary file '%s'", tmpfile2);
-      goto done;
-    }
-  close (fd);
-
-  command[3] = tmpfile;
-  command[4] = tmpfile2;
-
-  /* run diff command */
-  g_spawn_sync (NULL,
-                (char **) command,
-                NULL,
-                G_SPAWN_SEARCH_PATH,
-                NULL, NULL,
-                &diff,
-                NULL, NULL,
-                error);
-
-done:
-  unlink (tmpfile);
-  g_free (tmpfile);
-  unlink (tmpfile2);
-  g_free (tmpfile2);
-
-  return diff;
+  return name;
 }
 
 char *
@@ -171,10 +76,27 @@ diff_with_file (const char  *file,
                 ptrdiff_t    len,
                 PangoError **error)
 {
-  GError *gerror = NULL;
-  char *diff = diff_with_file_glib (file, text, len, &gerror);
+#ifdef _WIN32
+  const char *command[] = { "diff", "-u", "-i", "--strip-trailing-cr", file, NULL, NULL };
+  const int tmp_file_idx = 5;
+#else
+  const char *command[] = { "diff", "-u", "-i", file, NULL, NULL };
+  const int tmp_file_idx = 4;
+#endif
+  char *diff, *tmpfile;
 
-  set_pango_error (error, gerror);
+  if (len < 0)
+    len = strlen (text);
+
+  tmpfile = write_tmp (text, (size_t) len, error);
+  if (!tmpfile)
+    return NULL;
+
+  command[tmp_file_idx] = tmpfile;
+  diff = pango_test_run_command (command, error);
+
+  unlink (tmpfile);
+  pb_free (tmpfile);
 
   return diff;
 }
@@ -184,23 +106,35 @@ diff_bytes (hb_blob_t   *b1,
             hb_blob_t   *b2,
             PangoError **error)
 {
-  GError *gerror = NULL;
-  char *diff = diff_bytes_glib (b1, b2, &gerror);
+  const char *command[] = { "diff", "-u", "-i", NULL, NULL, NULL };
+  char *diff = NULL, *tmpfile, *tmpfile2;
+  unsigned int len;
+  const char *text;
 
-  set_pango_error (error, gerror);
+  text = hb_blob_get_data (b1, &len);
+  tmpfile = write_tmp (text, len, error);
+  if (!tmpfile)
+    return NULL;
+
+  text = hb_blob_get_data (b2, &len);
+  tmpfile2 = write_tmp (text, len, error);
+  if (!tmpfile2)
+    {
+      unlink (tmpfile);
+      pb_free (tmpfile);
+      return NULL;
+    }
+
+  command[3] = tmpfile;
+  command[4] = tmpfile2;
+  diff = pango_test_run_command (command, error);
+
+  unlink (tmpfile);
+  pb_free (tmpfile);
+  unlink (tmpfile2);
+  pb_free (tmpfile2);
 
   return diff;
-}
-
-GDir *
-test_dir_open (const char *path, PangoError **error)
-{
-  GError *gerror = NULL;
-  GDir *dir = g_dir_open (path, 0, &gerror);
-
-  set_pango_error (error, gerror);
-
-  return dir;
 }
 
 bool
@@ -212,31 +146,31 @@ file_has_prefix (const char  *filename,
   size_t len;
   bool ret;
 
-  if (!test_get_file_contents (filename, &contents, &len, error))
+  if (!pango_test_get_file_contents (filename, &contents, &len, error))
     return false;
 
-  ret = g_str_has_prefix (contents, str);
+  ret = pb_str_has_prefix (contents, str);
 
-  g_free (contents);
+  pb_free (contents);
 
   return ret;
 }
 
 void
-print_attribute (PangoAttribute *attr, GString *string)
+print_attribute (PangoAttribute *attr, PbString *string)
 {
   PangoAttrList *l = pango_attr_list_new ();
   char *s;
 
   pango_attr_list_insert (l, pango_attribute_copy (attr));
   s = pango_attr_list_to_string (l);
-  g_string_append (string, s);
-  g_free (s);
+  pb_string_append (string, s);
+  pb_free (s);
   pango_attr_list_unref (l);
 }
 
 void
-print_attr_list (PangoAttrList *attrs, GString *string)
+print_attr_list (PangoAttrList *attrs, PbString *string)
 {
   PangoAttrIterator *iter;
 
@@ -249,13 +183,13 @@ print_attr_list (PangoAttrList *attrs, GString *string)
     PangoSList *list, *l;
 
     pango_attr_iterator_range (iter, &start, &end);
-    g_string_append_printf (string, "range %d %d\n", start, end);
+    pb_string_append_printf (string, "range %d %d\n", start, end);
     list = pango_attr_iterator_get_attrs (iter);
     for (l = list; l; l = l->next)
       {
         PangoAttribute *attr = l->data;
         print_attribute (attr, string);
-        g_string_append (string, "\n");
+        pb_string_append (string, "\n");
       }
     pango_slist_free_full (list, (PangoDestroyNotify)pango_attribute_destroy);
   } while (pango_attr_iterator_next (iter));
@@ -264,7 +198,7 @@ print_attr_list (PangoAttrList *attrs, GString *string)
 }
 
 void
-print_attributes (PangoSList *attrs, GString *string)
+print_attributes (PangoSList *attrs, PbString *string)
 {
   PangoSList *l;
 
@@ -273,22 +207,14 @@ print_attributes (PangoSList *attrs, GString *string)
       PangoAttribute *attr = l->data;
 
       print_attribute (attr, string);
-      g_string_append (string, "\n");
+      pb_string_append (string, "\n");
     }
 }
 
 const char *
-get_script_name (GUnicodeScript s)
+get_script_name (PbUnicodeScript s)
 {
-  GEnumClass *class;
-  GEnumValue *value;
-  const char *nick;
-
-  class = g_type_class_ref (g_unicode_script_get_type ());
-  value = g_enum_get_value (class, s);
-  nick = value->value_nick;
-  g_type_class_unref (class);
-  return nick;
+  return script_nicks[s];
 }
 
 /* Create a fontmap that will return our included Cantarell-VF.otf
@@ -308,15 +234,15 @@ get_font_map_with_cantarell (void)
   /* FIXME: the coretext backend doesn't implement add_font_file */
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") != 0)
     {
-      path = g_test_build_filename (G_TEST_DIST, "fonts", "Cantarell-VF.otf", NULL);
-      if (g_test_verbose ())
-        g_test_message ("adding %s to font map", path);
+      path = pango_test_build_filename (PANGO_TEST_DIST, "fonts", "Cantarell-VF.otf", NULL);
+      if (pango_test_verbose ())
+        pango_test_message ("adding %s to font map", path);
       pango_font_map_add_font_file (fontmap, path, &error);
       pango_assert_no_error (error);
-      g_free (path);
+      pb_free (path);
     }
 
-  g_assert_true (pango_cairo_font_map_get_resolution (PANGO_CAIRO_FONT_MAP (fontmap)) == 96.0);
+  pango_assert_true (pango_cairo_font_map_get_resolution (PANGO_CAIRO_FONT_MAP (fontmap)) == 96.0);
 
   return fontmap;
 }

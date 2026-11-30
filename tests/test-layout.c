@@ -19,11 +19,11 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -48,14 +48,14 @@ generate_font_map (void)
 
   config = FcConfigCreate ();
 
-  path = g_build_filename (opt_fonts, "fonts.conf", NULL);
-  test_get_file_contents (path, &conf, &len, NULL);
+  path = pb_build_filename (opt_fonts, "fonts.conf", NULL);
+  pango_test_get_file_contents (path, &conf, &len, NULL);
 
   if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
-    g_error ("Failed to parse fontconfig configuration");
+    pb_error ("Failed to parse fontconfig configuration");
 
-  g_free (conf);
-  g_free (path);
+  pb_free (conf);
+  pb_free (path);
 
   FcConfigAppFontAddDir (config, (const FcChar8 *) opt_fonts);
   pango_fc_font_map_set_config (PANGO_FC_FONT_MAP (map), config);
@@ -64,23 +64,58 @@ generate_font_map (void)
   return map;
 }
 
+/* Remove the lines that match this regular expression (multi-line mode):
+ * ^ *"unsafe-to-(break|concat)" : true,\n */
 static hb_blob_t *
 strip_shape_flags (hb_blob_t *bytes)
 {
-  GRegex *regex;
   const char *data;
   unsigned int size;
-  char *filtered;
+  PbString *filtered;
+  unsigned int pos = 0;
+  char *result;
 
-  g_assert (bytes != NULL);
+  pango_assert_true (bytes != NULL);
 
-  regex = g_regex_new ("^ *\"unsafe-to-(break|concat)\" : true,\n",
-                       G_REGEX_MULTILINE, 0, NULL);
   data = hb_blob_get_data (bytes, &size);
-  filtered = g_regex_replace_literal (regex, data, size, 0, "", 0, NULL);
-  g_regex_unref (regex);
+  filtered = pb_string_sized_new (size);
 
-  return hb_blob_create (filtered, strlen (filtered), HB_MEMORY_MODE_WRITABLE, filtered, g_free);
+  while (pos < size)
+    {
+      const char *line = data + pos;
+      const char *eol = memchr (line, '\n', size - pos);
+      unsigned int line_len = eol ? (unsigned int) (eol - line) + 1 : size - pos;
+      unsigned int k = 0;
+      bool drop = false;
+
+      /* The line must end with a newline, to match the regular expression. */
+      if (eol)
+        {
+          static const char tail[] = "\" : true,\n";
+
+          while (k < line_len && line[k] == ' ')
+            k++;
+          if (line_len - k > sizeof tail - 1 &&
+              memcmp (line + line_len - (sizeof tail - 1), tail, sizeof tail - 1) == 0)
+            {
+              unsigned int name_len = line_len - k - (sizeof tail - 1);
+              const char *name = line + k;
+
+              drop = (name_len == strlen ("\"unsafe-to-break") &&
+                      memcmp (name, "\"unsafe-to-break", name_len) == 0) ||
+                     (name_len == strlen ("\"unsafe-to-concat") &&
+                      memcmp (name, "\"unsafe-to-concat", name_len) == 0);
+            }
+        }
+
+      if (!drop)
+        pb_string_append_len (filtered, line, line_len);
+      pos += line_len;
+    }
+
+  result = pb_string_free (filtered, false);
+
+  return hb_blob_create (result, strlen (result), HB_MEMORY_MODE_WRITABLE, result, pb_free);
 }
 
 static void
@@ -102,26 +137,26 @@ test_layout (const void * d)
   fontmap = generate_font_map ();
   if (!PANGO_IS_FC_FONT_MAP (fontmap))
     {
-      g_test_skip ("Not an fc fontmap. Skipping...");
+      pango_test_skip ("Not an fc fontmap. Skipping...");
       pango_object_unref (fontmap);
       return;
     }
 
-  char *old_locale = g_strdup (setlocale (LC_ALL, NULL));
+  char *old_locale = pb_strdup (setlocale (LC_ALL, NULL));
   setlocale (LC_ALL, "en_US.UTF-8");
   if (strstr (setlocale (LC_ALL, NULL), "en_US") == NULL)
     {
-      char *msg = g_strdup_printf ("Locale en_US.UTF-8 not available, skipping layout %s", filename);
-      g_test_skip (msg);
-      g_free (msg);
-      g_free (old_locale);
+      char *msg = pb_strdup_printf ("Locale en_US.UTF-8 not available, skipping layout %s", filename);
+      pango_test_skip (msg);
+      pb_free (msg);
+      pb_free (old_locale);
       pango_object_unref (fontmap);
       return;
     }
 
-  test_get_file_contents (filename, &contents, &length, &error);
+  pango_test_get_file_contents (filename, &contents, &length, &error);
   pango_assert_no_error (error);
-  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
+  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, pb_free);
 
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
@@ -144,24 +179,24 @@ test_layout (const void * d)
   hb_blob_destroy (orig);
 
   setlocale (LC_ALL, old_locale);
-  g_free (old_locale);
+  pb_free (old_locale);
 
   if (diff && diff[0])
     {
-      char **lines = g_strsplit (diff, "\n", -1);
+      char **lines = pb_strsplit (diff, "\n", -1);
       const char *line;
       int i = 0;
 
-      g_test_message ("Contents don't match expected contents");
+      pango_test_message ("Contents don't match expected contents");
 
       for (line = lines[0]; line != NULL; line = lines[++i])
-        g_test_message ("%s", line);
+        pango_test_message ("%s", line);
 
-      g_test_fail ();
-      g_strfreev (lines);
+      pango_test_fail ();
+      pb_strfreev (lines);
     }
 
-  g_free (diff);
+  pb_free (diff);
 }
 
 static void
@@ -178,9 +213,9 @@ generate_expected_output (const char *path)
 
   fontmap = generate_font_map ();
 
-  test_get_file_contents (path, &contents, &length, &error);
+  pango_test_get_file_contents (path, &contents, &length, &error);
   pango_assert_no_error (error);
-  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
+  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, pb_free);
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
   pango_assert_no_error (error);
@@ -190,7 +225,7 @@ generate_expected_output (const char *path)
   pango_object_unref (layout);
   pango_object_unref (context);
 
-  g_print ("%s", (const char *)hb_blob_get_data (bytes, NULL));
+  pb_print ("%s", (const char *)hb_blob_get_data (bytes, NULL));
 
   hb_blob_destroy (bytes);
   hb_blob_destroy (orig);
@@ -201,30 +236,17 @@ int
 main (int argc, char *argv[])
 {
   int result = 0;
-  GDir *dir;
+  char **names;
   PangoError *error = NULL;
   const char *name;
   char *path;
-  GOptionContext *option_context;
-  GOptionEntry entries[] = {
-    { "fonts", 0, 0, G_OPTION_ARG_FILENAME, &opt_fonts, "Fonts to use", "DIR" },
-    { NULL, 0 },
+  PangoTestOption entries[] = {
+    { "fonts", PANGO_TEST_OPT_STRING, &opt_fonts, "Fonts to use" },
+    { NULL, PANGO_TEST_OPT_BOOL, NULL, NULL },
   };
 
   setlocale (LC_ALL, "");
-  option_context = g_option_context_new ("");
-  g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, true);
-  {
-    GError *gerror = NULL;
-
-    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
-      {
-        g_error ("failed to parse options: %s", gerror->message);
-        return 1;
-      }
-  }
-  g_option_context_free (option_context);
+  pango_test_parse_options (&argc, &argv, entries);
 
   /* allow to easily generate expected output for new test cases */
   if (argc > 1 && argv[1][0] != '-')
@@ -233,30 +255,30 @@ main (int argc, char *argv[])
       return 0;
     }
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
   if (!opt_fonts)
-    opt_fonts = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
+    opt_fonts = pango_test_build_filename (PANGO_TEST_DIST, "fonts", NULL);
 
-  path = g_test_build_filename (G_TEST_DIST, "layouts", NULL);
-  dir = test_dir_open (path, &error);
-  g_free (path);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "layouts", NULL);
+  names = pango_test_list_dir (path, &error);
+  pb_free (path);
   pango_assert_no_error (error);
-  while ((name = g_dir_read_name (dir)) != NULL)
+  for (unsigned int ni = 0; (name = names[ni]) != NULL; ni++)
     {
-      if (!g_str_has_suffix (name, ".layout"))
+      if ((strlen (name) < 7 || strcmp (name + strlen (name) - 7, ".layout") != 0))
         continue;
 
-      path = g_strdup_printf ("/layout/%s", name);
-      g_test_add_data_func_full (path, g_test_build_filename (G_TEST_DIST, "layouts", name, NULL),
-                                 test_layout, g_free);
-      g_free (path);
+      path = pb_strdup_printf ("/layout/%s", name);
+      pango_test_add_data_func_full (path, pango_test_build_filename (PANGO_TEST_DIST, "layouts", name, NULL),
+                                 test_layout, pb_free);
+      pb_free (path);
     }
-  g_dir_close (dir);
+  pb_strfreev (names);
 
-  result = g_test_run ();
+  result = pango_test_run ();
 
-  g_free (opt_fonts);
+  pb_free (opt_fonts);
 
   return result;
 }

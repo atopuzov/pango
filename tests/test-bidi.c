@@ -19,13 +19,12 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <locale.h>
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
-
-G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 static void
 test_mirror_char (void)
 {
@@ -43,17 +42,17 @@ test_mirror_char (void)
     { 0x226e, 0x226f },
   };
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
       bool ret;
       uint32_t ch;
 
       ret = pango_get_mirror_char (tests[i].a, &ch);
-      g_assert_true (ret);
-      g_assert_true (ch == tests[i].b);
+      pango_assert_true (ret);
+      pango_assert_true (ch == tests[i].b);
       ret = pango_get_mirror_char (tests[i].b, &ch);
-      g_assert_true (ret);
-      g_assert_true (ch == tests[i].a);
+      pango_assert_true (ret);
+      pango_assert_true (ch == tests[i].a);
     }
 }
 
@@ -61,30 +60,30 @@ static void
 test_bidi_type_for_unichar (void)
 {
   /* one representative from each class we support */
-  g_assert_true (pango_bidi_type_for_unichar ('a') == PANGO_BIDI_TYPE_L);
-  g_assert_true (pango_bidi_type_for_unichar (0x202a) == PANGO_BIDI_TYPE_LRE);
-  g_assert_true (pango_bidi_type_for_unichar (0x202d) == PANGO_BIDI_TYPE_LRO);
-  g_assert_true (pango_bidi_type_for_unichar (0x05d0) == PANGO_BIDI_TYPE_R);
-  g_assert_true (pango_bidi_type_for_unichar (0x0627) == PANGO_BIDI_TYPE_AL);
-  g_assert_true (pango_bidi_type_for_unichar (0x202b) == PANGO_BIDI_TYPE_RLE);
-  g_assert_true (pango_bidi_type_for_unichar (0x202e) == PANGO_BIDI_TYPE_RLO);
-  g_assert_true (pango_bidi_type_for_unichar (0x202c) == PANGO_BIDI_TYPE_PDF);
-  g_assert_true (pango_bidi_type_for_unichar ('0') == PANGO_BIDI_TYPE_EN);
-  g_assert_true (pango_bidi_type_for_unichar ('+') == PANGO_BIDI_TYPE_ES);
-  g_assert_true (pango_bidi_type_for_unichar ('#') == PANGO_BIDI_TYPE_ET);
-  g_assert_true (pango_bidi_type_for_unichar (0x601) == PANGO_BIDI_TYPE_AN);
-  g_assert_true (pango_bidi_type_for_unichar (',') == PANGO_BIDI_TYPE_CS);
-  g_assert_true (pango_bidi_type_for_unichar (0x0301) == PANGO_BIDI_TYPE_NSM);
-  g_assert_true (pango_bidi_type_for_unichar (0x200d) == PANGO_BIDI_TYPE_BN);
-  g_assert_true (pango_bidi_type_for_unichar (0x2029) == PANGO_BIDI_TYPE_B);
-  g_assert_true (pango_bidi_type_for_unichar (0x000b) == PANGO_BIDI_TYPE_S);
-  g_assert_true (pango_bidi_type_for_unichar (' ') == PANGO_BIDI_TYPE_WS);
-  g_assert_true (pango_bidi_type_for_unichar ('!') == PANGO_BIDI_TYPE_ON);
+  pango_assert_true (pango_bidi_type_for_unichar ('a') == PANGO_BIDI_TYPE_L);
+  pango_assert_true (pango_bidi_type_for_unichar (0x202a) == PANGO_BIDI_TYPE_LRE);
+  pango_assert_true (pango_bidi_type_for_unichar (0x202d) == PANGO_BIDI_TYPE_LRO);
+  pango_assert_true (pango_bidi_type_for_unichar (0x05d0) == PANGO_BIDI_TYPE_R);
+  pango_assert_true (pango_bidi_type_for_unichar (0x0627) == PANGO_BIDI_TYPE_AL);
+  pango_assert_true (pango_bidi_type_for_unichar (0x202b) == PANGO_BIDI_TYPE_RLE);
+  pango_assert_true (pango_bidi_type_for_unichar (0x202e) == PANGO_BIDI_TYPE_RLO);
+  pango_assert_true (pango_bidi_type_for_unichar (0x202c) == PANGO_BIDI_TYPE_PDF);
+  pango_assert_true (pango_bidi_type_for_unichar ('0') == PANGO_BIDI_TYPE_EN);
+  pango_assert_true (pango_bidi_type_for_unichar ('+') == PANGO_BIDI_TYPE_ES);
+  pango_assert_true (pango_bidi_type_for_unichar ('#') == PANGO_BIDI_TYPE_ET);
+  pango_assert_true (pango_bidi_type_for_unichar (0x601) == PANGO_BIDI_TYPE_AN);
+  pango_assert_true (pango_bidi_type_for_unichar (',') == PANGO_BIDI_TYPE_CS);
+  pango_assert_true (pango_bidi_type_for_unichar (0x0301) == PANGO_BIDI_TYPE_NSM);
+  pango_assert_true (pango_bidi_type_for_unichar (0x200d) == PANGO_BIDI_TYPE_BN);
+  pango_assert_true (pango_bidi_type_for_unichar (0x2029) == PANGO_BIDI_TYPE_B);
+  pango_assert_true (pango_bidi_type_for_unichar (0x000b) == PANGO_BIDI_TYPE_S);
+  pango_assert_true (pango_bidi_type_for_unichar (' ') == PANGO_BIDI_TYPE_WS);
+  pango_assert_true (pango_bidi_type_for_unichar ('!') == PANGO_BIDI_TYPE_ON);
   /* these are new */
-  g_assert_true (pango_bidi_type_for_unichar (0x2066) == PANGO_BIDI_TYPE_LRI);
-  g_assert_true (pango_bidi_type_for_unichar (0x2067) == PANGO_BIDI_TYPE_RLI);
-  g_assert_true (pango_bidi_type_for_unichar (0x2068) == PANGO_BIDI_TYPE_FSI);
-  g_assert_true (pango_bidi_type_for_unichar (0x2069) == PANGO_BIDI_TYPE_PDI);
+  pango_assert_true (pango_bidi_type_for_unichar (0x2066) == PANGO_BIDI_TYPE_LRI);
+  pango_assert_true (pango_bidi_type_for_unichar (0x2067) == PANGO_BIDI_TYPE_RLI);
+  pango_assert_true (pango_bidi_type_for_unichar (0x2068) == PANGO_BIDI_TYPE_FSI);
+  pango_assert_true (pango_bidi_type_for_unichar (0x2069) == PANGO_BIDI_TYPE_PDI);
 }
 
 static void
@@ -101,14 +100,12 @@ test_unichar_direction (void)
     { 0x05d0, PANGO_DIRECTION_RTL },
   };
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
-      g_assert_true (pango_unichar_direction (tests[i].ch) == tests[i].dir);
+      pango_assert_true (pango_unichar_direction (tests[i].ch) == tests[i].dir);
     }
 }
-
-G_GNUC_END_IGNORE_DEPRECATIONS
-
+#pragma GCC diagnostic pop
 static void
 test_bidi_embedding_levels (void)
 {
@@ -139,12 +136,12 @@ test_bidi_embedding_levels (void)
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
       const char *text = tests[i].text;
       PangoDirection dir = tests[i].dir;
       uint8_t *levels;
-      size_t len = g_utf8_strlen (text, -1);
+      size_t len = pb_utf8_strlen (text, -1);
       int ranges[][2] = { { 0, len }, { len / 2, len - 1 }, { len - 1, len }, { len, len } };
 
       levels = pango_log2vis_get_embedding_levels (text, -1, &dir);
@@ -152,18 +149,18 @@ test_bidi_embedding_levels (void)
       if (memcmp (levels, tests[i].levels, sizeof (uint8_t) * len) != 0)
         {
         for (int j = 0; j < len; j++)
-          g_print ("\\%d", levels[j]);
-        g_print ("\n");
+          pb_print ("\\%d", levels[j]);
+        pb_print ("\n");
         }
-      g_assert_true (memcmp (levels, tests[i].levels, sizeof (uint8_t) * len) == 0);
-      g_assert_true (dir == tests[i].out_dir);
+      pango_assert_true (memcmp (levels, tests[i].levels, sizeof (uint8_t) * len) == 0);
+      pango_assert_true (dir == tests[i].out_dir);
 
-      for (unsigned int range = 0; range < G_N_ELEMENTS (ranges); range++)
+      for (unsigned int range = 0; range < PB_N_ELEMENTS (ranges); range++)
         {
           int start = ranges[range][0];
           int end = ranges[range][1];
-          const char *begin = g_utf8_offset_to_pointer (text, start);
-          const char *limit = g_utf8_offset_to_pointer (text, end);
+          const char *begin = pb_utf8_offset_to_pointer (text, start);
+          const char *limit = pb_utf8_offset_to_pointer (text, end);
           int covered = begin - text;
           int character = start;
           PangoList *items;
@@ -175,20 +172,20 @@ test_bidi_embedding_levels (void)
             {
               PangoItem *item = l->data;
 
-              g_assert_cmpint (item->offset, ==, covered);
+              pango_assert_cmpint (item->offset, ==, covered);
               for (int j = 0; j < item->num_chars; j++, character++)
                 {
-                  g_assert_cmpint (character, <, end);
-                  g_assert_cmpuint (item->analysis.level, ==, levels[character]);
+                  pango_assert_cmpint (character, <, end);
+                  pango_assert_cmpuint (item->analysis.level, ==, levels[character]);
                 }
               covered += item->length;
             }
-          g_assert_cmpint (covered, ==, limit - text);
-          g_assert_cmpint (character, ==, end);
+          pango_assert_cmpint (covered, ==, limit - text);
+          pango_assert_cmpint (character, ==, end);
           pango_list_free_full (items, (PangoDestroyNotify) pango_item_free);
         }
 
-      g_free (levels);
+      pb_free (levels);
     }
 
   pango_object_unref (context);
@@ -220,7 +217,7 @@ test_move_cursor_line (void)
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_new (context);
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
       const char *text;
       size_t n_chars;
@@ -252,13 +249,13 @@ test_move_cursor_line (void)
       text = pango_layout_get_text (layout);
       line = pango_layout_get_line_readonly (layout, 0);
 
-      n_chars = g_utf8_strlen (text, -1);
+      n_chars = pb_utf8_strlen (text, -1);
 
       attrs = pango_layout_get_log_attrs_readonly (layout, &n_attrs);
-      strong_cursor = g_new (int, n_attrs);
-      weak_cursor = g_new (int, n_attrs);
-      met_cursor = g_new (bool, n_attrs);
-      for (j = 0, p = text; j < n_attrs; j++, p = g_utf8_next_char (p))
+      strong_cursor = pb_new (int, n_attrs);
+      weak_cursor = pb_new (int, n_attrs);
+      met_cursor = pb_new (bool, n_attrs);
+      for (j = 0, p = text; j < n_attrs; j++, p = pb_utf8_next_char (p))
         {
           if (attrs[j].is_cursor_position)
             {
@@ -270,12 +267,12 @@ test_move_cursor_line (void)
             strong_cursor[j] = weak_cursor[j] = -1;
         }
 
-      for (j = 0; j < G_N_ELEMENTS (params); j++)
+      for (j = 0; j < PB_N_ELEMENTS (params); j++)
         {
           bool ok;
 
-          if (g_test_verbose ())
-            g_print ("'%s' %s %s :\t",
+          if (pango_test_verbose ())
+            pb_print ("'%s' %s %s :\t",
                      text,
                      params[j].direction > 0 ? "->" : "<-",
                      params[j].strong ? "strong" : "weak");
@@ -309,12 +306,12 @@ test_move_cursor_line (void)
                                                  &index, &trailing);
 
               while (trailing--)
-                index = g_utf8_next_char (text + index) - text;
+                index = pb_utf8_next_char (text + index) - text;
 
-              g_assert_true (index == -1 || index == G_MAXINT ||
+              pango_assert_true (index == -1 || index == INT_MAX ||
                              (0 <= index && index <= strlen (tests[i])));
 
-              if (index == -1 || index == G_MAXINT)
+              if (index == -1 || index == INT_MAX)
                 break;
 
               pango_layout_get_cursor_pos (layout, index, &s_pos, &w_pos);
@@ -330,8 +327,8 @@ test_move_cursor_line (void)
                   (params[j].direction > 0 && !params[j].strong && old_w_pos.x >= w_pos.x) ||
                   (params[j].direction < 0 && !params[j].strong && old_w_pos.x <= w_pos.x))
                 {
-                  if (g_test_verbose ())
-                    g_print ("(wrong move)\t");
+                  if (pango_test_verbose ())
+                    pb_print ("(wrong move)\t");
                   ok = false;
                   break;
                 }
@@ -344,8 +341,8 @@ test_move_cursor_line (void)
                       (params[j].strong && strong_cursor[l] == -1) ||
                       (!params[j].strong && weak_cursor[l] == -1)))
                   {
-                    if (g_test_verbose ())
-                      g_print ("(missed cursor)\t");
+                    if (pango_test_verbose ())
+                      pb_print ("(missed cursor)\t");
                     ok = false;
                   }
               }
@@ -353,20 +350,20 @@ test_move_cursor_line (void)
           if (ok)
             if (!(index >= strlen (text) || index <= 0))
               {
-                if (g_test_verbose ())
-                  g_print ("(got stuck)\t");
+                if (pango_test_verbose ())
+                  pb_print ("(got stuck)\t");
                 ok = false;
               }
 
-          if (g_test_verbose ())
-            g_print ("%s\n", ok ? "ok": "not ok");
+          if (pango_test_verbose ())
+            pb_print ("%s\n", ok ? "ok": "not ok");
 
           fail = fail || !ok;
         }
 
-       g_free (strong_cursor);
-       g_free (weak_cursor);
-       g_free (met_cursor);
+       pb_free (strong_cursor);
+       pb_free (weak_cursor);
+       pb_free (met_cursor);
     }
 
   pango_object_unref (layout);
@@ -374,7 +371,7 @@ test_move_cursor_line (void)
   pango_object_unref (fontmap);
 
   if (fail)
-    g_test_fail ();
+    pango_test_fail ();
 }
 
 static void
@@ -409,7 +406,7 @@ test_move_cursor_para (void)
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_new (context);
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
       pango_layout_set_text (layout, tests[i].text, -1);
       text = pango_layout_get_text (layout);
@@ -421,7 +418,7 @@ test_move_cursor_para (void)
       index = 0;
       pango_layout_get_cursor_pos (layout, index, &pos, NULL);
 
-      while (index < G_MAXINT)
+      while (index < INT_MAX)
         {
           old_pos = pos;
 
@@ -438,12 +435,12 @@ test_move_cursor_para (void)
                                              1,
                                              &index, &trailing);
           while (trailing--)
-            index = g_utf8_next_char (text + index) - text;
+            index = pb_utf8_next_char (text + index) - text;
 
-          g_assert_true (index == -1 || index == G_MAXINT ||
+          pango_assert_true (index == -1 || index == INT_MAX ||
                          (0 <= index && index <= strlen (tests[i].text)));
 
-          if (index == -1 || index == G_MAXINT)
+          if (index == -1 || index == INT_MAX)
             break;
 
           if (index >= strlen (tests[i].text) - 1)
@@ -453,9 +450,9 @@ test_move_cursor_para (void)
 
           // assert that we are either moving to the right
           // or jumping to the next line
-          g_assert_true (pos.y >= ext.y + ext.height || pos.x > old_pos.x);
+          pango_assert_true (pos.y >= ext.y + ext.height || pos.x > old_pos.x);
           // no invisible cursors, please
-          g_assert_true (pos.height > 1024);
+          pango_assert_true (pos.height > 1024);
         }
 
       /* and now backwards */
@@ -479,21 +476,21 @@ test_move_cursor_para (void)
                                              -1,
                                              &index, &trailing);
           while (trailing--)
-            index = g_utf8_next_char (text + index) - text;
+            index = pb_utf8_next_char (text + index) - text;
 
-          g_assert_true (index == -1 || index == G_MAXINT ||
+          pango_assert_true (index == -1 || index == INT_MAX ||
                          (0 <= index && index <= strlen (tests[i].text)));
 
-          if (index == -1 || index == G_MAXINT)
+          if (index == -1 || index == INT_MAX)
             break;
 
           pango_layout_get_cursor_pos (layout, index, &pos, NULL);
 
           // assert that we are either moving to the left
           // or jumping to the previous line
-          g_assert_true (pos.y < ext.y || pos.x < old_pos.x);
+          pango_assert_true (pos.y < ext.y || pos.x < old_pos.x);
           // no invisible cursors, please
-          g_assert_true (pos.height > 1024);
+          pango_assert_true (pos.height > 1024);
         }
     }
 
@@ -524,13 +521,13 @@ test_sinhala_cursor (void)
       pango_object_unref (layout);
       pango_object_unref (context);
       pango_object_unref (fontmap);
-      g_test_skip ("missing Sinhala fonts");
+      pango_test_skip ("missing Sinhala fonts");
       return;
     }
 
   attrs = pango_layout_get_log_attrs_readonly (layout, &n);
 
-  for (i = 0, p = text; *p; i++, p = g_utf8_next_char (p))
+  for (i = 0, p = text; *p; i++, p = pb_utf8_next_char (p))
     {
       int index = p - text;
       PangoRectangle strong, weak;
@@ -538,11 +535,11 @@ test_sinhala_cursor (void)
       if (!attrs[i].is_cursor_position)
         continue;
 
-      g_assert_true (pango_layout_get_direction (layout, index) == PANGO_DIRECTION_LTR);
+      pango_assert_true (pango_layout_get_direction (layout, index) == PANGO_DIRECTION_LTR);
 
       pango_layout_get_cursor_pos (layout, index, &strong, &weak);
-      g_assert_true (strong.x == weak.x);
-      g_assert_true (strong.width == weak.width);
+      pango_assert_true (strong.x == weak.x);
+      pango_assert_true (strong.width == weak.width);
     }
 
   pango_object_unref (layout);
@@ -558,7 +555,7 @@ static struct
   int n_runs;
   int offsets[20];
   int levels[20];
-  GUnicodeScript scripts[20];
+  PbUnicodeScript scripts[20];
 } nested_tests[] = {
   {
     /* The example from docs/pango_bidi.md */
@@ -569,10 +566,10 @@ static struct
     .offsets = { 0, 4, 2, 6, -1, },
     .levels = { 0, 2, 1, 0, -1, },
     .scripts = {
-      G_UNICODE_SCRIPT_LATIN,  /* ab */
-      G_UNICODE_SCRIPT_HEBREW, /* 12 */
-      G_UNICODE_SCRIPT_HEBREW, /* אב */
-      G_UNICODE_SCRIPT_GREEK,  /* αβ */
+      PB_UNICODE_SCRIPT_LATIN,  /* ab */
+      PB_UNICODE_SCRIPT_HEBREW, /* 12 */
+      PB_UNICODE_SCRIPT_HEBREW, /* אב */
+      PB_UNICODE_SCRIPT_GREEK,  /* αβ */
       -1,                      /* NULL run */
     },
   },
@@ -585,9 +582,9 @@ static struct
     .offsets = { 0, 4, 2, -1, },
     .levels = { 0, 2, 1, -1, },
     .scripts = {
-      G_UNICODE_SCRIPT_LATIN,  /* ab */
-      G_UNICODE_SCRIPT_HEBREW, /* 12 */
-      G_UNICODE_SCRIPT_HEBREW, /* אב */
+      PB_UNICODE_SCRIPT_LATIN,  /* ab */
+      PB_UNICODE_SCRIPT_HEBREW, /* 12 */
+      PB_UNICODE_SCRIPT_HEBREW, /* אב */
       -1,                      /* NULL run */
     },
   },
@@ -596,7 +593,7 @@ static struct
 static void
 test_bidi_nested (void)
 {
-  for (int i = 0; i < G_N_ELEMENTS (nested_tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (nested_tests); i++)
     {
       const char *text = nested_tests[i].text;
       uint32_t *codes;
@@ -606,9 +603,17 @@ test_bidi_nested (void)
       PangoLayout *layout;
       PangoLayoutIter *iter;
 
-      codes = g_utf8_to_ucs4_fast (text, -1, &n_chars);
-      g_assert_nonnull (codes);
-      g_assert_true (n_chars == nested_tests[i].n_chars);
+      n_chars = pb_utf8_strlen (text, -1);
+      codes = pb_new (uint32_t, n_chars + 1);
+      {
+        const char *q = text;
+
+        for (long k = 0; k < n_chars; k++, q = pb_utf8_next_char (q))
+          codes[k] = pb_utf8_get_char (q);
+        codes[n_chars] = 0;
+      }
+      pango_assert_nonnull (codes);
+      pango_assert_true (n_chars == nested_tests[i].n_chars);
 
       fontmap = pango_cairo_font_map_new ();
       context = pango_font_map_create_context (fontmap);
@@ -620,7 +625,7 @@ test_bidi_nested (void)
           pango_object_unref (layout);
           pango_object_unref (context);
           pango_object_unref (fontmap);
-          g_test_skip ("missing fonts");
+          pango_test_skip ("missing fonts");
           return;
         }
 
@@ -629,11 +634,11 @@ test_bidi_nested (void)
       for (int j = 0; j < nested_tests[i].n_chars; j++)
         {
           int index = pango_layout_iter_get_index (iter);
-          int offset = g_utf8_pointer_to_offset (text, text + index);
+          int offset = pb_utf8_pointer_to_offset (text, text + index);
           bool moved = pango_layout_iter_next_char (iter);
 
-          g_assert_true (offset == nested_tests[i].chars[j]);
-          g_assert_true (moved == (j + 1 < n_chars));
+          pango_assert_true (offset == nested_tests[i].chars[j]);
+          pango_assert_true (moved == (j + 1 < n_chars));
         }
       pango_layout_iter_free (iter);
 
@@ -648,37 +653,37 @@ test_bidi_nested (void)
             {
               int offset;
 
-              g_assert_nonnull (run);
+              pango_assert_nonnull (run);
 
-              offset = g_utf8_pointer_to_offset (text, text + run->item->offset);
-              g_assert_true (offset == nested_tests[i].offsets[j]);
-              g_assert_true (offset == pango_item_get_char_offset (run->item));
-              g_assert_true (run->item->analysis.level == nested_tests[i].levels[j]);
-              g_assert_true (run->item->analysis.script == nested_tests[i].scripts[j]);
-              g_assert_true (moved == (j + 1 < nested_tests[i].n_runs));
+              offset = pb_utf8_pointer_to_offset (text, text + run->item->offset);
+              pango_assert_true (offset == nested_tests[i].offsets[j]);
+              pango_assert_true (offset == pango_item_get_char_offset (run->item));
+              pango_assert_true (run->item->analysis.level == nested_tests[i].levels[j]);
+              pango_assert_true (run->item->analysis.script == nested_tests[i].scripts[j]);
+              pango_assert_true (moved == (j + 1 < nested_tests[i].n_runs));
 
-              g_assert_true (moved);
+              pango_assert_true (moved);
             }
           else
             {
-              g_assert_null (run);
+              pango_assert_null (run);
 
-              g_assert_false (moved);
+              pango_assert_false (moved);
             }
         }
       pango_layout_iter_free (iter);
 
       /* Lines */
       iter = pango_layout_get_iter (layout);
-      g_assert_true (pango_layout_iter_at_last_line (iter));
-      g_assert_false (pango_layout_iter_next_line (iter));
+      pango_assert_true (pango_layout_iter_at_last_line (iter));
+      pango_assert_false (pango_layout_iter_next_line (iter));
       pango_layout_iter_free (iter);
 
       pango_object_unref (layout);
       pango_object_unref (context);
       pango_object_unref (fontmap);
 
-      g_free (codes);
+      pb_free (codes);
     }
 }
 
@@ -687,16 +692,16 @@ main (int argc, char *argv[])
 {
   setlocale (LC_ALL, "");
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/bidi/mirror-char", test_mirror_char);
-  g_test_add_func ("/bidi/type-for-unichar", test_bidi_type_for_unichar);
-  g_test_add_func ("/bidi/unichar-direction", test_unichar_direction);
-  g_test_add_func ("/bidi/embedding-levels", test_bidi_embedding_levels);
-  g_test_add_func ("/bidi/move-cursor-line", test_move_cursor_line);
-  g_test_add_func ("/bidi/move-cursor-para", test_move_cursor_para);
-  g_test_add_func ("/bidi/sinhala-cursor", test_sinhala_cursor);
-  g_test_add_func ("/bidi/nested", test_bidi_nested);
+  pango_test_add_func ("/bidi/mirror-char", test_mirror_char);
+  pango_test_add_func ("/bidi/type-for-unichar", test_bidi_type_for_unichar);
+  pango_test_add_func ("/bidi/unichar-direction", test_unichar_direction);
+  pango_test_add_func ("/bidi/embedding-levels", test_bidi_embedding_levels);
+  pango_test_add_func ("/bidi/move-cursor-line", test_move_cursor_line);
+  pango_test_add_func ("/bidi/move-cursor-para", test_move_cursor_para);
+  pango_test_add_func ("/bidi/sinhala-cursor", test_sinhala_cursor);
+  pango_test_add_func ("/bidi/nested", test_bidi_nested);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

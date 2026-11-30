@@ -1,4 +1,4 @@
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
@@ -22,14 +22,14 @@ generate_font_map (void)
 
   config = FcConfigCreate ();
 
-  path = g_build_filename (opt_fonts, "fonts.conf", NULL);
-  test_get_file_contents (path, &conf, &len, NULL);
+  path = pb_build_filename (opt_fonts, "fonts.conf", NULL);
+  pango_test_get_file_contents (path, &conf, &len, NULL);
 
   if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
-    g_error ("Failed to parse fontconfig configuration");
+    pb_error ("Failed to parse fontconfig configuration");
 
-  g_free (conf);
-  g_free (path);
+  pb_free (conf);
+  pb_free (path);
 
   FcConfigAppFontAddDir (config, (const FcChar8 *) opt_fonts);
   pango_fc_font_map_set_config (PANGO_FC_FONT_MAP (map), config);
@@ -44,15 +44,15 @@ append_one (PangoFontset *fonts,
             void *      data)
 {
   PangoFontDescription *desc;
-  GString *str = data;
+  PbString *str = data;
   char *s;
 
   desc = pango_font_describe (font);
   s = pango_font_description_to_string (desc);
 
-  g_string_append_printf (str, "%s\n", s);
+  pb_string_append_printf (str, "%s\n", s);
 
-  g_free (s);
+  pb_free (s);
   pango_font_description_free (desc);
 
   return false;
@@ -66,21 +66,21 @@ list_fonts (PangoFontMap *fontmap, const char *contents)
   PangoFontDescription *desc;
   PangoContext *context;
   PangoFontset *fonts;
-  GString *str;
+  PbString *str;
 
   p = strchr (contents, '\n');
   if (p)
-    s = g_strndup (contents, p - contents);
+    s = pb_strndup (contents, p - contents);
   else
-    s = g_strdup (contents);
+    s = pb_strdup (contents);
 
   desc = pango_font_description_from_string (s);
 
   context = pango_font_map_create_context (fontmap);
   fonts = pango_context_load_fontset (context, desc, pango_language_get_default ());
 
-  str = g_string_new (s);
-  g_string_append (str, "\n\n");
+  str = pb_string_new (s);
+  pb_string_append (str, "\n\n");
 
   pango_fontset_foreach (fonts, append_one, str);
 
@@ -88,9 +88,9 @@ list_fonts (PangoFontMap *fontmap, const char *contents)
   pango_object_unref (context);
   pango_font_description_free (desc);
 
-  g_free (s);
+  pb_free (s);
 
-  return g_string_free (str, false);
+  return pb_string_free (str, false);
 }
 
 static void
@@ -109,30 +109,30 @@ test_fontset (const void * d)
   fontmap = generate_font_map ();
   if (!PANGO_IS_FC_FONT_MAP (fontmap))
     {
-      g_test_skip ("Not an fc fontmap. Skipping...");
+      pango_test_skip ("Not an fc fontmap. Skipping...");
       pango_object_unref (fontmap);
       return;
     }
 
-  char *old_locale = g_strdup (setlocale (LC_ALL, NULL));
+  char *old_locale = pb_strdup (setlocale (LC_ALL, NULL));
   setlocale (LC_ALL, "en_US.UTF-8");
   if (strstr (setlocale (LC_ALL, NULL), "en_US") == NULL)
     {
-      char *msg = g_strdup_printf ("Locale en_US.UTF-8 not available, skipping layout %s", filename);
-      g_test_skip (msg);
-      g_free (msg);
-      g_free (old_locale);
+      char *msg = pb_strdup_printf ("Locale en_US.UTF-8 not available, skipping layout %s", filename);
+      pango_test_skip (msg);
+      pb_free (msg);
+      pb_free (old_locale);
       pango_object_unref (fontmap);
       return;
     }
 
-  test_get_file_contents (filename, &contents, &length, &error);
+  pango_test_get_file_contents (filename, &contents, &length, &error);
   pango_assert_no_error (error);
 
   s = list_fonts (fontmap, contents);
 
-  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
-  bytes = hb_blob_create (s, strlen (s), HB_MEMORY_MODE_WRITABLE, s, g_free);
+  orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, pb_free);
+  bytes = hb_blob_create (s, strlen (s), HB_MEMORY_MODE_WRITABLE, s, pb_free);
 
   diff = diff_bytes (orig, bytes, &error);
   pango_assert_no_error (error);
@@ -141,24 +141,24 @@ test_fontset (const void * d)
   hb_blob_destroy (orig);
 
   setlocale (LC_ALL, old_locale);
-  g_free (old_locale);
+  pb_free (old_locale);
 
   if (diff && diff[0])
     {
-      char **lines = g_strsplit (diff, "\n", -1);
+      char **lines = pb_strsplit (diff, "\n", -1);
       const char *line;
       int i = 0;
 
-      g_test_message ("Contents don't match expected contents");
+      pango_test_message ("Contents don't match expected contents");
 
       for (line = lines[0]; line != NULL; line = lines[++i])
-        g_test_message ("%s", line);
+        pango_test_message ("%s", line);
 
-      g_test_fail ();
-      g_strfreev (lines);
+      pango_test_fail ();
+      pb_strfreev (lines);
     }
 
-  g_free (diff);
+  pb_free (diff);
   pango_object_unref (fontmap);
 }
 
@@ -173,15 +173,15 @@ generate_expected_output (const char *path)
 
   fontmap = generate_font_map();
 
-  test_get_file_contents (path, &contents, &length, &error);
+  pango_test_get_file_contents (path, &contents, &length, &error);
   pango_assert_no_error (error);
 
   s = list_fonts (fontmap, contents);
 
-  g_print ("%s", s);
+  pb_print ("%s", s);
 
-  g_free (s);
-  g_free (contents);
+  pb_free (s);
+  pb_free (contents);
   pango_object_unref (fontmap);
 }
 
@@ -189,30 +189,17 @@ int
 main (int argc, char *argv[])
 {
   int res = 0;
-  GDir *dir;
+  char **names;
   PangoError *error = NULL;
   const char *name;
   char *path;
-  GOptionContext *option_context;
-  GOptionEntry entries[] = {
-    { "fonts", 0, 0, G_OPTION_ARG_FILENAME, &opt_fonts, "Fonts to use", "DIR" },
-    { NULL, 0 },
+  PangoTestOption entries[] = {
+    { "fonts", PANGO_TEST_OPT_STRING, &opt_fonts, "Fonts to use" },
+    { NULL, PANGO_TEST_OPT_BOOL, NULL, NULL },
   };
 
   setlocale (LC_ALL, "");
-  option_context = g_option_context_new ("");
-  g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, true);
-  {
-    GError *gerror = NULL;
-
-    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
-      {
-        g_error ("failed to parse options: %s", gerror->message);
-        return 1;
-      }
-  }
-  g_option_context_free (option_context);
+  pango_test_parse_options (&argc, &argv, entries);
 
  /* allow to easily generate expected output for new test cases */
   if (argc > 1 && argv[1][0] != '-')
@@ -221,27 +208,27 @@ main (int argc, char *argv[])
       return 0;
     }
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
   if (!opt_fonts)
-    opt_fonts = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
+    opt_fonts = pango_test_build_filename (PANGO_TEST_DIST, "fonts", NULL);
 
-  path = g_test_build_filename (G_TEST_DIST, "fontsets", NULL);
-  dir = test_dir_open (path, &error);
-  g_free (path);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "fontsets", NULL);
+  names = pango_test_list_dir (path, &error);
+  pb_free (path);
   pango_assert_no_error (error);
-  while ((name = g_dir_read_name (dir)) != NULL)
+  for (unsigned int ni = 0; (name = names[ni]) != NULL; ni++)
     {
-      path = g_strdup_printf ("/fontsets/%s", name);
-      g_test_add_data_func_full (path, g_test_build_filename (G_TEST_DIST, "fontsets", name, NULL),
-                                 test_fontset, g_free);
-      g_free (path);
+      path = pb_strdup_printf ("/fontsets/%s", name);
+      pango_test_add_data_func_full (path, pango_test_build_filename (PANGO_TEST_DIST, "fontsets", name, NULL),
+                                 test_fontset, pb_free);
+      pb_free (path);
     }
-  g_dir_close (dir);
+  pb_strfreev (names);
 
-  res = g_test_run ();
+  res = pango_test_run ();
 
-  g_free (opt_fonts);
+  pb_free (opt_fonts);
 
   return res;
 }

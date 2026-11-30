@@ -21,13 +21,12 @@
 #ifndef __VALIDATE_LOG_ATTRS_H__
 #define __VALIDATE_LOG_ATTRS_H__
 
-#include <glib.h>
-
-G_BEGIN_DECLS
+#include "pango-test.h"
 
 #include <pango/pango-item.h>
 
-#define PANGO_VALIDATE_ERROR (pango_validate_error_quark ())
+/* The error domain of the tests. */
+#define PANGO_VALIDATE_ERROR 1000
 
 typedef enum
 {
@@ -39,14 +38,10 @@ typedef enum
   PANGO_VALIDATE_ERROR_SPACE
 } PangoValidateError;
 
-GQuark                 pango_validate_error_quark (void);
-
-gboolean               pango_validate_log_attrs (const char          *text,
+bool               pango_validate_log_attrs (const char          *text,
                                                  int                  length,
                                                  const PangoLogAttr  *log_attrs,
                                                  int                  attrs_len,
-                                                 GError             **error);
-
-G_END_DECLS
+                                                 PangoError             **error);
 
 #endif /* __VALIDATE_LOG_ATTRS_H__ */

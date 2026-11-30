@@ -48,7 +48,7 @@ generate_font_map (const char *dir)
   config = FcConfigCreate ();
 
   path = pb_build_filename (dir, "fonts.conf", NULL);
-  test_get_file_contents (path, &conf, &len, NULL);
+  pango_test_get_file_contents (path, &conf, &len, NULL);
 
   if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
     pb_error ("Failed to parse fontconfig configuration");

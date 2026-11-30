@@ -19,13 +19,13 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
 #include <hb-ot.h>
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -37,23 +37,23 @@
 bool opt_hex_chars;
 
 static void
-append_text (GString    *s,
+append_text (PbString    *s,
              const char *text,
              int         len)
 {
   const char *p;
 
-  for (p = text; p < text + len; p = g_utf8_next_char (p))
+  for (p = text; p < text + len; p = pb_utf8_next_char (p))
     {
-      uint32_t ch = g_utf8_get_char (p);
+      uint32_t ch = pb_utf8_get_char (p);
       if (ch == ' ')
-        g_string_append (s, "[ ]");
+        pb_string_append (s, "[ ]");
       else if (opt_hex_chars)
-        g_string_append_printf (s, "[%#04x]", ch);
-      else if (ch == 0x0A || ch == 0x2028 || !g_unichar_isprint (ch))
-        g_string_append_printf (s, "[%#04x]", ch);
+        pb_string_append_printf (s, "[%#04x]", ch);
+      else if (ch == 0x0A || ch == 0x2028 || !pango_test_unichar_isprint (ch))
+        pb_string_append_printf (s, "[%#04x]", ch);
       else
-        g_string_append_unichar (s, ch);
+        pb_string_append_unichar (s, ch);
     }
 }
 
@@ -129,7 +129,7 @@ apply_attributes_to_items (PangoList         *items,
 }
 
 static void
-test_file (const char *filename, GString *string)
+test_file (const char *filename, PbString *string)
 {
   char *contents;
   size_t  length;
@@ -142,11 +142,11 @@ test_file (const char *filename, GString *string)
   PangoAttrList *itemize_attrs;
   PangoAttrList *shape_attrs;
   PangoList *items, *l;
-  GString *s1, *s2, *s3, *s4, *s5, *s6, *s7, *s8, *s9;
+  PbString *s1, *s2, *s3, *s4, *s5, *s6, *s7, *s8, *s9;
   char *p1;
   const char *sep = "";
 
-  if (!test_get_file_contents (filename, &contents, &length, &error))
+  if (!pango_test_get_file_contents (filename, &contents, &length, &error))
     {
       fprintf (stderr, "%s\n", error->message);
       pango_error_free (error);
@@ -166,15 +166,15 @@ test_file (const char *filename, GString *string)
       return;
     }
 
-  s1 = g_string_new ("Text:      ");
-  s2 = g_string_new ("Glyphs:    ");
-  s3 = g_string_new ("Cluster:   ");
-  s4 = g_string_new ("Width:     ");
-  s5 = g_string_new ("Direction: ");
-  s6 = g_string_new ("Item:      ");
-  s7 = g_string_new ("Offset:    ");
-  s8 = g_string_new ("Class:     ");
-  s9 = g_string_new ("Color:     ");
+  s1 = pb_string_new ("Text:      ");
+  s2 = pb_string_new ("Glyphs:    ");
+  s3 = pb_string_new ("Cluster:   ");
+  s4 = pb_string_new ("Width:     ");
+  s5 = pb_string_new ("Direction: ");
+  s6 = pb_string_new ("Item:      ");
+  s7 = pb_string_new ("Offset:    ");
+  s8 = pb_string_new ("Class:     ");
+  s9 = pb_string_new ("Color:     ");
 
   length = strlen (text);
   if (text[length - 1] == '\n')
@@ -210,19 +210,19 @@ test_file (const char *filename, GString *string)
       glyph_item.glyphs = glyphs;
       pango_glyph_item_apply_attrs (&glyph_item, text, attrs);
 
-      g_string_append (s1, sep);
-      g_string_append (s2, sep);
-      g_string_append (s3, sep);
-      g_string_append (s4, sep);
-      g_string_append (s5, sep);
-      g_string_append (s6, sep);
-      g_string_append (s7, sep);
-      g_string_append (s8, sep);
-      g_string_append (s9, sep);
+      pb_string_append (s1, sep);
+      pb_string_append (s2, sep);
+      pb_string_append (s3, sep);
+      pb_string_append (s4, sep);
+      pb_string_append (s5, sep);
+      pb_string_append (s6, sep);
+      pb_string_append (s7, sep);
+      pb_string_append (s8, sep);
+      pb_string_append (s9, sep);
       sep = "|";
 
-      g_string_append_printf (s6, "%d(%d)", item->num_chars, item->length);
-      g_string_append (s5, rtl ? "<" : ">");
+      pb_string_append_printf (s6, "%d(%d)", item->num_chars, item->length);
+      pb_string_append (s5, rtl ? "<" : ">");
 
       for (i = 0; i < glyphs->num_glyphs; i++)
         {
@@ -232,15 +232,15 @@ test_file (const char *filename, GString *string)
 
           if (gi->attr.is_cluster_start && i > 0)
             {
-              g_string_append (s1, " ");
-              g_string_append (s2, "|");
-              g_string_append (s3, "|");
-              g_string_append (s4, "|");
-              g_string_append (s5, " ");
-              g_string_append (s6, " ");
-              g_string_append (s7, "|");
-              g_string_append (s8, "|");
-              g_string_append (s9, "|");
+              pb_string_append (s1, " ");
+              pb_string_append (s2, "|");
+              pb_string_append (s3, "|");
+              pb_string_append (s4, "|");
+              pb_string_append (s5, " ");
+              pb_string_append (s6, " ");
+              pb_string_append (s7, "|");
+              pb_string_append (s8, "|");
+              pb_string_append (s9, "|");
             }
 
           char *p;
@@ -261,83 +261,83 @@ test_file (const char *filename, GString *string)
             }
           append_text (s1, p, p1 - p);
           if (gi->glyph & PANGO_GLYPH_UNKNOWN_FLAG)
-            g_string_append_printf (s2, "(%d)", gi->glyph & ~PANGO_GLYPH_UNKNOWN_FLAG);
+            pb_string_append_printf (s2, "(%d)", gi->glyph & ~PANGO_GLYPH_UNKNOWN_FLAG);
           else
-            g_string_append_printf (s2, "[%d]", gi->glyph);
-          g_string_append_printf (s4, "%d ", gi->geometry.width);
-          g_string_append_printf (s7, "%d,%d ", gi->geometry.x_offset, gi->geometry.y_offset);
+            pb_string_append_printf (s2, "[%d]", gi->glyph);
+          pb_string_append_printf (s4, "%d ", gi->geometry.width);
+          pb_string_append_printf (s7, "%d,%d ", gi->geometry.x_offset, gi->geometry.y_offset);
           if (gi->attr.is_cluster_start)
-            g_string_append_printf (s3, "%d ", item->offset + glyphs->log_clusters[i]);
+            pb_string_append_printf (s3, "%d ", item->offset + glyphs->log_clusters[i]);
           switch (hb_ot_layout_get_glyph_class (hb_font_get_face (pango_font_get_hb_font (item->analysis.font)), gi->glyph))
             {
             case HB_OT_LAYOUT_GLYPH_CLASS_UNCLASSIFIED:
-              g_string_append (s8, "u");
+              pb_string_append (s8, "u");
               break;
             case HB_OT_LAYOUT_GLYPH_CLASS_BASE_GLYPH:
-              g_string_append (s8, "b");
+              pb_string_append (s8, "b");
               break;
             case HB_OT_LAYOUT_GLYPH_CLASS_LIGATURE:
-              g_string_append (s8, "l");
+              pb_string_append (s8, "l");
               break;
             case HB_OT_LAYOUT_GLYPH_CLASS_MARK:
-              g_string_append (s8, "m");
+              pb_string_append (s8, "m");
               break;
             case HB_OT_LAYOUT_GLYPH_CLASS_COMPONENT:
-              g_string_append (s8, "c");
+              pb_string_append (s8, "c");
               break;
             default:
-              g_assert_not_reached ();
+              pango_assert_not_reached ();
             }
           if (gi->attr.is_color)
-            g_string_append_printf (s9, "c");
+            pb_string_append_printf (s9, "c");
           len = 0;
-          len = MAX (len, g_utf8_strlen (s1->str, s1->len));
-          len = MAX (len, g_utf8_strlen (s2->str, s2->len));
-          len = MAX (len, g_utf8_strlen (s3->str, s3->len));
-          len = MAX (len, g_utf8_strlen (s4->str, s4->len));
-          len = MAX (len, g_utf8_strlen (s5->str, s5->len));
-          len = MAX (len, g_utf8_strlen (s6->str, s6->len));
-          len = MAX (len, g_utf8_strlen (s7->str, s7->len));
-          len = MAX (len, g_utf8_strlen (s8->str, s8->len));
-          len = MAX (len, g_utf8_strlen (s9->str, s9->len));
-          g_string_append_printf (s1, "%*s", len - (int)g_utf8_strlen (s1->str, s1->len), "");
-          g_string_append_printf (s2, "%*s", len - (int)g_utf8_strlen (s2->str, s2->len), "");
-          g_string_append_printf (s3, "%*s", len - (int)g_utf8_strlen (s3->str, s3->len), "");
-          g_string_append_printf (s4, "%*s", len - (int)g_utf8_strlen (s4->str, s4->len), "");
-          g_string_append_printf (s5, "%*s", len - (int)g_utf8_strlen (s5->str, s5->len), "");
-          g_string_append_printf (s6, "%*s", len - (int)g_utf8_strlen (s6->str, s6->len), "");
-          g_string_append_printf (s7, "%*s", len - (int)g_utf8_strlen (s7->str, s7->len), "");
-          g_string_append_printf (s8, "%*s", len - (int)g_utf8_strlen (s8->str, s8->len), "");
-          g_string_append_printf (s9, "%*s", len - (int)g_utf8_strlen (s9->str, s9->len), "");
+          len = PB_MAX (len, pb_utf8_strlen (s1->str, s1->len));
+          len = PB_MAX (len, pb_utf8_strlen (s2->str, s2->len));
+          len = PB_MAX (len, pb_utf8_strlen (s3->str, s3->len));
+          len = PB_MAX (len, pb_utf8_strlen (s4->str, s4->len));
+          len = PB_MAX (len, pb_utf8_strlen (s5->str, s5->len));
+          len = PB_MAX (len, pb_utf8_strlen (s6->str, s6->len));
+          len = PB_MAX (len, pb_utf8_strlen (s7->str, s7->len));
+          len = PB_MAX (len, pb_utf8_strlen (s8->str, s8->len));
+          len = PB_MAX (len, pb_utf8_strlen (s9->str, s9->len));
+          pb_string_append_printf (s1, "%*s", len - (int)pb_utf8_strlen (s1->str, s1->len), "");
+          pb_string_append_printf (s2, "%*s", len - (int)pb_utf8_strlen (s2->str, s2->len), "");
+          pb_string_append_printf (s3, "%*s", len - (int)pb_utf8_strlen (s3->str, s3->len), "");
+          pb_string_append_printf (s4, "%*s", len - (int)pb_utf8_strlen (s4->str, s4->len), "");
+          pb_string_append_printf (s5, "%*s", len - (int)pb_utf8_strlen (s5->str, s5->len), "");
+          pb_string_append_printf (s6, "%*s", len - (int)pb_utf8_strlen (s6->str, s6->len), "");
+          pb_string_append_printf (s7, "%*s", len - (int)pb_utf8_strlen (s7->str, s7->len), "");
+          pb_string_append_printf (s8, "%*s", len - (int)pb_utf8_strlen (s8->str, s8->len), "");
+          pb_string_append_printf (s9, "%*s", len - (int)pb_utf8_strlen (s9->str, s9->len), "");
         }
 
       pango_glyph_string_free (glyphs);
     }
 
-  g_string_append_printf (string, "%s\n", test);
-  g_string_append_printf (string, "%s\n", s6->str);
-  g_string_append_printf (string, "%s\n", s1->str);
-  g_string_append_printf (string, "%s\n", s5->str);
-  g_string_append_printf (string, "%s\n", s3->str);
-  g_string_append_printf (string, "%s\n", s2->str);
-  g_string_append_printf (string, "%s\n", s8->str);
-  g_string_append_printf (string, "%s\n", s9->str);
-  g_string_append_printf (string, "%s\n", s4->str);
-  g_string_append_printf (string, "%s\n", s7->str);
+  pb_string_append_printf (string, "%s\n", test);
+  pb_string_append_printf (string, "%s\n", s6->str);
+  pb_string_append_printf (string, "%s\n", s1->str);
+  pb_string_append_printf (string, "%s\n", s5->str);
+  pb_string_append_printf (string, "%s\n", s3->str);
+  pb_string_append_printf (string, "%s\n", s2->str);
+  pb_string_append_printf (string, "%s\n", s8->str);
+  pb_string_append_printf (string, "%s\n", s9->str);
+  pb_string_append_printf (string, "%s\n", s4->str);
+  pb_string_append_printf (string, "%s\n", s7->str);
 
-  g_string_free (s1, true);
-  g_string_free (s2, true);
-  g_string_free (s3, true);
-  g_string_free (s4, true);
-  g_string_free (s5, true);
-  g_string_free (s6, true);
-  g_string_free (s7, true);
-  g_string_free (s8, true);
-  g_string_free (s9, true);
+  pb_string_free (s1, true);
+  pb_string_free (s2, true);
+  pb_string_free (s3, true);
+  pb_string_free (s4, true);
+  pb_string_free (s5, true);
+  pb_string_free (s6, true);
+  pb_string_free (s7, true);
+  pb_string_free (s8, true);
+  pb_string_free (s9, true);
 
   pango_list_free_full (items, (PangoDestroyNotify)pango_item_free);
-  g_free (contents);
-  g_free (text);
+  pb_free (contents);
+  pb_free (text);
 
   pango_attr_list_unref (attrs);
 }
@@ -347,13 +347,13 @@ get_expected_filename (const char *filename)
 {
   char *f, *p, *expected;
 
-  f = g_strdup (filename);
+  f = pb_strdup (filename);
   p = strstr (f, ".shape");
   if (p)
     *p = 0;
-  expected = g_strconcat (f, ".expected", NULL);
+  expected = pb_strconcat (f, ".expected", NULL);
 
-  g_free (f);
+  pb_free (f);
 
   return expected;
 }
@@ -364,12 +364,12 @@ test_shape (const void * d)
   const char *filename = d;
   char *expected_file;
   PangoError *error = NULL;
-  GString *dump;
+  PbString *dump;
   char *diff;
 
   expected_file = get_expected_filename (filename);
 
-  dump = g_string_sized_new (0);
+  dump = pb_string_sized_new (0);
 
   test_file (filename, dump);
 
@@ -378,81 +378,68 @@ test_shape (const void * d)
 
   if (diff && diff[0])
     {
-      g_test_message ("Contents don't match expected contents");
-      g_test_message ("%s", diff);
-      g_test_fail ();
-      g_free (diff);
+      pango_test_message ("Contents don't match expected contents");
+      pango_test_message ("%s", diff);
+      pango_test_fail ();
+      pb_free (diff);
     }
 
-  g_string_free (dump, true);
-  g_free (expected_file);
+  pb_string_free (dump, true);
+  pb_free (expected_file);
 }
 
 int
 main (int argc, char *argv[])
 {
-  GDir *dir;
+  char **names;
   PangoError *error = NULL;
   const char *name;
   char *path;
-  GOptionContext *option_context;
-  GOptionEntry entries[] = {
-    { "hex-chars", '0', 0, G_OPTION_ARG_NONE, &opt_hex_chars, "Print all chars in hex", NULL },
-    { NULL, 0 },
+  PangoTestOption entries[] = {
+    { "hex-chars", PANGO_TEST_OPT_BOOL, &opt_hex_chars, "Print all chars in hex" },
+    { NULL, PANGO_TEST_OPT_BOOL, NULL, NULL },
   };
 
-  option_context = g_option_context_new ("");
-  g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, true);
-  {
-    GError *gerror = NULL;
-
-    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
-      {
-        g_error ("failed to parse options: %s", gerror->message);
-        return 1;
-      }
-  }
-  g_option_context_free (option_context);
+  pango_test_parse_options (&argc, &argv, entries);
 
   setlocale (LC_ALL, "");
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
   /* allow to easily generate expected output for new test cases */
   if (argc > 1)
     {
-      GString *string;
+      PbString *string;
 
-      string = g_string_sized_new (0);
+      string = pb_string_sized_new (0);
       test_file (argv[1], string);
       printf ("%s", string->str);
 
       return 0;
     }
 
-  path = g_test_build_filename (G_TEST_DIST, "shape", NULL);
-  dir = test_dir_open (path, &error);
-  g_free (path);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "shape", NULL);
+  names = pango_test_list_dir (path, &error);
+  pb_free (path);
 
-  if (pango_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
+  if (pango_error_matches (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOENT))
     {
       pango_error_free (error);
       return 0;
     }
 
   pango_assert_no_error (error);
-  while ((name = g_dir_read_name (dir)) != NULL)
+  for (unsigned int ni = 0; (name = names[ni]) != NULL; ni++)
     {
       if (!strstr (name, "items"))
         continue;
 
-      path = g_strdup_printf ("/shape/%s", name);
-      g_test_add_data_func_full (path, g_test_build_filename (G_TEST_DIST, "shape", name, NULL),
-                                 test_shape, g_free);
-      g_free (path);
+      path = pb_strdup_printf ("/shape/%s", name);
+      pango_test_add_data_func_full (path, pango_test_build_filename (PANGO_TEST_DIST, "shape", name, NULL),
+                                 test_shape, pb_free);
+      pb_free (path);
     }
-  g_dir_close (dir);
+  pb_strfreev (names);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

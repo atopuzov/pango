@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include "config.h"
 
 #include <locale.h>
@@ -38,42 +38,42 @@ random_word (PangoDirection dir)
   switch (dir)
     {
       case PANGO_DIRECTION_LTR:
-        return ltr_words[g_test_rand_int_range (0, n_ltr_words)];
+        return ltr_words[pango_test_rand_int_range (0, n_ltr_words)];
       case PANGO_DIRECTION_RTL:
-        return rtl_words[g_test_rand_int_range (0, n_rtl_words)];
+        return rtl_words[pango_test_rand_int_range (0, n_rtl_words)];
       case PANGO_DIRECTION_TTB_LTR:
       case PANGO_DIRECTION_TTB_RTL:
       case PANGO_DIRECTION_WEAK_LTR:
       case PANGO_DIRECTION_WEAK_RTL:
       case PANGO_DIRECTION_NEUTRAL:
       default:
-        return random_word (g_test_rand_bit () ? PANGO_DIRECTION_LTR : PANGO_DIRECTION_RTL);
+        return random_word (pango_test_rand_bit () ? PANGO_DIRECTION_LTR : PANGO_DIRECTION_RTL);
     }
 }
 
 static char *
 create_random_sentence (PangoDirection dir)
 {
-  GString *string = g_string_new (NULL);
+  PbString *string = pb_string_new (NULL);
   size_t i, n_words;
 
-  n_words = g_test_rand_int_range (0, 15);
+  n_words = pango_test_rand_int_range (0, 15);
   for (i = 0; i < n_words; i++)
     {
       if (i > 0)
         {
-          if (g_random_int_range (0, 10) == 0)
-            g_string_append_c (string, ',');
-          g_string_append_c (string, ' ');
+          if (pango_test_rand_int_range (0, 10) == 0)
+            pb_string_append_c (string, ',');
+          pb_string_append_c (string, ' ');
         }
-      g_string_append (string, random_word (dir));
+      pb_string_append (string, random_word (dir));
     }
 
-  i = g_test_rand_int_range(0, 4);
+  i = pango_test_rand_int_range(0, 4);
   if (i > 0)
-    g_string_append_c (string, "!.?"[i - 1]);
+    pb_string_append_c (string, "!.?"[i - 1]);
 
-  return g_string_free (string, false);
+  return pb_string_free (string, false);
 }
 
 typedef struct
@@ -85,8 +85,7 @@ typedef struct
 
 static int
 compare_size (const void * a,
-              const void * b,
-              void *      unused)
+              const void * b)
 {
   return ((const Size *) a)->set_width - ((const Size *) b)->set_width;
 }
@@ -104,7 +103,7 @@ layout_check_size (PangoLayout *layout,
 static void
 test_wrap_char (const void * data)
 {
-  PangoDirection dir = GPOINTER_TO_UINT (data);
+  PangoDirection dir = PB_PTR_TO_UINT (data);
   PangoFontDescription *desc;
   PangoFontMap *fontmap;
   PangoContext *context;
@@ -126,46 +125,46 @@ test_wrap_char (const void * data)
     {
       sentence = create_random_sentence (dir);
       pango_layout_set_text (layout, sentence, -1);
-      g_test_message ("%s", sentence);
-      g_free (sentence);
+      pango_test_message ("%s", sentence);
+      pb_free (sentence);
 
       layout_check_size (layout, -1, &max);
       layout_check_size (layout, 0, &min);
-      g_assert_cmpint (min.width, <=, max.width);
-      g_assert_cmpint (min.height, >=, max.height);
+      pango_assert_cmpint (min.width, <=, max.width);
+      pango_assert_cmpint (min.height, >=, max.height);
 
-      for (i = 0; i < G_N_ELEMENTS (sizes); i++)
+      for (i = 0; i < PB_N_ELEMENTS (sizes); i++)
         {
-          layout_check_size (layout, g_test_rand_int_range (0, min.width + max.width + 1), &sizes[i]);
+          layout_check_size (layout, pango_test_rand_int_range (0, min.width + max.width + 1), &sizes[i]);
         }
 
-      g_qsort_with_data (sizes, G_N_ELEMENTS (sizes), sizeof (Size), compare_size, NULL);
+      qsort (sizes, PB_N_ELEMENTS (sizes), sizeof (Size), compare_size);
 
-      g_assert_cmpint (sizes[0].width, >=, min.width);
-      g_assert_cmpint (sizes[0].height, <=, min.height);
+      pango_assert_cmpint (sizes[0].width, >=, min.width);
+      pango_assert_cmpint (sizes[0].height, <=, min.height);
 
-      for (i = 1; i < G_N_ELEMENTS (sizes); i++)
+      for (i = 1; i < PB_N_ELEMENTS (sizes); i++)
         {
-          g_test_message ("widths %u, %u", sizes[i-1].set_width, sizes[i].set_width);
-          g_assert_cmpint (sizes[i-1].set_width, <=, sizes[i].set_width);
-          g_assert_cmpint (sizes[i-1].width, <=, sizes[i].width);
-          g_assert_cmpint (sizes[i-1].height, >=, sizes[i].height);
+          pango_test_message ("widths %u, %u", sizes[i-1].set_width, sizes[i].set_width);
+          pango_assert_cmpint (sizes[i-1].set_width, <=, sizes[i].set_width);
+          pango_assert_cmpint (sizes[i-1].width, <=, sizes[i].width);
+          pango_assert_cmpint (sizes[i-1].height, >=, sizes[i].height);
           if (sizes[i-1].width == sizes[i].width &&
               /* need to make sure we're over the min size, otherwise "ll W"
                * might be broken to "l- l W" or not depending on set width */
               sizes[i-1].set_width >= min.width)
-            g_assert_cmpint (sizes[i-1].height, ==, sizes[i].height);
+            pango_assert_cmpint (sizes[i-1].height, ==, sizes[i].height);
         }
 
       if (sizes[i-1].set_width >= max.width)
         {
-          g_assert_cmpint (sizes[i-1].width, ==, max.width);
-          g_assert_cmpint (sizes[i-1].height, ==, max.height);
+          pango_assert_cmpint (sizes[i-1].width, ==, max.width);
+          pango_assert_cmpint (sizes[i-1].height, ==, max.height);
         }
       else
         {
-          g_assert_cmpint (sizes[i-1].width, <, max.width);
-          g_assert_cmpint (sizes[i-1].height, >, max.height);
+          pango_assert_cmpint (sizes[i-1].width, <, max.width);
+          pango_assert_cmpint (sizes[i-1].height, >, max.height);
         }
     }
 
@@ -178,13 +177,13 @@ test_wrap_char (const void * data)
 static void
 test_wrap_char_min_width (const void * data)
 {
-  PangoDirection dir = GPOINTER_TO_UINT (data);
+  PangoDirection dir = PB_PTR_TO_UINT (data);
   PangoFontDescription *desc;
   PangoFontMap *fontmap;
   PangoContext *context;
   PangoLayout *test_layout, *ref_layout;
   char *sentence, *s;
-  GString *ref_string;
+  PbString *ref_string;
   size_t j;
   int test_width, ref_width;
 
@@ -203,22 +202,22 @@ test_wrap_char_min_width (const void * data)
     {
       sentence = create_random_sentence (dir);
       pango_layout_set_text (test_layout, sentence, -1);
-      g_test_message ("%s", sentence);
-      ref_string = g_string_new ("");
-      for (s = sentence; *s; s = g_utf8_next_char (s))
+      pango_test_message ("%s", sentence);
+      ref_string = pb_string_new ("");
+      for (s = sentence; *s; s = pb_utf8_next_char (s))
         {
-          g_string_append_unichar (ref_string, g_utf8_get_char (s));
-          g_string_append_unichar (ref_string, g_test_rand_bit () ? 0x2010 : '-');
-          g_string_append_c (ref_string, '\n');
+          pb_string_append_unichar (ref_string, pb_utf8_get_char (s));
+          pb_string_append_unichar (ref_string, pango_test_rand_bit () ? 0x2010 : '-');
+          pb_string_append_c (ref_string, '\n');
         }
       pango_layout_set_text (ref_layout, ref_string->str, ref_string->len);
-      g_string_free (ref_string, true);
-      g_free (sentence);
+      pb_string_free (ref_string, true);
+      pb_free (sentence);
 
       pango_layout_get_size (test_layout, &test_width, NULL);
       pango_layout_get_size (ref_layout, &ref_width, NULL);
 
-      g_assert_cmpint (test_width, <=, ref_width);
+      pango_assert_cmpint (test_width, <=, ref_width);
     }
 
   pango_object_unref (test_layout);
@@ -228,29 +227,39 @@ test_wrap_char_min_width (const void * data)
 }
 #endif
 
+static size_t
+pb_strv_len (char **v)
+{
+  size_t n = 0;
+
+  while (v[n])
+    n++;
+
+  return n;
+}
+
 static char **
 load_hunspell_words (const char  *language)
 {
   char *path;
-  GBytes *bytes;
-  GFile *file;
+  char *contents = NULL;
   char **words;
   size_t i;
 
-  path = g_strdup_printf ("/usr/share/myspell/%s.dic", language);
-  file = g_file_new_for_path (path);
-  g_free (path);
-  bytes = g_file_load_bytes (file, NULL, NULL, NULL);
-  pango_object_unref (file);
-  if (bytes == NULL)
-    return NULL;
+  path = pb_strdup_printf ("/usr/share/myspell/%s.dic", language);
+  if (!pango_test_get_file_contents (path, &contents, NULL, NULL))
+    {
+      pb_free (path);
+      return NULL;
+    }
+  pb_free (path);
 
-  words = g_strsplit (g_bytes_get_data (bytes, NULL), "\n", -1);
-  g_bytes_unref (bytes);
+  words = pb_strsplit (contents, "\n", -1);
+  pb_free (contents);
 
   if (words == NULL || words[0] == NULL)
     {
-      g_free (words);
+      pb_free (words);
       return NULL;
     }
 
@@ -267,25 +276,21 @@ load_hunspell_words (const char  *language)
 static char **
 init_ltr_words (void)
 {
-  GFile *file;
-  GBytes *bytes;
+  char *contents = NULL;
   char **result;
 
   result = load_hunspell_words ("en_US");
   if (result)
     return result;
 
-  file = g_file_new_for_path ("/usr/share/dict/words");
-  bytes = g_file_load_bytes (file, NULL, NULL, NULL);
-  pango_object_unref (file);
-  if (bytes)
+  if (pango_test_get_file_contents ("/usr/share/dict/words", &contents, NULL, NULL))
     {
-      result = g_strsplit (g_bytes_get_data (bytes, NULL), "\n", -1);
-      g_bytes_unref (bytes);
+      result = pb_strsplit (contents, "\n", -1);
+      pb_free (contents);
       return result;
     }
 
-  return g_strsplit ("lorem ipsum dolor sit amet consectetur adipisci elit sed eiusmod tempor incidunt labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquid ex ea commodi consequat", " ", -1);
+  return pb_strsplit ("lorem ipsum dolor sit amet consectetur adipisci elit sed eiusmod tempor incidunt labore et dolore magna aliqua ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquid ex ea commodi consequat", " ", -1);
 }
 
 static char **
@@ -297,7 +302,7 @@ init_rtl_words (void)
   if (result)
     return result;
 
-  return g_strsplit ("לורם איפסום דולור סיט אמט קונסקטטור אדיפיסינג אלית קולורס מונפרד אדנדום סילקוף מרגשי ומרגשח עמחליף לפרומי בלוף קינץ תתיח לרעח לת צשחמי צש בליא מנסוטו צמלח לביקו ננבי צמוקו בלוקריה שיצמה ברורק להאמית קרהשק סכעיט דז מא מנכם למטכין נשואי מנורךגולר מונפרר סוברט לורם שבצק יהול לכנוץ בעריר גק ליץ ושבעגט ושבעגט לבם סולגק בראיט ולחת צורק מונחף בגורמי מגמש תרבנך וסתעד לכנו סתשם השמה - לתכי מורגם בורק? לתיג ישבעס", " ", -1);
+  return pb_strsplit ("לורם איפסום דולור סיט אמט קונסקטטור אדיפיסינג אלית קולורס מונפרד אדנדום סילקוף מרגשי ומרגשח עמחליף לפרומי בלוף קינץ תתיח לרעח לת צשחמי צש בליא מנסוטו צמלח לביקו ננבי צמוקו בלוקריה שיצמה ברורק להאמית קרהשק סכעיט דז מא מנכם למטכין נשואי מנורךגולר מונפרר סוברט לורם שבצק יהול לכנוץ בעריר גק ליץ ושבעגט ושבעגט לבם סולגק בראיט ולחת צורק מונחף בגורמי מגמש תרבנך וסתעד לכנו סתשם השמה - לתכי מורגם בורק? לתיג ישבעס", " ", -1);
 }
 
 int
@@ -305,27 +310,27 @@ main (int argc, char *argv[])
 {
   int result;
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
   setlocale (LC_ALL, "");
 
   ltr_words = init_ltr_words ();
-  n_ltr_words = g_strv_length (ltr_words);
+  n_ltr_words = pb_strv_len (ltr_words);
   rtl_words = init_rtl_words ();
-  n_rtl_words = g_strv_length (rtl_words);
+  n_rtl_words = pb_strv_len (rtl_words);
 
 #if 0
-  g_test_add_data_func ("/layout/ltr/wrap-char", GUINT_TO_POINTER (PANGO_DIRECTION_LTR), test_wrap_char);
-  g_test_add_data_func ("/layout/rtl/wrap-char", GUINT_TO_POINTER (PANGO_DIRECTION_RTL), test_wrap_char);
-  g_test_add_data_func ("/layout/any/wrap-char", GUINT_TO_POINTER (PANGO_DIRECTION_NEUTRAL), test_wrap_char);
-  g_test_add_data_func ("/layout/ltr/wrap-char-min-width", GUINT_TO_POINTER (PANGO_DIRECTION_LTR), test_wrap_char_min_width);
-  g_test_add_data_func ("/layout/rtl/wrap-char-min-width", GUINT_TO_POINTER (PANGO_DIRECTION_RTL), test_wrap_char_min_width);
-  g_test_add_data_func ("/layout/any/wrap-char-min-width", GUINT_TO_POINTER (PANGO_DIRECTION_NEUTRAL), test_wrap_char_min_width);
+  pango_test_add_data_func ("/layout/ltr/wrap-char", PB_UINT_TO_PTR (PANGO_DIRECTION_LTR), test_wrap_char);
+  pango_test_add_data_func ("/layout/rtl/wrap-char", PB_UINT_TO_PTR (PANGO_DIRECTION_RTL), test_wrap_char);
+  pango_test_add_data_func ("/layout/any/wrap-char", PB_UINT_TO_PTR (PANGO_DIRECTION_NEUTRAL), test_wrap_char);
+  pango_test_add_data_func ("/layout/ltr/wrap-char-min-width", PB_UINT_TO_PTR (PANGO_DIRECTION_LTR), test_wrap_char_min_width);
+  pango_test_add_data_func ("/layout/rtl/wrap-char-min-width", PB_UINT_TO_PTR (PANGO_DIRECTION_RTL), test_wrap_char_min_width);
+  pango_test_add_data_func ("/layout/any/wrap-char-min-width", PB_UINT_TO_PTR (PANGO_DIRECTION_NEUTRAL), test_wrap_char_min_width);
 #endif
 
-  result = g_test_run ();
+  result = pango_test_run ();
 
-  g_strfreev (ltr_words);
-  g_strfreev (rtl_words);
+  pb_strfreev (ltr_words);
+  pb_strfreev (rtl_words);
 
   return result;
 }

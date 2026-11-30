@@ -20,7 +20,7 @@
 
 #include "config.h"
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pangocairo.h>
 #include "test-error.h"
 #include <pango/pangocairo-fc.h>
@@ -77,25 +77,25 @@ test_serialize_attr_list (void)
     " 0 10 font-desc aCantarell 11\"",
   };
 
-  for (int i = 0; i < G_N_ELEMENTS (valid); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (valid); i++)
     {
       PangoAttrList *attrs;
       char *str;
 
       attrs = pango_attr_list_from_string (valid[i]);
-      g_assert_nonnull (attrs);
+      pango_assert_nonnull (attrs);
       str = pango_attr_list_to_string (attrs);
-      g_assert_cmpstr (str, ==, roundtripped[i]);
-      g_free (str);
+      pango_assert_cmpstr (str, ==, roundtripped[i]);
+      pb_free (str);
       pango_attr_list_unref (attrs);
     }
 
-  for (int i = 0; i < G_N_ELEMENTS (invalid); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (invalid); i++)
     {
       PangoAttrList *attrs;
 
       attrs = pango_attr_list_from_string (invalid[i]);
-      g_assert_null (attrs);
+      pango_assert_null (attrs);
     }
 }
 
@@ -128,25 +128,25 @@ test_serialize_tab_array (void)
     "10 20px 30",
   };
 
-  for (int i = 0; i < G_N_ELEMENTS (valid); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (valid); i++)
     {
       PangoTabArray *tabs;
       char *str;
 
       tabs = pango_tab_array_from_string (valid[i]);
-      g_assert_nonnull (tabs);
+      pango_assert_nonnull (tabs);
       str = pango_tab_array_to_string (tabs);
-      g_assert_cmpstr (str, ==, roundtripped[i]);
-      g_free (str);
+      pango_assert_cmpstr (str, ==, roundtripped[i]);
+      pb_free (str);
       pango_tab_array_free (tabs);
     }
 
-  for (int i = 0; i < G_N_ELEMENTS (invalid); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (invalid); i++)
     {
       PangoTabArray *tabs;
 
       tabs = pango_tab_array_from_string (invalid[i]);
-      g_assert_null (tabs);
+      pango_assert_null (tabs);
     }
 }
 
@@ -184,11 +184,11 @@ test_serialize_font (void)
   font = pango_context_load_font (context, desc);
 
   bytes = pango_font_serialize (font);
-  g_assert_cmpstr (hb_blob_get_data (bytes, NULL), ==, expected);
+  pango_assert_cmpstr (hb_blob_get_data (bytes, NULL), ==, expected);
 
   font2 = pango_font_deserialize (context, bytes, &error);
   pango_assert_no_error (error);
-  g_assert_nonnull (font2);
+  pango_assert_nonnull (font2);
 
   bytes2 = pango_font_serialize (font2);
   {
@@ -196,8 +196,8 @@ test_serialize_font (void)
     const char *d1 = hb_blob_get_data (bytes, &len1);
     const char *d2 = hb_blob_get_data (bytes2, &len2);
 
-    g_assert_cmpuint (len1, ==, len2);
-    g_assert_cmpint (memcmp (d1, d2, len1), ==, 0);
+    pango_assert_cmpuint (len1, ==, len2);
+    pango_assert_cmpint (memcmp (d1, d2, len1), ==, 0);
   }
 
   pango_object_unref (font);
@@ -233,18 +233,18 @@ test_serialize_layout_minimal (void)
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
   pango_assert_no_error (error);
-  g_assert_true (PANGO_IS_LAYOUT (layout));
-  g_assert_cmpstr (pango_layout_get_text (layout), ==, "Almost nothing");
-  g_assert_null (pango_layout_get_attributes (layout));
-  g_assert_null (pango_layout_get_tabs (layout));
-  g_assert_null (pango_layout_get_font_description (layout));
-  g_assert_cmpint (pango_layout_get_alignment (layout), ==, PANGO_ALIGN_LEFT);
-  g_assert_cmpint (pango_layout_get_width (layout), ==, -1);
+  pango_assert_true (PANGO_IS_LAYOUT (layout));
+  pango_assert_cmpstr (pango_layout_get_text (layout), ==, "Almost nothing");
+  pango_assert_null (pango_layout_get_attributes (layout));
+  pango_assert_null (pango_layout_get_tabs (layout));
+  pango_assert_null (pango_layout_get_font_description (layout));
+  pango_assert_cmpint (pango_layout_get_alignment (layout), ==, PANGO_ALIGN_LEFT);
+  pango_assert_cmpint (pango_layout_get_width (layout), ==, -1);
 
   out_bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_DEFAULT);
   str = hb_blob_get_data (out_bytes, NULL);
 
-  g_assert_cmpstr (str, ==, test);
+  pango_assert_cmpstr (str, ==, test);
 
   hb_blob_destroy (out_bytes);
 
@@ -320,29 +320,29 @@ test_serialize_layout_valid (void)
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
   pango_assert_no_error (error);
-  g_assert_true (PANGO_IS_LAYOUT (layout));
-  g_assert_cmpstr (pango_layout_get_text (layout), ==, "Some fun with layouts!");
-  g_assert_nonnull (pango_layout_get_attributes (layout));
+  pango_assert_true (PANGO_IS_LAYOUT (layout));
+  pango_assert_cmpstr (pango_layout_get_text (layout), ==, "Some fun with layouts!");
+  pango_assert_nonnull (pango_layout_get_attributes (layout));
   tabs = pango_layout_get_tabs (layout);
-  g_assert_nonnull (tabs);
+  pango_assert_nonnull (tabs);
   pango_tab_array_free (tabs);
   s = pango_font_description_to_string (pango_layout_get_font_description (layout));
-  g_assert_cmpstr (s, ==, "Sans Bold 32");
-  g_free (s);
-  g_assert_cmpint (pango_layout_get_alignment (layout), ==, PANGO_ALIGN_CENTER);
-  g_assert_cmpint (pango_layout_get_width (layout), ==, 350000);
-  g_assert_cmpfloat_with_epsilon (pango_layout_get_line_spacing (layout), 1.5, 0.0001);
+  pango_assert_cmpstr (s, ==, "Sans Bold 32");
+  pb_free (s);
+  pango_assert_cmpint (pango_layout_get_alignment (layout), ==, PANGO_ALIGN_CENTER);
+  pango_assert_cmpint (pango_layout_get_width (layout), ==, 350000);
+  pango_assert_cmpfloat_with_epsilon (pango_layout_get_line_spacing (layout), 1.5, 0.0001);
 
   out_bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_DEFAULT);
 
   if (strcmp (hb_blob_get_data (out_bytes, NULL), hb_blob_get_data (bytes, NULL)) != 0)
     {
-      g_print ("expected:\n%s\ngot:\n%s\n",
+      pb_print ("expected:\n%s\ngot:\n%s\n",
                (char *)hb_blob_get_data (bytes, NULL),
                (char *)hb_blob_get_data (out_bytes, NULL));
     }
 
-  g_assert_cmpstr (hb_blob_get_data (out_bytes, NULL), ==, hb_blob_get_data (bytes, NULL));
+  pango_assert_cmpstr (hb_blob_get_data (out_bytes, NULL), ==, hb_blob_get_data (bytes, NULL));
 
   hb_blob_destroy (out_bytes);
   hb_blob_destroy (bytes);
@@ -378,12 +378,12 @@ test_serialize_layout_context (void)
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
   pango_assert_no_error (error);
-  g_assert_true (PANGO_IS_LAYOUT (layout));
-  g_assert_cmpstr (pango_layout_get_text (layout), ==, "Some fun with layouts!");
+  pango_assert_true (PANGO_IS_LAYOUT (layout));
+  pango_assert_cmpstr (pango_layout_get_text (layout), ==, "Some fun with layouts!");
 
-  g_assert_cmpint (pango_context_get_base_gravity (context), ==, PANGO_GRAVITY_EAST);
-  g_assert_true (pango_context_get_language (context) == pango_language_from_string ("de-de"));
-  g_assert_false (pango_context_get_round_glyph_positions (context));
+  pango_assert_cmpint (pango_context_get_base_gravity (context), ==, PANGO_GRAVITY_EAST);
+  pango_assert_true (pango_context_get_language (context) == pango_language_from_string ("de-de"));
+  pango_assert_false (pango_context_get_round_glyph_positions (context));
 
   pango_object_unref (layout);
   hb_blob_destroy (bytes);
@@ -451,7 +451,7 @@ test_serialize_layout_invalid (void)
   fontmap = generate_font_map ();
   context = pango_font_map_create_context (fontmap);
 
-  for (int i = 0; i < G_N_ELEMENTS (test); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (test); i++)
     {
       hb_blob_t *bytes;
       PangoLayout *layout;
@@ -459,17 +459,30 @@ test_serialize_layout_invalid (void)
 
        bytes = hb_blob_create (test[i].json, strlen (test[i].json) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
        layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
-       g_assert_null (layout);
+       pango_assert_null (layout);
        if (test[i].expected_error)
          pango_assert_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, test[i].expected_error);
        else
-         g_assert_nonnull (error);
+         pango_assert_nonnull (error);
        hb_blob_destroy (bytes);
        pango_clear_error (&error);
     }
 
   pango_object_unref (context);
   pango_object_unref (fontmap);
+}
+
+/* Find a string in a buffer that has no terminating zero byte. */
+static const char *
+test_memstr (const char *data, size_t size, const char *needle)
+{
+  size_t n = strlen (needle);
+
+  for (size_t i = 0; i + n <= size; i++)
+    if (memcmp (data + i, needle, n) == 0)
+      return data + i;
+
+  return NULL;
 }
 
 static void
@@ -493,8 +506,8 @@ test_serialize_shape_flags (void)
   pango_layout_set_text (layout, text, -1);
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_OUTPUT);
   data = hb_blob_get_data (bytes, &size);
-  g_assert_nonnull (g_strstr_len (data, size, "\"unsafe-to-break\" : true"));
-  g_assert_nonnull (g_strstr_len (data, size, "\"unsafe-to-concat\" : true"));
+  pango_assert_nonnull (test_memstr (data, size, "\"unsafe-to-break\" : true"));
+  pango_assert_nonnull (test_memstr (data, size, "\"unsafe-to-concat\" : true"));
 
   hb_blob_destroy (bytes);
   pango_font_description_free (font);
@@ -513,26 +526,26 @@ generate_font_map (void)
   size_t len;
   char *conf;
 
-  dir = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
+  dir = pango_test_build_filename (PANGO_TEST_DIST, "fonts", NULL);
 
   map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 
   config = FcConfigCreate ();
 
-  path = g_test_build_filename (G_TEST_DIST, "fonts/fonts.conf", NULL);
-  test_get_file_contents (path, &conf, &len, NULL);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "fonts/fonts.conf", NULL);
+  pango_test_get_file_contents (path, &conf, &len, NULL);
 
   if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
-    g_error ("Failed to parse fontconfig configuration");
+    pb_error ("Failed to parse fontconfig configuration");
 
-  g_free (conf);
-  g_free (path);
+  pb_free (conf);
+  pb_free (path);
 
   FcConfigAppFontAddDir (config, (const FcChar8 *) dir);
   pango_fc_font_map_set_config (PANGO_FC_FONT_MAP (map), config);
   FcConfigDestroy (config);
 
-  g_free (dir);
+  pb_free (dir);
 
   return map;
 }
@@ -540,16 +553,16 @@ generate_font_map (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/serialize/attr-list", test_serialize_attr_list);
-  g_test_add_func ("/serialize/tab-array", test_serialize_tab_array);
-  g_test_add_func ("/serialize/font", test_serialize_font);
-  g_test_add_func ("/serialize/layout/minimal", test_serialize_layout_minimal);
-  g_test_add_func ("/serialize/layout/valid", test_serialize_layout_valid);
-  g_test_add_func ("/serialize/layout/context", test_serialize_layout_context);
-  g_test_add_func ("/serialize/layout/invalid", test_serialize_layout_invalid);
-  g_test_add_func ("/serialize/layout/shape-flags", test_serialize_shape_flags);
+  pango_test_add_func ("/serialize/attr-list", test_serialize_attr_list);
+  pango_test_add_func ("/serialize/tab-array", test_serialize_tab_array);
+  pango_test_add_func ("/serialize/font", test_serialize_font);
+  pango_test_add_func ("/serialize/layout/minimal", test_serialize_layout_minimal);
+  pango_test_add_func ("/serialize/layout/valid", test_serialize_layout_valid);
+  pango_test_add_func ("/serialize/layout/context", test_serialize_layout_context);
+  pango_test_add_func ("/serialize/layout/invalid", test_serialize_layout_invalid);
+  pango_test_add_func ("/serialize/layout/shape-flags", test_serialize_shape_flags);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

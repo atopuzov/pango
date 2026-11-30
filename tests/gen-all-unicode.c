@@ -1,9 +1,9 @@
-#include <glib.h>
+#include "pango-test.h"
 #include <stdio.h>
 
 int
-main (int argc G_GNUC_UNUSED,
-      char **argv G_GNUC_UNUSED)
+main (int argc PB_UNUSED,
+      char **argv PB_UNUSED)
 {
   uint32_t i;
   int j;
@@ -15,10 +15,10 @@ main (int argc G_GNUC_UNUSED,
     {
       for (i = 0; i < 65536; i++)
 	{
-	  if (g_unichar_validate (i))
+	  if (pango_test_unichar_validate (i))
 	    {
 	      char buffer[7];
-	      int len = g_unichar_to_utf8 (i, buffer);
+	      int len = pb_unichar_to_utf8 (i, buffer);
 	      buffer[len] = '\0';
 
 	      if (j == 1)

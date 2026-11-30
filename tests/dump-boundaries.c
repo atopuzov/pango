@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -29,7 +29,7 @@
 
 #define CHFORMAT "%0#6x"
 
-static void fail (const char *format, ...) PANGO_GNUC_PRINTF (1, 2) G_GNUC_NORETURN;
+static void fail (const char *format, ...) PANGO_GNUC_PRINTF (1, 2) PB_NORETURN;
 static void fail (const char *format, ...)
 {
   char *str;
@@ -37,12 +37,12 @@ static void fail (const char *format, ...)
   va_list args;
 
   va_start (args, format);
-  str = g_strdup_vprintf (format, args);
+  str = pb_strdup_vprintf (format, args);
   va_end (args);
 
   fprintf (stderr, "Error: %s\n", str);
 
-  g_free (str);
+  pb_free (str);
 
   exit (1);
 }
@@ -55,11 +55,11 @@ dump_text (const char *text)
   unsigned int i;
   uint32_t *ucs4;
 
-  if (!g_utf8_validate (text, -1, NULL))
+  if (!pb_utf8_validate (text, -1, NULL))
     fail ("Invalid UTF-8 in file");
 
-  len = g_utf8_strlen (text, -1);
-  attrs = g_new0 (PangoLogAttr, len + 1);
+  len = pb_utf8_strlen (text, -1);
+  attrs = pb_new0 (PangoLogAttr, len + 1);
 
   pango_get_log_attrs (text,
 		       -1,
@@ -68,23 +68,29 @@ dump_text (const char *text)
 		       attrs,
 		       len + 1);
 
-  ucs4 = g_utf8_to_ucs4 (text, -1, NULL, NULL, NULL);
+  ucs4 = pb_new (uint32_t, len + 1);
+  {
+    const char *q = text;
+
+    for (i = 0; i < len + 1; i++, q = pb_utf8_next_char (q))
+      ucs4[i] = pb_utf8_get_char (q);
+  }
 
   for (i = 0; i < len + 1; i++)
     {
       char buf[7] = { '\0', };
       char *loc;
 
-      g_unichar_to_utf8 (ucs4[i], buf);
+      pb_unichar_to_utf8 (ucs4[i], buf);
 
       if (*buf == '\n')
-	loc = g_strdup ("\\n");
+	loc = pb_strdup ("\\n");
       else if (*buf == '\r')
-	loc = g_strdup ("\\r");
+	loc = pb_strdup ("\\r");
       else
-	loc = g_locale_from_utf8 (buf, -1, NULL, NULL, NULL);
+	loc = pb_strdup (buf);
 
-      g_print (CHFORMAT " (%s):\t line_break = %d mandatory_break = %d char_break = %d\n"
+      pb_print (CHFORMAT " (%s):\t line_break = %d mandatory_break = %d char_break = %d\n"
 	       "     \t\t white = %d cursor_position = %d\n"
 	       "     \t\t word_start = %d word_end = %d\n"
 	       "     \t\t sentence_boundary = %d sentence_start = %d sentence_end = %d\n",
@@ -100,11 +106,11 @@ dump_text (const char *text)
 	       attrs[i].is_sentence_start,
 	       attrs[i].is_sentence_end);
 
-      g_free (loc);
+      pb_free (loc);
     }
 
-  g_free (ucs4);
-  g_free (attrs);
+  pb_free (ucs4);
+  pb_free (attrs);
 }
 
 int
@@ -116,12 +122,12 @@ main (int    argc,
   if (argc < 2)
     fail ("must give a filename on the command line");
 
-  if (!test_get_file_contents (argv[1], &text, NULL, NULL))
+  if (!pango_test_get_file_contents (argv[1], &text, NULL, NULL))
     fail ("Couldn't open sample text file");
 
   dump_text (text);
 
-  g_free (text);
+  pb_free (text);
 
   return 0;
 }

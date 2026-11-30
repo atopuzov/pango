@@ -18,7 +18,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include "config.h"
 
 #include "validate-log-attrs.h"
@@ -27,66 +27,64 @@
 
 /* {{{ Validation */
 
-G_DEFINE_QUARK(pango-validate-error-quark, pango_validate_error)
-
-typedef gboolean (* CharForeachFunc) (int                  pos,
-                                      gunichar             wc,
-                                      gunichar             prev_wc,
-                                      gunichar             next_wc,
-                                      GUnicodeType         type,
-                                      GUnicodeType         prev_type,
-                                      GUnicodeType         next_type,
+typedef bool (* CharForeachFunc) (int                  pos,
+                                      uint32_t             wc,
+                                      uint32_t             prev_wc,
+                                      uint32_t             next_wc,
+                                      PbUnicodeType         type,
+                                      PbUnicodeType         prev_type,
+                                      PbUnicodeType         next_type,
                                       const PangoLogAttr  *attr,
                                       const PangoLogAttr  *prev_attr,
                                       const PangoLogAttr  *next_attr,
-                                      gboolean            *after_zws,
-                                      GError             **error);
+                                      bool            *after_zws,
+                                      PangoError             **error);
 
-static gboolean
+static bool
 log_attr_foreach (const char          *text,
                   int                  length,
                   const PangoLogAttr  *attrs,
                   int                  attrs_len,
                   CharForeachFunc      func,
-                  GError             **error)
+                  PangoError             **error)
 {
-  const gchar *next = text;
-  const gchar *end = text + length;
-  gint i = 0;
-  gunichar prev_wc;
-  gunichar next_wc;
-  GUnicodeType prev_type;
-  GUnicodeType next_type;
-  gboolean after_zws;
+  const char *next = text;
+  const char *end = text + length;
+  int i = 0;
+  uint32_t prev_wc;
+  uint32_t next_wc;
+  PbUnicodeType prev_type;
+  PbUnicodeType next_type;
+  bool after_zws;
 
   if (next == end)
     goto done;
 
-  prev_type = (GUnicodeType) -1;
+  prev_type = (PbUnicodeType) -1;
   prev_wc = 0;
 
-  next_wc = g_utf8_get_char (next);
-  next_type = g_unichar_type (next_wc);
+  next_wc = pb_utf8_get_char (next);
+  next_type = pb_unichar_type (next_wc);
 
-  after_zws = FALSE;
+  after_zws = false;
 
   while (next_wc != 0)
     {
-      GUnicodeType type;
-      gunichar wc;
+      PbUnicodeType type;
+      uint32_t wc;
 
       wc = next_wc;
       type = next_type;
 
-      next = g_utf8_next_char (next);
+      next = pb_utf8_next_char (next);
 
       if (next >= end)
         next_wc = 0;
       else
-        next_wc = g_utf8_get_char (next);
+        next_wc = pb_utf8_get_char (next);
 
       if (next_wc)
-        next_type = g_unichar_type (next_wc);
+        next_type = pb_unichar_type (next_wc);
 
       if (!func (i,
                  wc, prev_wc, next_wc,
@@ -96,7 +94,7 @@ log_attr_foreach (const char          *text,
                  &attrs[i + 1],
                  &after_zws,
                  error))
-        return FALSE;
+        return false;
 
       prev_type = type;
       prev_wc = wc;
@@ -104,47 +102,47 @@ log_attr_foreach (const char          *text,
     }
 
 done:
-  return TRUE;
+  return true;
 }
 
-static gboolean
+static bool
 check_line_char (int                  pos,
-                 gunichar             wc,
-                 gunichar             prev_wc,
-                 gunichar             next_wc,
-                 GUnicodeType         type,
-                 GUnicodeType         prev_type,
-                 GUnicodeType         next_type,
+                 uint32_t             wc,
+                 uint32_t             prev_wc,
+                 uint32_t             next_wc,
+                 PbUnicodeType         type,
+                 PbUnicodeType         prev_type,
+                 PbUnicodeType         next_type,
                  const PangoLogAttr  *attr,
                  const PangoLogAttr  *prev_attr,
                  const PangoLogAttr  *next_attr,
-                 gboolean            *after_zws,
-                 GError             **error)
+                 bool            *after_zws,
+                 PangoError             **error)
 {
-  GUnicodeBreakType break_type;
-  GUnicodeBreakType prev_break_type;
+  PbUnicodeBreakType break_type;
+  PbUnicodeBreakType prev_break_type;
 
-  break_type = g_unichar_break_type (wc);
+  break_type = pb_unichar_break_type (wc);
 
   if (prev_wc)
-    prev_break_type = g_unichar_break_type (prev_wc);
+    prev_break_type = pb_unichar_break_type (prev_wc);
   else
-    prev_break_type = G_UNICODE_BREAK_UNKNOWN;
+    prev_break_type = PB_UNICODE_BREAK_UNKNOWN;
 
-  if (prev_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
-      (prev_break_type == G_UNICODE_BREAK_SPACE && *after_zws))
-    *after_zws = TRUE;
+  if (prev_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
+      (prev_break_type == PB_UNICODE_BREAK_SPACE && *after_zws))
+    *after_zws = true;
   else
-    *after_zws = FALSE;
+    *after_zws = false;
 
   if (wc == '\n' && prev_wc == '\r')
     {
       if (attr->is_line_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Do not break between \\r and \\n (LB5)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
@@ -152,10 +150,10 @@ check_line_char (int                  pos,
     {
       if (attr->is_line_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Do not break before first char (LB2)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
@@ -163,152 +161,152 @@ check_line_char (int                  pos,
     {
       if (!next_attr->is_line_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Always break after the last char (LB3)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
-  if (prev_break_type == G_UNICODE_BREAK_MANDATORY)
+  if (prev_break_type == PB_UNICODE_BREAK_MANDATORY)
     {
       if (!attr->is_mandatory_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Always break after hard line breaks (LB4)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
-  if (prev_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-      prev_break_type == G_UNICODE_BREAK_LINE_FEED ||
-      prev_break_type == G_UNICODE_BREAK_NEXT_LINE)
+  if (prev_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+      prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+      prev_break_type == PB_UNICODE_BREAK_NEXT_LINE)
     {
       if (!attr->is_mandatory_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Always break after CR, LF and NL (LB5)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
-  if (break_type == G_UNICODE_BREAK_MANDATORY ||
-      break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-      break_type == G_UNICODE_BREAK_LINE_FEED ||
-      break_type == G_UNICODE_BREAK_NEXT_LINE)
+  if (break_type == PB_UNICODE_BREAK_MANDATORY ||
+      break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+      break_type == PB_UNICODE_BREAK_LINE_FEED ||
+      break_type == PB_UNICODE_BREAK_NEXT_LINE)
     {
           if (attr->is_line_break)
             {
-              g_set_error (error,
+              pb_set_error (error,
                            PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                            "char %#x %d: Do not break before hard line beaks (LB6)", wc, pos);
-              return FALSE;
+              return false;
             }
     }
 
-  if (break_type == G_UNICODE_BREAK_SPACE ||
-      break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE)
+  if (break_type == PB_UNICODE_BREAK_SPACE ||
+      break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
     {
       if (attr->is_line_break && prev_attr != NULL &&
           !attr->is_mandatory_break &&
-          !(next_wc && g_unichar_break_type (next_wc) == G_UNICODE_BREAK_COMBINING_MARK))
+          !(next_wc && pb_unichar_break_type (next_wc) == PB_UNICODE_BREAK_COMBINING_MARK))
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Can't break before a space unless mandatory precedes or combining mark follows (LB7)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
-  if (break_type != G_UNICODE_BREAK_ZERO_WIDTH_SPACE &&
-      break_type != G_UNICODE_BREAK_SPACE &&
+  if (break_type != PB_UNICODE_BREAK_ZERO_WIDTH_SPACE &&
+      break_type != PB_UNICODE_BREAK_SPACE &&
       *after_zws)
     {
       if (!attr->is_line_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Break before a char following ZWS, even if spaces intervene (LB8)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
-  if (break_type == G_UNICODE_BREAK_ZERO_WIDTH_JOINER)
+  if (break_type == PB_UNICODE_BREAK_ZERO_WIDTH_JOINER)
     {
       if (attr->is_line_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Do not break after ZWJ (LB8a)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
   /* TODO: check LB9 */
 
-  if (prev_break_type == G_UNICODE_BREAK_WORD_JOINER ||
-      break_type == G_UNICODE_BREAK_WORD_JOINER)
+  if (prev_break_type == PB_UNICODE_BREAK_WORD_JOINER ||
+      break_type == PB_UNICODE_BREAK_WORD_JOINER)
     {
       if (attr->is_line_break)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Do not break before or after WJ (LB11)", wc, pos);
-          return FALSE;
+          return false;
         }
     }
 
-  if (prev_break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE)
+  if (prev_break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE)
     {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                        "char %#x %d: Do not break after GL (LB12)", wc, pos);
-          return FALSE;
+          return false;
     }
 
   /* internal consistency */
 
   if (attr->is_mandatory_break && !attr->is_line_break)
     {
-      g_set_error (error,
+      pb_set_error (error,
                    PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_BREAK,
                    "char %#x %d: Mandatory breaks must also be marked as regular breaks", wc, pos);
-      return FALSE;
+      return false;
     }
 
-  return TRUE;
+  return true;
 }
 
-static gboolean
+static bool
 check_line_invariants (const char          *text,
                        int                  length,
                        const PangoLogAttr  *attrs,
                        int                  attrs_len,
-                       GError             **error)
+                       PangoError             **error)
 {
   return log_attr_foreach (text, length,
                            attrs, attrs_len,
                            check_line_char, error);
 }
 
-static gboolean
+static bool
 check_grapheme_invariants (const char          *text,
                            int                  length,
                            const PangoLogAttr  *attrs,
                            int                  attrs_len,
-                           GError             **error)
+                           PangoError             **error)
 {
-  return TRUE;
+  return true;
 }
 
-static gboolean
+static bool
 check_word_invariants (const char          *text,
                        int                  length,
                        const PangoLogAttr  *attrs,
                        int                  attrs_len,
-                       GError             **error)
+                       PangoError             **error)
 {
   enum {
     AFTER_START,
@@ -331,10 +329,10 @@ check_word_invariants (const char          *text,
             }
           if (attrs[i].is_word_end)
             {
-              g_set_error (error,
+              pb_set_error (error,
                            PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_WORD,
                            "char %d: Unexpected word end", i);
-              return FALSE;
+              return false;
             }
           break;
 
@@ -349,36 +347,36 @@ check_word_invariants (const char          *text,
            }
           if (attrs[i].is_word_start)
             {
-              g_set_error (error,
+              pb_set_error (error,
                            PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_WORD,
                            "char %d: Unexpected word start", i);
-              return FALSE;
+              return false;
             }
           break;
 
         default:
-          g_assert_not_reached ();
+          pango_assert_not_reached ();
         }
 
       /* Check that words don't end in the middle of graphemes */
       if (attrs[i].is_word_boundary && !attrs[i].is_cursor_position)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_SENTENCE,
                        "char %d: Word ends inside a grapheme", i);
-          return FALSE;
+          return false;
         }
     }
 
-  return TRUE;
+  return true;
 }
 
-static gboolean
+static bool
 check_sentence_invariants (const char          *text,
                            int                  length,
                            const PangoLogAttr  *attrs,
                            int                  attrs_len,
-                           GError             **error)
+                           PangoError             **error)
 {
   enum {
     AFTER_START,
@@ -401,10 +399,10 @@ check_sentence_invariants (const char          *text,
             }
           if (attrs[i].is_sentence_end)
             {
-              g_set_error (error,
+              pb_set_error (error,
                            PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_SENTENCE,
                            "char %d: Unexpected sentence end", i);
-              return FALSE;
+              return false;
             }
           break;
 
@@ -419,40 +417,40 @@ check_sentence_invariants (const char          *text,
             }
           if (attrs[i].is_sentence_start)
             {
-              g_set_error (error,
+              pb_set_error (error,
                            PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_SENTENCE,
                            "char %d: Unexpected sentence start", i);
-              return FALSE;
+              return false;
             }
           break;
 
         default:
-          g_assert_not_reached ();
+          pango_assert_not_reached ();
         }
     }
 
-  return TRUE;
+  return true;
 }
 
-static gboolean
+static bool
 check_space_invariants (const char          *text,
                         int                  length,
                         const PangoLogAttr  *log_attrs,
                         int                  attrs_len,
-                        GError             **error)
+                        PangoError             **error)
 {
   for (int i = 0; i < attrs_len; i++)
     {
       if (log_attrs[i].is_expandable_space && !log_attrs[i].is_white)
         {
-          g_set_error (error,
+          pb_set_error (error,
                        PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_SPACE,
                        "char %d: Expandable space must be space", i);
-          return FALSE;
+          return false;
         }
     }
 
-  return TRUE;
+  return true;
 }
 
 /* }}} */
@@ -486,42 +484,42 @@ check_space_invariants (const char          *text,
  * - Words don't end in the middle of graphemes
  * - Sentences don't end in the middle of words
  *
- * Returns: %TRUE if @log_attrs are valid
+ * Returns: %true if @log_attrs are valid
  */
-gboolean
+bool
 pango_validate_log_attrs (const char          *text,
                           int                  length,
                           const PangoLogAttr  *log_attrs,
                           int                  attrs_len,
-                          GError             **error)
+                          PangoError             **error)
 {
   int n_chars;
 
-  n_chars = g_utf8_strlen (text, length);
+  n_chars = pb_utf8_strlen (text, length);
   if (attrs_len != n_chars + 1)
     {
-      g_set_error_literal (error,
+      pb_set_error_literal (error,
                            PANGO_VALIDATE_ERROR, PANGO_VALIDATE_ERROR_FAILED,
                            "Array has wrong length");
-      return FALSE;
+      return false;
     }
 
   if (!check_line_invariants (text, length, log_attrs, attrs_len, error))
-    return FALSE;
+    return false;
 
   if (!check_grapheme_invariants (text, length, log_attrs, attrs_len, error))
-    return FALSE;
+    return false;
 
   if (!check_word_invariants (text, length, log_attrs, attrs_len, error))
-    return FALSE;
+    return false;
 
   if (!check_sentence_invariants (text, length, log_attrs, attrs_len, error))
-    return FALSE;
+    return false;
 
   if (!check_space_invariants (text, length, log_attrs, attrs_len, error))
-    return FALSE;
+    return false;
 
-  return TRUE;
+  return true;
 }
 
  /* }}} */

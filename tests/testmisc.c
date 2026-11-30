@@ -20,7 +20,7 @@
  */
 
 #include "config.h"
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pangocairo.h>
 
 #ifdef HAVE_CAIRO_FREETYPE
@@ -75,7 +75,7 @@ test_itemize_utf8 (void)
   context = pango_font_map_create_context (fontmap);
 
   result = pango_itemize_with_base_dir (context, PANGO_DIRECTION_LTR, "\xc3\xa1\na", 3, 1, NULL, NULL);
-  g_assert_nonnull (result);
+  pango_assert_nonnull (result);
 
   pango_list_free_full (result, (PangoDestroyNotify)pango_item_free);
   pango_object_unref (context);
@@ -114,8 +114,8 @@ test_language_emoji_crash (void)
   lang = pango_language_from_string ("und-zsye");
   scripts = pango_language_get_scripts (lang, &num);
 
-  g_assert_cmpint (num, >=, 0);
-  g_assert_true (scripts == NULL || num > 0);
+  pango_assert_cmpint (num, >=, 0);
+  pango_assert_true (scripts == NULL || num > 0);
 }
 
 static void
@@ -134,7 +134,7 @@ test_line_height (void)
   line = pango_layout_get_line_readonly (layout, 0);
   pango_layout_line_get_height (line, &height);
 
-  g_assert_cmpint (height, >, 0);
+  pango_assert_cmpint (height, >, 0);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -164,7 +164,7 @@ test_line_height2 (void)
   line = pango_layout_get_line_readonly (layout, 0);
   pango_layout_line_get_height (line, &height2);
 
-  g_assert_cmpint (height1, ==, height2);
+  pango_assert_cmpint (height1, ==, height2);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -199,7 +199,7 @@ test_line_height3 (void)
   line = pango_layout_get_line_readonly (layout, 0);
   pango_layout_line_get_height (line, &height2);
 
-  g_assert_cmpint (height1, ==, height2);
+  pango_assert_cmpint (height1, ==, height2);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -218,7 +218,7 @@ test_run_height (void)
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
-      g_test_skip ("This test fails on macOS and needs debugging");
+      pango_test_skip ("This test fails on macOS and needs debugging");
       pango_object_unref (fontmap);
       return;
     }
@@ -237,7 +237,7 @@ test_run_height (void)
   pango_layout_iter_get_run_extents (iter, NULL, &logical2);
   pango_layout_iter_free (iter);
 
-  g_assert_cmpint (logical1.height, ==, logical2.height);
+  pango_assert_cmpint (logical1.height, ==, logical2.height);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -258,7 +258,7 @@ test_cursor_height (void)
   pango_layout_set_text (layout, "one\ttwo", -1);
   pango_layout_get_cursor_pos (layout, 0, &strong, NULL);
 
-  g_assert_cmpint (strong.height, >, 0);
+  pango_assert_cmpint (strong.height, >, 0);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -276,7 +276,7 @@ test_cursor_height2 (void)
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
-      g_test_skip ("This test fails on macOS and needs debugging");
+      pango_test_skip ("This test fails on macOS and needs debugging");
       pango_object_unref (fontmap);
       return;
     }
@@ -291,7 +291,7 @@ test_cursor_height2 (void)
 
   pango_layout_get_cursor_pos (layout, 0, &strong2, NULL);
 
-  g_assert_cmpint (strong1.height, ==, strong2.height);
+  pango_assert_cmpint (strong1.height, ==, strong2.height);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -317,18 +317,18 @@ test_attr_list_update (void)
   pango_attr_list_insert (list, weight_attr);
   pango_attr_list_insert (list, fg_attr);
 
-  g_assert_cmpuint (weight_attr->start_index, ==, 4);
-  g_assert_cmpuint (weight_attr->end_index, ==, 6);
-  g_assert_cmpuint (fg_attr->start_index, ==, PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING);
-  g_assert_cmpuint (fg_attr->end_index, ==, PANGO_ATTR_INDEX_TO_TEXT_END);
+  pango_assert_cmpuint (weight_attr->start_index, ==, 4);
+  pango_assert_cmpuint (weight_attr->end_index, ==, 6);
+  pango_assert_cmpuint (fg_attr->start_index, ==, PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING);
+  pango_assert_cmpuint (fg_attr->end_index, ==, PANGO_ATTR_INDEX_TO_TEXT_END);
 
   // Delete 1 byte at position 2
   pango_attr_list_update (list, 2, 1, 0);
 
-  g_assert_cmpuint (weight_attr->start_index, ==, 3);
-  g_assert_cmpuint (weight_attr->end_index, ==, 5);
-  g_assert_cmpuint (fg_attr->start_index, ==, PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING);
-  g_assert_cmpuint (fg_attr->end_index, ==, PANGO_ATTR_INDEX_TO_TEXT_END);
+  pango_assert_cmpuint (weight_attr->start_index, ==, 3);
+  pango_assert_cmpuint (weight_attr->end_index, ==, 5);
+  pango_assert_cmpuint (fg_attr->start_index, ==, PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING);
+  pango_assert_cmpuint (fg_attr->end_index, ==, PANGO_ATTR_INDEX_TO_TEXT_END);
 
   pango_attr_list_unref (list);
 }
@@ -338,42 +338,42 @@ test_version_info (void)
 {
   char *str;
 
-  g_assert_null (pango_version_check (1, 0, 0));
-  g_assert_null (pango_version_check (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR, PANGO_VERSION_MICRO));
-  g_assert_nonnull (pango_version_check (2, 0, 0));
+  pango_assert_null (pango_version_check (1, 0, 0));
+  pango_assert_null (pango_version_check (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR, PANGO_VERSION_MICRO));
+  pango_assert_nonnull (pango_version_check (2, 0, 0));
 
-  str = g_strdup_printf ("%d.%d.%d", PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR, PANGO_VERSION_MICRO);
-  g_assert_cmpstr (str, ==, pango_version_string ());
-  g_free (str);
+  str = pb_strdup_printf ("%d.%d.%d", PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR, PANGO_VERSION_MICRO);
+  pango_assert_cmpstr (str, ==, pango_version_string ());
+  pb_free (str);
 }
 
 static void
 test_is_zero_width (void)
 {
-  g_assert_true (pango_is_zero_width (0x00ad));
-  g_assert_true (pango_is_zero_width (0x034f));
-  g_assert_false (pango_is_zero_width ('a'));
-  g_assert_false (pango_is_zero_width ('c'));
+  pango_assert_true (pango_is_zero_width (0x00ad));
+  pango_assert_true (pango_is_zero_width (0x034f));
+  pango_assert_false (pango_is_zero_width ('a'));
+  pango_assert_false (pango_is_zero_width ('c'));
 
-  g_assert_true (pango_is_zero_width (0x2066));
-  g_assert_true (pango_is_zero_width (0x2067));
-  g_assert_true (pango_is_zero_width (0x2068));
-  g_assert_true (pango_is_zero_width (0x2069));
+  pango_assert_true (pango_is_zero_width (0x2066));
+  pango_assert_true (pango_is_zero_width (0x2067));
+  pango_assert_true (pango_is_zero_width (0x2068));
+  pango_assert_true (pango_is_zero_width (0x2069));
 
-  g_assert_true (pango_is_zero_width (0x202a));
-  g_assert_true (pango_is_zero_width (0x202b));
-  g_assert_true (pango_is_zero_width (0x202c));
-  g_assert_true (pango_is_zero_width (0x202d));
-  g_assert_true (pango_is_zero_width (0x202e));
+  pango_assert_true (pango_is_zero_width (0x202a));
+  pango_assert_true (pango_is_zero_width (0x202b));
+  pango_assert_true (pango_is_zero_width (0x202c));
+  pango_assert_true (pango_is_zero_width (0x202d));
+  pango_assert_true (pango_is_zero_width (0x202e));
 }
 
 static void
 test_gravity_to_rotation (void)
 {
-  g_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_SOUTH) == 0);
-  g_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_NORTH) == G_PI);
-  g_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_EAST) == -G_PI_2);
-  g_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_WEST) == G_PI_2);
+  pango_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_SOUTH) == 0);
+  pango_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_NORTH) == PB_PI);
+  pango_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_EAST) == -PB_PI_2);
+  pango_assert_true (pango_gravity_to_rotation (PANGO_GRAVITY_WEST) == PB_PI_2);
 }
 
 static void
@@ -381,16 +381,16 @@ test_gravity_from_matrix (void)
 {
   PangoMatrix m = PANGO_MATRIX_INIT;
 
-  g_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_SOUTH);
+  pango_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_SOUTH);
 
   pango_matrix_rotate (&m, 90);
-  g_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_WEST);
+  pango_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_WEST);
 
   pango_matrix_rotate (&m, 90);
-  g_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_NORTH);
+  pango_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_NORTH);
 
   pango_matrix_rotate (&m, 90);
-  g_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_EAST);
+  pango_assert_true (pango_gravity_get_for_matrix (&m) == PANGO_GRAVITY_EAST);
 }
 
 static void
@@ -411,13 +411,13 @@ test_gravity_for_script (void)
     { PANGO_SCRIPT_TIBETAN, PANGO_GRAVITY_SOUTH, PANGO_GRAVITY_SOUTH, PANGO_GRAVITY_SOUTH },
   };
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
-      g_assert_true (pango_gravity_get_for_script (tests[i].script, PANGO_GRAVITY_AUTO, PANGO_GRAVITY_HINT_STRONG) == tests[i].gravity);
+      pango_assert_true (pango_gravity_get_for_script (tests[i].script, PANGO_GRAVITY_AUTO, PANGO_GRAVITY_HINT_STRONG) == tests[i].gravity);
 
-      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_NATURAL) == tests[i].gravity_natural);
-      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_STRONG) == PANGO_GRAVITY_EAST);
-      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_LINE) == tests[i].gravity_line);
+      pango_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_NATURAL) == tests[i].gravity_natural);
+      pango_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_STRONG) == PANGO_GRAVITY_EAST);
+      pango_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_LINE) == tests[i].gravity_line);
     }
 }
 
@@ -456,10 +456,10 @@ test_fallback_shape (void)
       for (int i = 0; i < glyphs->num_glyphs; i++)
         {
           PangoGlyph glyph = glyphs->glyphs[i].glyph;
-          g_assert_true (glyph == PANGO_GLYPH_EMPTY || (glyph & PANGO_GLYPH_UNKNOWN_FLAG));
-          g_assert_false (glyphs->glyphs[i].attr.is_color);
-          g_assert_false (glyphs->glyphs[i].attr.unsafe_to_break);
-          g_assert_false (glyphs->glyphs[i].attr.unsafe_to_concat);
+          pango_assert_true (glyph == PANGO_GLYPH_EMPTY || (glyph & PANGO_GLYPH_UNKNOWN_FLAG));
+          pango_assert_false (glyphs->glyphs[i].attr.is_color);
+          pango_assert_false (glyphs->glyphs[i].attr.unsafe_to_break);
+          pango_assert_false (glyphs->glyphs[i].attr.unsafe_to_concat);
         }
 
       pango_glyph_string_free (glyphs);
@@ -494,7 +494,7 @@ test_get_cursor_crash (void)
       PangoRectangle rectA, rectB;
 
       pango_layout_get_cursor_pos (layout, i, &rectA, &rectB);
-      g_assert_cmpint (rectA.x, ==, rectB.x);
+      pango_assert_cmpint (rectA.x, ==, rectB.x);
     }
 
   pango_object_unref (layout);
@@ -522,19 +522,19 @@ test_get_cursor (void)
   pango_layout_set_text (layout, text, -1);
 
   pango_layout_get_cursor_pos (layout, 0, &strong, &weak);
-  g_assert_cmpint (strong.x, ==, weak.x);
+  pango_assert_cmpint (strong.x, ==, weak.x);
 
   pango_layout_get_cursor_pos (layout, 1, &strong, &weak);
-  g_assert_cmpint (strong.x, ==, weak.x);
+  pango_assert_cmpint (strong.x, ==, weak.x);
 
   pango_layout_get_cursor_pos (layout, 2, &strong, &weak);
-  g_assert_cmpint (strong.x, !=, weak.x);
+  pango_assert_cmpint (strong.x, !=, weak.x);
 
   pango_layout_get_cursor_pos (layout, 4, &strong, &weak);
-  g_assert_cmpint (strong.x, ==, weak.x);
+  pango_assert_cmpint (strong.x, ==, weak.x);
 
   pango_layout_get_cursor_pos (layout, 6, &strong, &weak);
-  g_assert_cmpint (strong.x, !=, weak.x);
+  pango_assert_cmpint (strong.x, !=, weak.x);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -554,7 +554,7 @@ test_index_to_x (void)
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
       PangoLayout *layout;
       const char *text;
@@ -564,7 +564,7 @@ test_index_to_x (void)
       pango_layout_set_text (layout, tests[i], -1);
       text = pango_layout_get_text (layout);
 
-      for (p = text; *p; p = g_utf8_next_char (p))
+      for (p = text; *p; p = pb_utf8_next_char (p))
         {
           int index = p - text;
           int l;
@@ -573,16 +573,16 @@ test_index_to_x (void)
           int index2, trailing;
           uint32_t ch;
 
-          ch = g_utf8_get_char (p);
+          ch = pb_utf8_get_char (p);
 
           pango_layout_index_to_line_x (layout, index, false, &l, NULL);
           line = pango_layout_get_line (layout, l);
-          g_assert_nonnull (line);
+          pango_assert_nonnull (line);
 
           pango_layout_line_index_to_x (line, index, 0, &x);
           pango_layout_line_x_to_index (line, x, &index2, &trailing);
           if (!pango_is_zero_width (ch))
-            g_assert_cmpint (index, ==, index2);
+            pango_assert_cmpint (index, ==, index2);
         }
 
       pango_object_unref (layout);
@@ -614,7 +614,7 @@ test_extents (void)
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  for (int i = 0; i < G_N_ELEMENTS (tests); i++)
+  for (int i = 0; i < PB_N_ELEMENTS (tests); i++)
     {
       PangoLayout *layout;
       PangoLayoutIter *iter;
@@ -649,12 +649,12 @@ test_extents (void)
               pos.width = - pos.width;
             }
 
-          g_assert_true (pango_rectangle_contains (&layout_extents, &line_extents));
-          g_assert_true (pango_rectangle_contains (&line_extents, &run_extents));
-          g_assert_true (pango_rectangle_contains (&run_extents, &cluster_extents));
-          g_assert_true (pango_rectangle_contains (&cluster_extents, &char_extents));
+          pango_assert_true (pango_rectangle_contains (&layout_extents, &line_extents));
+          pango_assert_true (pango_rectangle_contains (&line_extents, &run_extents));
+          pango_assert_true (pango_rectangle_contains (&run_extents, &cluster_extents));
+          pango_assert_true (pango_rectangle_contains (&cluster_extents, &char_extents));
 
-          g_assert_true (pango_rectangle_contains (&line_extents, &pos));
+          pango_assert_true (pango_rectangle_contains (&line_extents, &pos));
         }
       while (pango_layout_iter_next_char (iter));
 
@@ -681,7 +681,7 @@ test_empty_line_height (void)
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
-      g_test_skip ("This test fails on macOS and needs debugging");
+      pango_test_skip ("This test fails on macOS and needs debugging");
       pango_object_unref (fontmap);
       return;
     }
@@ -709,13 +709,13 @@ test_empty_line_height (void)
 
           pango_layout_get_extents (layout, NULL, &ext2);
 
-          g_assert_cmpint (ext1.height, ==, ext2.height);
+          pango_assert_cmpint (ext1.height, ==, ext2.height);
 
           pango_layout_set_text (layout, "Pg", 1);
 
           pango_layout_get_extents (layout, NULL, &ext3);
 
-          g_assert_cmpint (ext2.height, ==, ext3.height);
+          pango_assert_cmpint (ext2.height, ==, ext3.height);
 
           pango_object_unref (layout);
         }
@@ -753,15 +753,15 @@ test_gravity_metrics (void)
       pango_object_unref (font);
     }
 
-  g_assert_cmpint (ink[PANGO_GRAVITY_EAST].width, ==, ink[PANGO_GRAVITY_SOUTH].height);
-  g_assert_cmpint (ink[PANGO_GRAVITY_EAST].height, ==, ink[PANGO_GRAVITY_SOUTH].width);
-  g_assert_cmpint (ink[PANGO_GRAVITY_NORTH].width, ==, ink[PANGO_GRAVITY_SOUTH].width);
-  g_assert_cmpint (ink[PANGO_GRAVITY_NORTH].height, ==, ink[PANGO_GRAVITY_SOUTH].height);
-  g_assert_cmpint (ink[PANGO_GRAVITY_WEST].width, ==, ink[PANGO_GRAVITY_SOUTH].height);
-  g_assert_cmpint (ink[PANGO_GRAVITY_WEST].height, ==, ink[PANGO_GRAVITY_SOUTH].width);
+  pango_assert_cmpint (ink[PANGO_GRAVITY_EAST].width, ==, ink[PANGO_GRAVITY_SOUTH].height);
+  pango_assert_cmpint (ink[PANGO_GRAVITY_EAST].height, ==, ink[PANGO_GRAVITY_SOUTH].width);
+  pango_assert_cmpint (ink[PANGO_GRAVITY_NORTH].width, ==, ink[PANGO_GRAVITY_SOUTH].width);
+  pango_assert_cmpint (ink[PANGO_GRAVITY_NORTH].height, ==, ink[PANGO_GRAVITY_SOUTH].height);
+  pango_assert_cmpint (ink[PANGO_GRAVITY_WEST].width, ==, ink[PANGO_GRAVITY_SOUTH].height);
+  pango_assert_cmpint (ink[PANGO_GRAVITY_WEST].height, ==, ink[PANGO_GRAVITY_SOUTH].width);
 
-  g_assert_cmpint (log[PANGO_GRAVITY_SOUTH].width, ==, - log[PANGO_GRAVITY_NORTH].width);
-  g_assert_cmpint (log[PANGO_GRAVITY_EAST].width, ==, - log[PANGO_GRAVITY_WEST].width);
+  pango_assert_cmpint (log[PANGO_GRAVITY_SOUTH].width, ==, - log[PANGO_GRAVITY_NORTH].width);
+  pango_assert_cmpint (log[PANGO_GRAVITY_EAST].width, ==, - log[PANGO_GRAVITY_WEST].width);
 
   pango_font_description_free (desc);
   pango_object_unref (context);
@@ -778,20 +778,20 @@ test_transform_rectangle (void)
   rect = rect2 = (PangoRectangle) { 10 * PANGO_SCALE, 20 * PANGO_SCALE, 30 * PANGO_SCALE, 40 * PANGO_SCALE };
   pango_matrix_transform_rectangle (&matrix, &rect2);
 
-  g_assert_cmpint (rect2.x, ==, rect.x);
-  g_assert_cmpint (rect2.y, ==, rect.y);
-  g_assert_cmpint (rect2.width, ==, rect.width);
-  g_assert_cmpint (rect2.height, ==, rect.height);
+  pango_assert_cmpint (rect2.x, ==, rect.x);
+  pango_assert_cmpint (rect2.y, ==, rect.y);
+  pango_assert_cmpint (rect2.width, ==, rect.width);
+  pango_assert_cmpint (rect2.height, ==, rect.height);
 
   matrix = (PangoMatrix) PANGO_MATRIX_INIT;
   pango_matrix_translate (&matrix, 10, 20);
 
   pango_matrix_transform_rectangle (&matrix, &rect2);
 
-  g_assert_cmpint (rect2.x, ==, rect.x + 10 * PANGO_SCALE);
-  g_assert_cmpint (rect2.y, ==, rect.y + 20 * PANGO_SCALE);
-  g_assert_cmpint (rect2.width, ==, rect.width);
-  g_assert_cmpint (rect2.height, ==, rect.height);
+  pango_assert_cmpint (rect2.x, ==, rect.x + 10 * PANGO_SCALE);
+  pango_assert_cmpint (rect2.y, ==, rect.y + 20 * PANGO_SCALE);
+  pango_assert_cmpint (rect2.width, ==, rect.width);
+  pango_assert_cmpint (rect2.height, ==, rect.height);
 
   rect2 = rect;
 
@@ -800,10 +800,10 @@ test_transform_rectangle (void)
 
   pango_matrix_transform_rectangle (&matrix, &rect2);
 
-  g_assert_cmpint (rect2.x, ==, - (rect.y + rect.height));
-  g_assert_cmpint (rect2.y, ==, rect.x);
-  g_assert_cmpint (rect2.width, ==, rect.height);
-  g_assert_cmpint (rect2.height, ==, rect.width);
+  pango_assert_cmpint (rect2.x, ==, - (rect.y + rect.height));
+  pango_assert_cmpint (rect2.y, ==, rect.x);
+  pango_assert_cmpint (rect2.width, ==, rect.height);
+  pango_assert_cmpint (rect2.height, ==, rect.width);
 }
 
 static void
@@ -826,8 +826,8 @@ test_wrap_char (void)
   pango_layout_set_width (layout, w0);
   pango_layout_get_size (layout, &w, &h);
 
-  g_assert_cmpint (w0, ==, w);
-  g_assert_cmpint (h0, >=, h);
+  pango_assert_cmpint (w0, ==, w);
+  pango_assert_cmpint (h0, >=, h);
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -847,7 +847,7 @@ test_small_caps_crash (void)
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
-      g_test_skip ("This test needs a fontmap that supports Small-Caps");
+      pango_test_skip ("This test needs a fontmap that supports Small-Caps");
       pango_object_unref (fontmap);
       return;
     }
@@ -879,7 +879,7 @@ test_shape_fragment_flags (void)
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  for (unsigned int t = 0; t < G_N_ELEMENTS (texts); t++)
+  for (unsigned int t = 0; t < PB_N_ELEMENTS (texts); t++)
     {
       const char *text = texts[t];
       PangoList *items = pango_itemize (context, text, 0, strlen (text), NULL, NULL);
@@ -887,7 +887,7 @@ test_shape_fragment_flags (void)
       PangoGlyphString *glyphs = pango_glyph_string_new ();
       hb_buffer_t *buffer = hb_buffer_create ();
 
-      g_assert_null (items->next);
+      pango_assert_null (items->next);
       for (unsigned int flags = 0; flags < 4; flags++)
         {
           PangoShapeFlags shape_flags = PANGO_SHAPE_NONE;
@@ -916,17 +916,17 @@ test_shape_fragment_flags (void)
 
           pango_shape_with_flags (text, strlen (text), text, strlen (text),
                                   &item->analysis, glyphs, shape_flags);
-          g_assert_cmpint (glyphs->num_glyphs, ==, n_glyphs);
+          pango_assert_cmpint (glyphs->num_glyphs, ==, n_glyphs);
           for (unsigned int i = 0; i < n_glyphs; i++)
             {
               hb_glyph_flags_t expected = hb_glyph_info_get_glyph_flags (&infos[i]);
               PangoGlyphInfo *glyph = &glyphs->glyphs[i];
 
-              g_assert_cmpuint (glyph->glyph, ==, infos[i].codepoint);
-              g_assert_cmpint (glyph->geometry.width, ==, positions[i].x_advance);
-              g_assert_cmpint (glyphs->log_clusters[i], ==, infos[i].cluster);
-              g_assert_cmpint (glyph->attr.unsafe_to_break, ==, !!(expected & HB_GLYPH_FLAG_UNSAFE_TO_BREAK));
-              g_assert_cmpint (glyph->attr.unsafe_to_concat, ==, !!(expected & HB_GLYPH_FLAG_UNSAFE_TO_CONCAT));
+              pango_assert_cmpuint (glyph->glyph, ==, infos[i].codepoint);
+              pango_assert_cmpint (glyph->geometry.width, ==, positions[i].x_advance);
+              pango_assert_cmpint (glyphs->log_clusters[i], ==, infos[i].cluster);
+              pango_assert_cmpint (glyph->attr.unsafe_to_break, ==, !!(expected & HB_GLYPH_FLAG_UNSAFE_TO_BREAK));
+              pango_assert_cmpint (glyph->attr.unsafe_to_concat, ==, !!(expected & HB_GLYPH_FLAG_UNSAFE_TO_CONCAT));
               saw_break |= glyph->attr.unsafe_to_break;
               saw_concat |= glyph->attr.unsafe_to_concat;
             }
@@ -936,8 +936,8 @@ test_shape_fragment_flags (void)
       pango_list_free_full (items, (PangoDestroyNotify) pango_item_free);
     }
 
-  g_assert_true (saw_break);
-  g_assert_true (saw_concat);
+  pango_assert_true (saw_break);
+  pango_assert_true (saw_concat);
 
   pango_object_unref (context);
   pango_object_unref (fontmap);
@@ -946,38 +946,38 @@ test_shape_fragment_flags (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/layout/shape-tab-crash", test_shape_tab_crash);
-  g_test_add_func ("/layout/itemize-empty-crash", test_itemize_empty_crash);
-  g_test_add_func ("/layout/itemize-utf8", test_itemize_utf8);
-  g_test_add_func ("/layout/short-string-crash", test_short_string_crash);
-  g_test_add_func ("/language/emoji-crash", test_language_emoji_crash);
-  g_test_add_func ("/layout/line-height", test_line_height);
-  g_test_add_func ("/layout/line-height2", test_line_height2);
-  g_test_add_func ("/layout/line-height3", test_line_height3);
-  g_test_add_func ("/layout/run-height", test_run_height);
-  g_test_add_func ("/layout/cursor-height", test_cursor_height);
-  g_test_add_func ("/layout/cursor-height2", test_cursor_height2);
-  g_test_add_func ("/attr-list/update", test_attr_list_update);
-  g_test_add_func ("/misc/version-info", test_version_info);
-  g_test_add_func ("/misc/is-zerowidth", test_is_zero_width);
-  g_test_add_func ("/gravity/to-rotation", test_gravity_to_rotation);
-  g_test_add_func ("/gravity/from-matrix", test_gravity_from_matrix);
-  g_test_add_func ("/gravity/for-script", test_gravity_for_script);
-  g_test_add_func ("/layout/fallback-shape", test_fallback_shape);
+  pango_test_add_func ("/layout/shape-tab-crash", test_shape_tab_crash);
+  pango_test_add_func ("/layout/itemize-empty-crash", test_itemize_empty_crash);
+  pango_test_add_func ("/layout/itemize-utf8", test_itemize_utf8);
+  pango_test_add_func ("/layout/short-string-crash", test_short_string_crash);
+  pango_test_add_func ("/language/emoji-crash", test_language_emoji_crash);
+  pango_test_add_func ("/layout/line-height", test_line_height);
+  pango_test_add_func ("/layout/line-height2", test_line_height2);
+  pango_test_add_func ("/layout/line-height3", test_line_height3);
+  pango_test_add_func ("/layout/run-height", test_run_height);
+  pango_test_add_func ("/layout/cursor-height", test_cursor_height);
+  pango_test_add_func ("/layout/cursor-height2", test_cursor_height2);
+  pango_test_add_func ("/attr-list/update", test_attr_list_update);
+  pango_test_add_func ("/misc/version-info", test_version_info);
+  pango_test_add_func ("/misc/is-zerowidth", test_is_zero_width);
+  pango_test_add_func ("/gravity/to-rotation", test_gravity_to_rotation);
+  pango_test_add_func ("/gravity/from-matrix", test_gravity_from_matrix);
+  pango_test_add_func ("/gravity/for-script", test_gravity_for_script);
+  pango_test_add_func ("/layout/fallback-shape", test_fallback_shape);
 #ifdef HAVE_CAIRO_FREETYPE
 #endif
-  g_test_add_func ("/bidi/get-cursor-crash", test_get_cursor_crash);
-  g_test_add_func ("/bidi/get-cursor", test_get_cursor);
-  g_test_add_func ("/layout/index-to-x", test_index_to_x);
-  g_test_add_func ("/layout/extents", test_extents);
-  g_test_add_func ("/layout/empty-line-height", test_empty_line_height);
-  g_test_add_func ("/layout/gravity-metrics", test_gravity_metrics);
-  g_test_add_func ("/layout/wrap-char", test_wrap_char);
-  g_test_add_func ("/matrix/transform-rectangle", test_transform_rectangle);
-  g_test_add_func ("/itemize/small-caps-crash", test_small_caps_crash);
-  g_test_add_func ("/shape/fragment-flags", test_shape_fragment_flags);
+  pango_test_add_func ("/bidi/get-cursor-crash", test_get_cursor_crash);
+  pango_test_add_func ("/bidi/get-cursor", test_get_cursor);
+  pango_test_add_func ("/layout/index-to-x", test_index_to_x);
+  pango_test_add_func ("/layout/extents", test_extents);
+  pango_test_add_func ("/layout/empty-line-height", test_empty_line_height);
+  pango_test_add_func ("/layout/gravity-metrics", test_gravity_metrics);
+  pango_test_add_func ("/layout/wrap-char", test_wrap_char);
+  pango_test_add_func ("/matrix/transform-rectangle", test_transform_rectangle);
+  pango_test_add_func ("/itemize/small-caps-crash", test_small_caps_crash);
+  pango_test_add_func ("/shape/fragment-flags", test_shape_fragment_flags);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

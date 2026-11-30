@@ -19,11 +19,11 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -35,19 +35,19 @@
 
 
 static void
-append_text (GString    *s,
+append_text (PbString    *s,
              const char *text,
              int         len)
 {
   const char *p;
 
-  for (p = text; p < text + len; p = g_utf8_next_char (p))
+  for (p = text; p < text + len; p = pb_utf8_next_char (p))
     {
-      uint32_t ch = g_utf8_get_char (p);
-      if (ch == 0x0A || ch == 0x2028 || !g_unichar_isprint (ch))
-        g_string_append_printf (s, "[%#04x]", ch);
+      uint32_t ch = pb_utf8_get_char (p);
+      if (ch == 0x0A || ch == 0x2028 || !pango_test_unichar_isprint (ch))
+        pb_string_append_printf (s, "[%#04x]", ch);
       else
-        g_string_append_unichar (s, ch);
+        pb_string_append_unichar (s, ch);
     }
 }
 
@@ -117,12 +117,12 @@ get_item_char_offset (PangoItem *item)
 }
 
 static void
-test_file (const char *filename, GString *string)
+test_file (const char *filename, PbString *string)
 {
   char *contents;
   size_t  length;
   PangoError *error = NULL;
-  GString *s1, *s2, *s3, *s4, *s5, *s6, *s7;
+  PbString *s1, *s2, *s3, *s4, *s5, *s6, *s7;
   char *test;
   char *text;
   PangoFontMap *fontmap;
@@ -132,7 +132,7 @@ test_file (const char *filename, GString *string)
   PangoList *items, *l;
   const char *sep = "";
 
-  test_get_file_contents (filename, &contents, &length, &error);
+  pango_test_get_file_contents (filename, &contents, &length, &error);
   pango_assert_no_error (error);
 
   test = contents;
@@ -144,13 +144,13 @@ test_file (const char *filename, GString *string)
   pango_parse_markup (test, -1, 0, &attrs, &text, NULL, &error);
   pango_assert_no_error (error);
 
-  s1 = g_string_new ("Items:  ");
-  s2 = g_string_new ("Font:   ");
-  s3 = g_string_new ("Script: ");
-  s4 = g_string_new ("Lang:   ");
-  s5 = g_string_new ("Bidi:   ");
-  s6 = g_string_new ("Attrs:  ");
-  s7 = g_string_new ("Chars:  ");
+  s1 = pb_string_new ("Items:  ");
+  s2 = pb_string_new ("Font:   ");
+  s3 = pb_string_new ("Script: ");
+  s4 = pb_string_new ("Lang:   ");
+  s5 = pb_string_new ("Bidi:   ");
+  s6 = pb_string_new ("Attrs:  ");
+  s7 = pb_string_new ("Chars:  ");
 
   length = strlen (text);
   if (text[length - 1] == '\n')
@@ -179,60 +179,60 @@ test_file (const char *filename, GString *string)
 
       if (l != items)
         sep = "|";
-      g_string_append (s1, sep);
+      pb_string_append (s1, sep);
       append_text (s1, text + item->offset, item->length);
 
-      g_string_append_printf (s2, "%s%s", sep, font);
-      g_string_append_printf (s3, "%s%s", sep, get_script_name (item->analysis.script));
-      g_string_append_printf (s4, "%s%s", sep, pango_language_to_string (item->analysis.language));
-      g_string_append_printf (s5, "%s%d", sep, item->analysis.level);
-      g_string_append_printf (s6, "%s", sep);
-      g_string_append_printf (s7, "%s%d(%d)", sep, item->num_chars, get_item_char_offset (item));
+      pb_string_append_printf (s2, "%s%s", sep, font);
+      pb_string_append_printf (s3, "%s%s", sep, get_script_name (item->analysis.script));
+      pb_string_append_printf (s4, "%s%s", sep, pango_language_to_string (item->analysis.language));
+      pb_string_append_printf (s5, "%s%d", sep, item->analysis.level);
+      pb_string_append_printf (s6, "%s", sep);
+      pb_string_append_printf (s7, "%s%d(%d)", sep, item->num_chars, get_item_char_offset (item));
       for (a = item->analysis.extra_attrs; a; a = a->next)
         {
           PangoAttribute *attr = a->data;
           if (a != item->analysis.extra_attrs)
-            g_string_append (s6, ",");
+            pb_string_append (s6, ",");
           print_attribute (attr, s6);
         }
 
-      g_free (font);
+      pb_free (font);
       pango_font_description_free (desc);
 
-      m = MAX (MAX (MAX (s1->len, s2->len),
-                    MAX (s3->len, s4->len)),
-               MAX (s5->len, s6->len));
+      m = PB_MAX (PB_MAX (PB_MAX (s1->len, s2->len),
+                    PB_MAX (s3->len, s4->len)),
+               PB_MAX (s5->len, s6->len));
 
-      g_string_append_printf (s1, "%*s", (int)(m - s1->len), "");
-      g_string_append_printf (s2, "%*s", (int)(m - s2->len), "");
-      g_string_append_printf (s3, "%*s", (int)(m - s3->len), "");
-      g_string_append_printf (s4, "%*s", (int)(m - s4->len), "");
-      g_string_append_printf (s5, "%*s", (int)(m - s5->len), "");
-      g_string_append_printf (s6, "%*s", (int)(m - s6->len), "");
-      g_string_append_printf (s7, "%*s", (int)(m - s7->len), "");
+      pb_string_append_printf (s1, "%*s", (int)(m - s1->len), "");
+      pb_string_append_printf (s2, "%*s", (int)(m - s2->len), "");
+      pb_string_append_printf (s3, "%*s", (int)(m - s3->len), "");
+      pb_string_append_printf (s4, "%*s", (int)(m - s4->len), "");
+      pb_string_append_printf (s5, "%*s", (int)(m - s5->len), "");
+      pb_string_append_printf (s6, "%*s", (int)(m - s6->len), "");
+      pb_string_append_printf (s7, "%*s", (int)(m - s7->len), "");
     }
 
-  g_string_append_printf (string, "%s\n", test);
-  g_string_append_printf (string, "%s\n", s1->str);
-  g_string_append_printf (string, "%s\n", s7->str);
-  g_string_append_printf (string, "%s\n", s2->str);
-  g_string_append_printf (string, "%s\n", s3->str);
-  g_string_append_printf (string, "%s\n", s4->str);
-  g_string_append_printf (string, "%s\n", s5->str);
-  g_string_append_printf (string, "%s\n", s6->str);
+  pb_string_append_printf (string, "%s\n", test);
+  pb_string_append_printf (string, "%s\n", s1->str);
+  pb_string_append_printf (string, "%s\n", s7->str);
+  pb_string_append_printf (string, "%s\n", s2->str);
+  pb_string_append_printf (string, "%s\n", s3->str);
+  pb_string_append_printf (string, "%s\n", s4->str);
+  pb_string_append_printf (string, "%s\n", s5->str);
+  pb_string_append_printf (string, "%s\n", s6->str);
 
-  g_string_free (s1, true);
-  g_string_free (s2, true);
-  g_string_free (s3, true);
-  g_string_free (s4, true);
-  g_string_free (s5, true);
-  g_string_free (s6, true);
-  g_string_free (s7, true);
+  pb_string_free (s1, true);
+  pb_string_free (s2, true);
+  pb_string_free (s3, true);
+  pb_string_free (s4, true);
+  pb_string_free (s5, true);
+  pb_string_free (s6, true);
+  pb_string_free (s7, true);
 
   pango_list_free_full (items, (PangoDestroyNotify)pango_item_free);
   pango_attr_list_unref (attrs);
-  g_free (text);
-  g_free (contents);
+  pb_free (text);
+  pb_free (contents);
   pango_object_unref (context);
   pango_object_unref (fontmap);
 }
@@ -242,13 +242,13 @@ get_expected_filename (const char *filename)
 {
   char *f, *p, *expected;
 
-  f = g_strdup (filename);
+  f = pb_strdup (filename);
   p = strstr (f, ".items");
   if (p)
     *p = 0;
-  expected = g_strconcat (f, ".expected", NULL);
+  expected = pb_strconcat (f, ".expected", NULL);
 
-  g_free (f);
+  pb_free (f);
 
   return expected;
 }
@@ -259,7 +259,7 @@ test_itemize (const void * d)
   const char *filename = d;
   char *expected_file;
   PangoError *error = NULL;
-  GString *dump;
+  PbString *dump;
   char *diff;
   PangoFontMap *fontmap;
   PangoContext *context;
@@ -267,14 +267,14 @@ test_itemize (const void * d)
   int n_families;
   bool found_cantarell;
 
-  char *old_locale = g_strdup (setlocale (LC_ALL, NULL));
+  char *old_locale = pb_strdup (setlocale (LC_ALL, NULL));
   setlocale (LC_ALL, "en_US.UTF-8");
   if (strstr (setlocale (LC_ALL, NULL), "en_US") == NULL)
     {
-      char *msg = g_strdup_printf ("Locale en_US.UTF-8 not available, skipping itemization %s", filename);
-      g_test_skip (msg);
-      g_free (msg);
-      g_free (old_locale);
+      char *msg = pb_strdup_printf ("Locale en_US.UTF-8 not available, skipping itemization %s", filename);
+      pango_test_skip (msg);
+      pb_free (msg);
+      pb_free (old_locale);
       return;
     }
 
@@ -292,22 +292,22 @@ test_itemize (const void * d)
           break;
         }
     }
-  g_free (families);
+  pb_free (families);
   pango_object_clear (&context);
   pango_object_clear (&fontmap);
 
   if (!found_cantarell)
     {
-      char *msg = g_strdup_printf ("Cantarell font not available, skipping itemization %s", filename);
-      g_test_skip (msg);
-      g_free (msg);
-      g_free (old_locale);
+      char *msg = pb_strdup_printf ("Cantarell font not available, skipping itemization %s", filename);
+      pango_test_skip (msg);
+      pb_free (msg);
+      pb_free (old_locale);
       return;
     }
 
   expected_file = get_expected_filename (filename);
 
-  dump = g_string_sized_new (0);
+  dump = pb_string_sized_new (0);
 
   test_file (filename, dump);
 
@@ -315,33 +315,33 @@ test_itemize (const void * d)
   pango_assert_no_error (error);
 
   setlocale (LC_ALL, old_locale);
-  g_free (old_locale);
+  pb_free (old_locale);
 
   if (diff && diff[0])
     {
-      char **lines = g_strsplit (diff, "\n", -1);
+      char **lines = pb_strsplit (diff, "\n", -1);
       const char *line;
       int i = 0;
 
-      g_test_message ("Contents don't match expected contents");
+      pango_test_message ("Contents don't match expected contents");
 
       for (line = lines[0]; line != NULL; line = lines[++i])
-        g_test_message ("%s", line);
+        pango_test_message ("%s", line);
 
-      g_test_fail ();
+      pango_test_fail ();
 
-      g_strfreev (lines);
+      pb_strfreev (lines);
     }
 
-  g_free (diff);
-  g_string_free (dump, true);
-  g_free (expected_file);
+  pb_free (diff);
+  pb_string_free (dump, true);
+  pb_free (expected_file);
 }
 
 int
 main (int argc, char *argv[])
 {
-  GDir *dir;
+  char **names;
   PangoError *error = NULL;
   const char *name;
   char *path;
@@ -349,32 +349,32 @@ main (int argc, char *argv[])
   /* allow to easily generate expected output for new test cases */
   if (argc > 1 && argv[1][0] != '-')
     {
-      GString *string;
+      PbString *string;
 
-      string = g_string_sized_new (0);
+      string = pb_string_sized_new (0);
       test_file (argv[1], string);
       printf ("%s", string->str);
 
       return 0;
     }
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  path = g_test_build_filename (G_TEST_DIST, "itemize", NULL);
-  dir = test_dir_open (path, &error);
-  g_free (path);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "itemize", NULL);
+  names = pango_test_list_dir (path, &error);
+  pb_free (path);
   pango_assert_no_error (error);
-  while ((name = g_dir_read_name (dir)) != NULL)
+  for (unsigned int ni = 0; (name = names[ni]) != NULL; ni++)
     {
       if (!strstr (name, "items"))
         continue;
 
-      path = g_strdup_printf ("/itemize/%s", name);
-      g_test_add_data_func_full (path, g_test_build_filename (G_TEST_DIST, "itemize", name, NULL),
-                                 test_itemize, g_free);
-      g_free (path);
+      path = pb_strdup_printf ("/itemize/%s", name);
+      pango_test_add_data_func_full (path, pango_test_build_filename (PANGO_TEST_DIST, "itemize", name, NULL),
+                                 test_itemize, pb_free);
+      pb_free (path);
     }
-  g_dir_close (dir);
+  pb_strfreev (names);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
