@@ -25,6 +25,7 @@
 #include "pango-glyph-item.h"
 #include "pango-impl-utils.h"
 #include "pango-attributes-private.h"
+#include "pango-base-private.h"
 
 #define LTR(glyph_item) (((glyph_item)->item->analysis.level % 2) == 0)
 
@@ -64,10 +65,10 @@ pango_glyph_item_split (PangoGlyphItem *orig,
   int num_remaining;
   int split_offset;
 
-  g_return_val_if_fail (orig != NULL, NULL);
-  g_return_val_if_fail (orig->item->length > 0, NULL);
-  g_return_val_if_fail (split_index > 0, NULL);
-  g_return_val_if_fail (split_index < orig->item->length, NULL);
+  pb_return_val_if_fail (orig != NULL, NULL);
+  pb_return_val_if_fail (orig->item->length > 0, NULL);
+  pb_return_val_if_fail (split_index > 0, NULL);
+  pb_return_val_if_fail (split_index < orig->item->length, NULL);
 
   if (LTR (orig))
     {
@@ -100,8 +101,8 @@ pango_glyph_item_split (PangoGlyphItem *orig,
 
   num_remaining = orig->glyphs->num_glyphs - num_glyphs;
 
-  new = g_slice_new (PangoGlyphItem);
-  split_offset = g_utf8_pointer_to_offset (text + orig->item->offset,
+  new = pb_new (PangoGlyphItem, 1);
+  split_offset = pb_utf8_pointer_to_offset (text + orig->item->offset,
 					   text + orig->item->offset + split_index);
   new->item = pango_item_split (orig->item, split_index, split_offset);
 
@@ -154,7 +155,7 @@ pango_glyph_item_copy  (PangoGlyphItem *orig)
   if (orig == NULL)
     return NULL;
 
-  result = g_slice_new (PangoGlyphItem);
+  result = pb_new (PangoGlyphItem, 1);
 
   result->item = pango_item_copy (orig->item);
   result->glyphs = pango_glyph_string_copy (orig->glyphs);
@@ -184,7 +185,7 @@ pango_glyph_item_free  (PangoGlyphItem *glyph_item)
   if (glyph_item->glyphs)
     pango_glyph_string_free (glyph_item->glyphs);
 
-  g_slice_free (PangoGlyphItem, glyph_item);
+  pb_free (glyph_item);
 }
 
 G_DEFINE_BOXED_TYPE (PangoGlyphItem, pango_glyph_item,
@@ -210,7 +211,7 @@ pango_glyph_item_iter_copy (PangoGlyphItemIter *orig)
   if (orig == NULL)
     return NULL;
 
-  result = g_slice_new (PangoGlyphItemIter);
+  result = pb_new (PangoGlyphItemIter, 1);
 
   *result = *orig;
 
@@ -231,7 +232,7 @@ pango_glyph_item_iter_free  (PangoGlyphItemIter *iter)
   if (iter == NULL)
     return;
 
-  g_slice_free (PangoGlyphItemIter, iter);
+  pb_free (iter);
 }
 
 G_DEFINE_BOXED_TYPE (PangoGlyphItemIter, pango_glyph_item_iter,
@@ -323,8 +324,8 @@ pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
 
   iter->end_glyph = glyph_index;
 
-  g_assert (iter->start_char <= iter->end_char);
-  g_assert (iter->end_char <= item->num_chars);
+  pb_assert (iter->start_char <= iter->end_char);
+  pb_assert (iter->end_char <= item->num_chars);
 
   return TRUE;
 }
@@ -416,8 +417,8 @@ pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
 
   iter->start_glyph = glyph_index;
 
-  g_assert (iter->start_char <= iter->end_char);
-  g_assert (0 <= iter->start_char);
+  pb_assert (iter->start_char <= iter->end_char);
+  pb_assert (0 <= iter->start_char);
 
   return TRUE;
 }
@@ -504,28 +505,28 @@ typedef struct
 {
   PangoGlyphItemIter iter;
 
-  GSList *segment_attrs;
+  PangoSList *segment_attrs;
 } ApplyAttrsState;
 
 /* Tack @attrs onto the attributes of glyph_item
  */
 static void
 append_attrs (PangoGlyphItem *glyph_item,
-	      GSList         *attrs)
+	      PangoSList         *attrs)
 {
   glyph_item->item->analysis.extra_attrs =
-    g_slist_concat (glyph_item->item->analysis.extra_attrs, attrs);
+    pb_slist_concat (glyph_item->item->analysis.extra_attrs, attrs);
 }
 
-/* Make a deep copy of a GSList of PangoAttribute
+/* Make a deep copy of a PangoSList of PangoAttribute
  */
-static GSList *
-attr_slist_copy (GSList *attrs)
+static PangoSList *
+attr_slist_copy (PangoSList *attrs)
 {
-  GSList *tmp_list;
-  GSList *new_attrs;
+  PangoSList *tmp_list;
+  PangoSList *new_attrs;
 
-  new_attrs = g_slist_copy (attrs);
+  new_attrs = pb_slist_copy (attrs);
 
   for (tmp_list = new_attrs; tmp_list; tmp_list = tmp_list->next)
     tmp_list->data = pango_attribute_copy (tmp_list->data);
@@ -585,17 +586,17 @@ split_before_cluster_start (ApplyAttrsState *state)
  * Returns: (transfer full) (element-type Pango.GlyphItem): a
  *   list of glyph items resulting from splitting @glyph_item. Free
  *   the elements using [method@Pango.GlyphItem.free], the list using
- *   g_slist_free().
+ *   pb_slist_free().
  *
  * Since: 1.2
  */
-GSList *
+PangoSList *
 pango_glyph_item_apply_attrs (PangoGlyphItem *glyph_item,
                               const char     *text,
                               PangoAttrList  *list)
 {
   PangoAttrIterator iter;
-  GSList *result;
+  PangoSList *result;
 
   _pango_attr_list_get_iterator (list, &iter);
   result = _pango_glyph_item_apply_attrs (glyph_item, text, &iter);
@@ -604,12 +605,12 @@ pango_glyph_item_apply_attrs (PangoGlyphItem *glyph_item,
   return result;
 }
 
-GSList *
+PangoSList *
 _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
                                const char        *text,
                                PangoAttrIterator *iter)
 {
-  GSList *result = NULL;
+  PangoSList *result = NULL;
   ApplyAttrsState state;
   gboolean start_new_segment = FALSE;
   gboolean have_cluster;
@@ -666,7 +667,7 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
        */
       if (start_new_segment)
 	{
-	  result = g_slist_prepend (result,
+	  result = pb_slist_prepend (result,
 				    split_before_cluster_start (&state));
 	  state.segment_attrs = pango_attr_iterator_get_attrs (iter);
 	}
@@ -695,7 +696,7 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
 	      /* No gap between ranges, so previous range must of ended
 	       * at cluster boundary.
 	       */
-	      g_assert (range_start == state.iter.end_index && start_new_segment);
+	      pb_assert (range_start == state.iter.end_index && start_new_segment);
 	      break;
 	    }
 
@@ -705,13 +706,13 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
 	  if (range_start > state.iter.start_index &&
 	      state.iter.start_index != glyph_item->item->offset)
 	    {
-	      GSList *new_attrs = attr_slist_copy (state.segment_attrs);
-	      result = g_slist_prepend (result,
+	      PangoSList *new_attrs = attr_slist_copy (state.segment_attrs);
+	      result = pb_slist_prepend (result,
 					split_before_cluster_start (&state));
 	      state.segment_attrs = new_attrs;
 	    }
 
-	  state.segment_attrs = g_slist_concat (state.segment_attrs,
+	  state.segment_attrs = pb_slist_concat (state.segment_attrs,
 						pango_attr_iterator_get_attrs (iter));
 	}
       while (have_next);
@@ -721,10 +722,10 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
   /* What's left in glyph_item is the remaining portion
    */
   append_attrs (glyph_item, state.segment_attrs);
-  result = g_slist_prepend (result, glyph_item);
+  result = pb_slist_prepend (result, glyph_item);
 
   if (LTR (glyph_item))
-    result = g_slist_reverse (result);
+    result = pb_slist_reverse (result);
 
   return result;
 }
