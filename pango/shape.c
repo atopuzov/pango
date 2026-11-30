@@ -30,6 +30,7 @@
 
 #include "pango-item-private.h"
 #include "pango-font-private.h"
+#include "pango-unicode-private.h"
 
 #include <hb-ot.h>
 
@@ -96,7 +97,7 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
   if (context->show_flags != 0)
     {
       if ((context->show_flags & PANGO_SHOW_SPACES) != 0 &&
-          g_unichar_type (unicode) == G_UNICODE_SPACE_SEPARATOR)
+          pb_unichar_type (unicode) == PB_UNICODE_SPACE_SEPARATOR)
         {
           /* Replace 0x20 by visible space, since we
            * don't draw a hex box for 0x20
@@ -145,7 +146,7 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
    * and rely on our glyph extents code to provide a reasonable width for
    * PANGO_GET_UNKNOWN_WIDTH (0x20).
    */
-  if (g_unichar_type (unicode) == G_UNICODE_SPACE_SEPARATOR)
+  if (pb_unichar_type (unicode) == PB_UNICODE_SPACE_SEPARATOR)
     {
       if (unicode == 0x20)
         {
@@ -498,7 +499,7 @@ pango_hb_shape (const char          *item_text,
   /* setup buffer */
 
   hb_buffer_set_direction (hb_buffer, hb_direction);
-  hb_buffer_set_script (hb_buffer, (hb_script_t) g_unicode_script_to_iso15924 (analysis->script));
+  hb_buffer_set_script (hb_buffer, (hb_script_t) pb_script_to_iso15924 (analysis->script));
   hb_buffer_set_language (hb_buffer, hb_language_from_string (pango_language_to_string (analysis->language), -1));
   hb_buffer_set_cluster_level (hb_buffer, HB_BUFFER_CLUSTER_LEVEL_MONOTONE_CHARACTERS);
   hb_buffer_set_flags (hb_buffer, hb_buffer_flags);
@@ -541,18 +542,18 @@ pango_hb_shape (const char          *item_text,
           switch (transform)
             {
             case PANGO_TEXT_TRANSFORM_LOWERCASE:
-              if (g_unichar_isalnum (ch))
-                str = g_utf8_strdown (p, g_utf8_next_char (p) - p);
+              if (pb_unichar_isalnum (ch))
+                str = pb_utf8_strdown (p, g_utf8_next_char (p) - p);
               break;
 
             case PANGO_TEXT_TRANSFORM_UPPERCASE:
-              if (g_unichar_isalnum (ch))
-                str = g_utf8_strup (p, g_utf8_next_char (p) - p);
+              if (pb_unichar_isalnum (ch))
+                str = pb_utf8_strup (p, g_utf8_next_char (p) - p);
               break;
 
             case PANGO_TEXT_TRANSFORM_CAPITALIZE:
               if (log_attrs && log_attrs[i].is_word_start)
-                ch = g_unichar_totitle (ch);
+                ch = pb_unichar_totitle (ch);
               break;
 
             case PANGO_TEXT_TRANSFORM_NONE:
@@ -672,7 +673,7 @@ fallback_shape (const char          *text,
 
       wc = g_utf8_get_char (p);
 
-      if (g_unichar_type (wc) != G_UNICODE_NON_SPACING_MARK)
+      if (pb_unichar_type (wc) != PB_UNICODE_NON_SPACING_MARK)
         cluster = p - text;
 
       if (pango_is_zero_width (wc))
