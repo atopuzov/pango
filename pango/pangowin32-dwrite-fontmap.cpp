@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <initguid.h>
 #include <dwrite_3.h>
@@ -55,7 +56,7 @@
 PangoWin32DWriteItems *
 pango_win32_init_direct_write (void)
 {
-  PangoWin32DWriteItems *dwrite_items = g_new0 (PangoWin32DWriteItems, 1);
+  PangoWin32DWriteItems *dwrite_items = pb_new0 (PangoWin32DWriteItems, 1);
   HRESULT hr;
   IDWriteFactory5 *factory5 = NULL;
   IDWriteFactory3 *factory3 = NULL;
@@ -95,7 +96,7 @@ pango_win32_init_direct_write (void)
       hr = factory->GetGdiInterop (&gdi_interop);
       if (FAILED (hr) || gdi_interop == NULL)
         {
-          g_error ("DWriteFactory::GetGdiInterop failed with error code %x", (unsigned)hr);
+          pb_error ("DWriteFactory::GetGdiInterop failed with error code %x", (unsigned)hr);
           factory->Release ();
 
           if (have_idwritefactory5)
@@ -119,12 +120,12 @@ pango_win32_init_direct_write (void)
     }
   else
     {
-      g_error ("DWriteCreateFactory failed with error code %x", (unsigned)hr);
+      pb_error ("DWriteCreateFactory failed with error code %x", (unsigned)hr);
       failed = TRUE;
     }
 
   if (failed)
-    g_free (dwrite_items);
+    pb_free (dwrite_items);
 
   return failed ? NULL : dwrite_items;
 }
@@ -141,7 +142,7 @@ pango_win32_dwrite_items_destroy (PangoWin32DWriteItems *dwrite_items)
   if (dwrite_items->have_idwritefactory3)
     dwrite_items->dwrite_factory3->Release ();
 
-  g_free (dwrite_items);
+  pb_free (dwrite_items);
 }
 
 static IDWriteFontFace *
@@ -150,13 +151,13 @@ _pango_win32_get_dwrite_font_face_from_dwrite_font (IDWriteFont *font)
   IDWriteFontFace *face = NULL;
   HRESULT hr;
 
-  g_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
 
   hr = font->CreateFontFace (&face);
   if (SUCCEEDED (hr) && face != NULL)
     return face;
 
-  g_warning ("IDWriteFont::CreateFontFace failed with error code %x\n", (unsigned)hr);
+  pb_warning ("IDWriteFont::CreateFontFace failed with error code %x\n", (unsigned)hr);
   return NULL;
 }
 
@@ -182,9 +183,9 @@ pango_win32_dwrite_font_map_add_collection (PangoWin32FontMap     *map,
       UINT32 font_count;
 
       hr = collection->GetFontFamily (i, &family);
-      if G_UNLIKELY (FAILED (hr) || family == NULL)
+      if PB_UNLIKELY (FAILED (hr) || family == NULL)
         {
-          g_warning ("IDWriteFontCollection::GetFontFamily failed with error code %x\n", (unsigned)hr);
+          pb_warning ("IDWriteFontCollection::GetFontFamily failed with error code %x\n", (unsigned)hr);
           continue;
         }
 
@@ -199,7 +200,7 @@ pango_win32_dwrite_font_map_add_collection (PangoWin32FontMap     *map,
           hr = family->GetFont (j, &font);
           if (FAILED (hr) || font == NULL)
             {
-              g_warning ("IDWriteFontFamily::GetFont failed with error code %x\n", (unsigned)hr);
+              pb_warning ("IDWriteFontFamily::GetFont failed with error code %x\n", (unsigned)hr);
               break;
             }
 
@@ -223,7 +224,7 @@ pango_win32_dwrite_font_map_add_collection (PangoWin32FontMap     *map,
                 pango_win32_insert_font (map, &lfw, font, FALSE);
               else
                 {
-                  g_warning ("GDIInterop::ConvertFontToLOGFONT failed with error code %x\n",
+                  pb_warning ("GDIInterop::ConvertFontToLOGFONT failed with error code %x\n",
                              (unsigned)hr);
                   font->Release ();
                 }
@@ -291,7 +292,7 @@ pango_win32_dwrite_font_map_populate (PangoWin32FontMap *map)
   hr = dwrite_items->dwrite_factory->GetSystemFontCollection (&sys_collection, FALSE);
   if (FAILED (hr) || sys_collection == NULL)
     {
-      g_error ("IDWriteFactory::GetSystemFontCollection failed with error code %x\n", (unsigned)hr);
+      pb_error ("IDWriteFactory::GetSystemFontCollection failed with error code %x\n", (unsigned)hr);
       return;
     }
 
@@ -310,7 +311,7 @@ pango_win32_logfontw_get_dwrite_font (LOGFONTW *logfontw)
   hr = dwrite_items->gdi_interop->CreateFontFromLOGFONT (logfontw, &font);
 
   if (FAILED (hr) || font == NULL)
-    g_warning ("IDWriteFactory::GdiInterop::CreateFontFromLOGFONT failed with error %x\n",
+    pb_warning ("IDWriteFactory::GdiInterop::CreateFontFromLOGFONT failed with error %x\n",
                (unsigned)hr);
 
   return font;
@@ -392,7 +393,7 @@ util_to_pango_style (DWRITE_FONT_STYLE style)
     case DWRITE_FONT_STYLE_ITALIC:
       return PANGO_STYLE_ITALIC;
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
       return PANGO_STYLE_NORMAL;
     }
 }
@@ -400,10 +401,10 @@ util_to_pango_style (DWRITE_FONT_STYLE style)
 static int
 util_map_weight (int weight)
 {
-  if G_UNLIKELY (weight < 100)
+  if PB_UNLIKELY (weight < 100)
     weight = 100;
 
-  if G_UNLIKELY (weight > 1000)
+  if PB_UNLIKELY (weight > 1000)
     weight = 1000;
 
   return weight;
@@ -459,19 +460,19 @@ util_free_to_string (IDWriteLocalizedStrings *strings)
       UINT32 length = 0;
 
       hr = strings->FindLocaleName (L"en-us", &index, &exists);
-      if (FAILED (hr) || !exists || index == G_MAXUINT32)
+      if (FAILED (hr) || !exists || index == UINT32_MAX)
         index = 0;
 
       hr = strings->GetStringLength (index, &length);
       if (SUCCEEDED (hr) && length > 0)
         {
-          gunichar2 *string_utf16 = g_new (gunichar2, length + 1);
+          gunichar2 *string_utf16 = pb_new (gunichar2, length + 1);
 
           hr = strings->GetString (index, (wchar_t*) string_utf16, length + 1);
           if (SUCCEEDED (hr))
-            string = g_utf16_to_utf8 (string_utf16, -1, NULL, NULL, NULL);
+            string = pb_utf16_to_utf8 (string_utf16, -1, NULL, NULL, NULL);
 
-          g_free (string_utf16);
+          pb_free (string_utf16);
         }
     }
 
@@ -489,7 +490,7 @@ util_dwrite_get_font_family_name (IDWriteFontFamily *family)
   hr = family->GetFamilyNames (&strings);
   if (FAILED (hr) || strings == NULL)
     {
-      g_warning ("IDWriteFontFamily::GetFamilyNames failed with error code %x", (unsigned) hr);
+      pb_warning ("IDWriteFontFamily::GetFamilyNames failed with error code %x", (unsigned) hr);
 
       return NULL;
     }
@@ -505,7 +506,7 @@ pango_win32_font_description_from_dwrite_font (void *dwrite_font)
   PangoFontDescription *desc = NULL;
   HRESULT hr;
 
-  g_return_val_if_fail (dwrite_font != NULL, NULL);
+  pb_return_val_if_fail (dwrite_font != NULL, NULL);
 
   font = static_cast<IDWriteFont *>(dwrite_font);
   hr = font->GetFontFamily (&family);
@@ -516,7 +517,7 @@ pango_win32_font_description_from_dwrite_font (void *dwrite_font)
       if (family_name != NULL)
         desc = util_get_pango_font_description (font, family_name);
 
-      g_free (family_name);
+      pb_free (family_name);
       family->Release ();
     }
 
@@ -595,7 +596,7 @@ pango_win32_dwrite_font_check_is_hinted (PangoWin32Font *font)
 
                   for (i = 0; i < num_ranges; i++)
                     {
-                      G_GNUC_UNUSED
+                      PB_UNUSED
                       guint16 ppem = DWRITE_NEXT_USHORT (table_data);
                       guint16 behavior = DWRITE_NEXT_USHORT (table_data);
 
@@ -625,7 +626,7 @@ pango_win32_font_create_hb_face_dwrite (PangoWin32Font *font)
   hb_face_t *hb_face = NULL;
   IDWriteFontFace *face = NULL;
 
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT (font), NULL);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT (font), NULL);
 
   face = static_cast<IDWriteFontFace *>(pango_win32_font_get_dwrite_font_face (font));
 
@@ -652,7 +653,7 @@ static gboolean
 add_custom_font_factory5 (PangoFontMap     *font_map,
                           IDWriteFactory5  *factory5,
                           const char       *filepath,
-                          GError          **error)
+                          PangoError          **error)
 {
   HRESULT hr = S_OK;
   IDWriteFontFile *font_file = NULL;
@@ -662,7 +663,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
 
   if (filepath_w == NULL)
     {
-      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                    "Failed to convert file path %s to UTF-16", filepath);
       return FALSE;
     }
@@ -676,7 +677,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
         }
       else
         {
-          g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                       "Setup for IDWriteFontSetBuilder1 failed with error code %x\n",
                       (unsigned)hr);
           hr = E_FAIL;
@@ -688,7 +689,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
 
   if (FAILED (hr) || font_file == NULL)
     {
-      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                    "DirectWrite setup for custom font file %s failed with error code %x\n",
                    filepath, (unsigned)hr);
       hr = E_FAIL;
@@ -701,13 +702,13 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
     {
       if (hr == DWRITE_E_FILEFORMAT)
         {
-          g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
                        "Specified font file '%s' is not supported by DirectWrite",
                        filepath);
         }
       else
         {
-          g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                        "Loading custom font '%s' file failed with error code %x\n",
                        filepath, (unsigned)hr);
         }
@@ -716,7 +717,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
     }
 
 out:
-  g_free (filepath_w);
+  pb_free (filepath_w);
 
   return SUCCEEDED (hr);
 }
@@ -725,7 +726,7 @@ static gboolean
 add_custom_font_factory3 (PangoFontMap     *font_map,
                           IDWriteFactory3  *factory3,
                           const char       *filepath,
-                          GError          **error)
+                          PangoError          **error)
 {
   HRESULT hr = S_OK;
   IDWriteFontFile *font_file = NULL;
@@ -738,7 +739,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (filepath_w == NULL)
     {
-      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                    "Failed to convert file path %s to UTF-16", filepath);
       return FALSE;
     }
@@ -753,7 +754,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
         }
       else
         {
-          g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                       "Setup for IDWriteFontSetBuilder failed with error code %x\n",
                       (unsigned)hr);
           hr = E_FAIL;
@@ -765,7 +766,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (FAILED (hr) || font_file == NULL)
     {
-      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                    "DirectWrite setup for custom font file failed with error code %x\n",
                    (unsigned)hr);
       hr = E_FAIL;
@@ -776,7 +777,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (FAILED (hr))
     {
-      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                    "Loading custom font file failed with error code %x\n",
                    (unsigned)hr);
       hr = E_FAIL;
@@ -785,7 +786,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
   if (!supported)
     {
-      g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+      pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
                    "Specified font file '%s' is not supported by DirectWrite",
                    filepath);
       hr = E_FAIL;
@@ -804,7 +805,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
 
       if (!SUCCEEDED (hr))
         {
-          g_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
+          pb_set_error (error, G_FILE_ERROR, G_FILE_ERROR_FAILED,
                        "Setting up IDWriteFontFaceReference with error code %x",
                        (unsigned)hr);
 
@@ -817,7 +818,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
     }
 
 out:
-  g_free (filepath_w);
+  pb_free (filepath_w);
 
   return *error == NULL;
 }
@@ -825,16 +826,16 @@ out:
 gboolean
 pango_win32_dwrite_add_font_file (PangoFontMap *font_map,
                                   const char   *font_file_path,
-                                  GError      **error)
+                                  PangoError      **error)
 {
   gboolean succeeded = FALSE;
   PangoWin32DWriteItems *dwrite_items;
 
-  g_return_val_if_fail (font_file_path != NULL, FALSE);
+  pb_return_val_if_fail (font_file_path != NULL, FALSE);
 
   if (!g_file_test (font_file_path, G_FILE_TEST_EXISTS))
     {
-      g_set_error (error,
+      pb_set_error (error,
                    G_FILE_ERROR,
                    G_FILE_ERROR_NOENT,
                    "Specified font file '%s' does not exist",
@@ -862,7 +863,7 @@ pango_win32_dwrite_add_font_file (PangoFontMap *font_map,
       pango_font_map_changed (font_map);
 
 #if defined (HAVE_CAIRO_WIN32_DIRECTWRITE) && !defined (USE_HB_DWRITE)
-      g_warning ("Cairo-DirectWrite enabled but HarfBuzz does not have"
+      pb_warning ("Cairo-DirectWrite enabled but HarfBuzz does not have"
                  "DirectWrite enabled, possible ugly results for custom fonts.");
 #endif
     }

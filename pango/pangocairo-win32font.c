@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -78,7 +79,7 @@ cairo_font_iface_init (PangoCairoFontIface *iface)
 {
   iface->create_font_face = pango_cairo_win32_font_create_font_face;
   iface->create_base_metrics_for_context = pango_cairo_win32_font_create_base_metrics_for_context;
-  iface->cf_priv_offset = G_STRUCT_OFFSET (PangoCairoWin32Font, cf_priv);
+  iface->cf_priv_offset = PB_STRUCT_OFFSET (PangoCairoWin32Font, cf_priv);
 }
 
 G_DEFINE_TYPE_WITH_CODE (PangoCairoWin32Font, pango_cairo_win32_font, PANGO_TYPE_WIN32_FONT,
@@ -109,7 +110,7 @@ pango_cairo_win32_font_create_font_face (PangoCairoFont *font)
         }
       else
         {
-          g_warning ("cairo_font_face creation failed with DirectWrite, fallback to GDI");
+          pb_warning ("cairo_font_face creation failed with DirectWrite, fallback to GDI");
           pango_win32_dwrite_font_face_release (dwrite_font_face);
           cairo_font_face_destroy (cairo_face);
         }
@@ -225,7 +226,7 @@ pango_cairo_win32_font_class_init (PangoCairoWin32FontClass *class)
 }
 
 static void
-pango_cairo_win32_font_init (PangoCairoWin32Font *cwfont G_GNUC_UNUSED)
+pango_cairo_win32_font_init (PangoCairoWin32Font *cwfont PB_UNUSED)
 {
 }
 
@@ -244,14 +245,14 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
   PangoWin32Font *win32font;
   double size;
   double dpi;
-  GSList *tmp_list;
+  PangoSList *tmp_list;
   cairo_matrix_t font_matrix;
   cairo_font_options_t *options;
   const char *variations;
   const PangoMatrix *context_matrix;
   PangoMatrix matrix = PANGO_MATRIX_INIT;
 
-  g_return_val_if_fail (PANGO_IS_CAIRO_WIN32_FONT_MAP (cwfontmap), NULL);
+  pb_return_val_if_fail (PANGO_IS_CAIRO_WIN32_FONT_MAP (cwfontmap), NULL);
 
   context_matrix = context ? pango_context_get_matrix (context) : NULL;
   if (context_matrix)
@@ -293,7 +294,7 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
       options2 = cairo_font_options_create ();
       pango_cairo_font_get_font_options ((PangoCairoFont *) cwfont, options2);
 
-      if (ABS (win32font->size - size * PANGO_SCALE) < 2 &&
+      if (PB_ABS (win32font->size - size * PANGO_SCALE) < 2 &&
           cwfont->matrix.xx == matrix.xx &&
           cwfont->matrix.xy == matrix.xy &&
           cwfont->matrix.yx == matrix.yx &&
@@ -319,7 +320,7 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
   cwfont->matrix = matrix;
   win32font = PANGO_WIN32_FONT (cwfont);
 
-  g_assert (win32font->fontmap == NULL);
+  pb_assert (win32font->fontmap == NULL);
 
   if (cwfontmap)
     {
@@ -328,14 +329,14 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
     }
 
   win32font->win32face = g_object_ref (face);
-  face->cached_fonts = g_slist_prepend (face->cached_fonts, win32font);
+  face->cached_fonts = pb_slist_prepend (face->cached_fonts, win32font);
 
   /* FIXME: This is a pixel size, so not really what we want for describe(),
    * but it's what we need when computing the scale factor.
    */
   win32font->size = size * PANGO_SCALE;
 
-  win32font->variations = g_strdup (variations);
+  win32font->variations = pb_strdup (variations);
 
   _pango_win32_make_matching_logfontw (win32font->fontmap,
 				       &face->logfontw,

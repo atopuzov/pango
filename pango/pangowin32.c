@@ -23,6 +23,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -88,16 +89,16 @@ _pango_win32_font_get_hfont (PangoFont *font)
   if (!win32font->hfont)
     {
       cache = pango_win32_font_map_get_font_cache (win32font->fontmap);
-      if (G_UNLIKELY (!cache))
+      if (PB_UNLIKELY (!cache))
         return NULL;
 
       win32font->hfont = pango_win32_font_cache_loadw (cache, &win32font->logfontw);
       if (!win32font->hfont)
 	{
-	  gchar *face_utf8 = g_utf16_to_utf8 (win32font->logfontw.lfFaceName,
+	  gchar *face_utf8 = pb_utf16_to_utf8 (win32font->logfontw.lfFaceName,
 					      -1, NULL, NULL, NULL);
-	  g_warning ("Cannot load font '%s\n", face_utf8);
-	  g_free (face_utf8);
+	  pb_warning ("Cannot load font '%s\n", face_utf8);
+	  pb_free (face_utf8);
 	  return NULL;
 	}
     }
@@ -130,7 +131,7 @@ _pango_win32_font_init (PangoWin32Font *win32font)
 
   win32font->metrics_by_lang = NULL;
 
-  win32font->glyph_info = g_hash_table_new_full (NULL, NULL, NULL, g_free);
+  win32font->glyph_info = pb_hash_table_new_full (NULL, NULL, NULL, pb_free);
 }
 
 static void
@@ -153,8 +154,8 @@ _pango_win32_get_display_dc (void)
     {
       hdc = CreateDC ("DISPLAY", NULL, NULL, NULL);
 
-      if (G_UNLIKELY (hdc == NULL))
-	g_warning ("CreateDC() failed");
+      if (PB_UNLIKELY (hdc == NULL))
+	pb_warning ("CreateDC() failed");
 
       g_private_set (&display_dc_key, hdc);
 
@@ -277,7 +278,7 @@ pango_win32_render (HDC               hdc,
   gint this_x;
   gint start_x_offset, x_offset, next_x_offset, cur_y_offset; /* in Pango units */
 
-  g_return_if_fail (glyphs != NULL);
+  pb_return_if_fail (glyphs != NULL);
 
 #ifdef PANGO_WIN32_DEBUGGING
   if (_pango_win32_debug)
@@ -285,13 +286,13 @@ pango_win32_render (HDC               hdc,
       PING (("num_glyphs:%d", glyphs->num_glyphs));
       for (i = 0; i < glyphs->num_glyphs; i++)
 	{
-	  g_print (" %d:%d", glyphs->glyphs[i].glyph, glyphs->glyphs[i].geometry.width);
+	  pb_print (" %d:%d", glyphs->glyphs[i].glyph, glyphs->glyphs[i].geometry.width);
 	  if (glyphs->glyphs[i].geometry.x_offset != 0 ||
 	      glyphs->glyphs[i].geometry.y_offset != 0)
-	    g_print (":%d,%d", glyphs->glyphs[i].geometry.x_offset,
+	    pb_print (":%d,%d", glyphs->glyphs[i].geometry.x_offset,
 		     glyphs->glyphs[i].geometry.y_offset);
 	}
-      g_print ("\n");
+      pb_print ("\n");
     }
 #endif
 
@@ -304,8 +305,8 @@ pango_win32_render (HDC               hdc,
 
   old_hfont = SelectObject (hdc, hfont);
 
-  glyph_indexes = g_new (guint16, glyphs->num_glyphs);
-  dX = g_new (INT, glyphs->num_glyphs);
+  glyph_indexes = pb_new (guint16, glyphs->num_glyphs);
+  dX = pb_new (INT, glyphs->num_glyphs);
 
   /* Render glyphs using one ExtTextOutW() call for each run of glyphs
    * that have the same y offset. The big majority of glyphs will have
@@ -390,12 +391,12 @@ pango_win32_render (HDC               hdc,
 #ifdef PANGO_WIN32_DEBUGGING
       if (_pango_win32_debug)
 	{
-	  g_print ("ExtTextOutW at %d,%d deltas:",
+	  pb_print ("ExtTextOutW at %d,%d deltas:",
 		   x + PANGO_PIXELS (start_x_offset),
 		   y + PANGO_PIXELS (cur_y_offset));
 	  for (j = 0; j < num_valid_glyphs; j++)
-	    g_print (" %d", dX[j]);
-	  g_print ("\n");
+	    pb_print (" %d", dX[j]);
+	  pb_print ("\n");
 	}
 #endif
 
@@ -411,8 +412,8 @@ pango_win32_render (HDC               hdc,
 
 
   SelectObject (hdc, old_hfont); /* restore */
-  g_free (glyph_indexes);
-  g_free (dX);
+  pb_free (glyph_indexes);
+  pb_free (dX);
 }
 
 /**
@@ -448,9 +449,9 @@ pango_win32_render_transformed (HDC                hdc,
   int   mode = GetGraphicsMode (hdc);
 
   if (!SetGraphicsMode (hdc, GM_ADVANCED))
-    g_warning ("SetGraphicsMode() failed");
+    pb_warning ("SetGraphicsMode() failed");
   else if (!GetWorldTransform (hdc, &xFormPrev))
-    g_warning ("GetWorldTransform() failed");
+    pb_warning ("GetWorldTransform() failed");
   else if (matrix)
     {
       xForm.eM11 = matrix->xx;
@@ -460,7 +461,7 @@ pango_win32_render_transformed (HDC                hdc,
       xForm.eDx = matrix->x0;
       xForm.eDy = matrix->y0;
       if (!SetWorldTransform (hdc, &xForm))
-	g_warning ("GetWorldTransform() failed");
+	pb_warning ("GetWorldTransform() failed");
     }
 
   pango_win32_render (hdc, font, glyphs, x/PANGO_SCALE, y/PANGO_SCALE);
@@ -497,13 +498,13 @@ pango_win32_font_get_glyph_extents (PangoFont      *font,
   if (glyph & PANGO_GLYPH_UNKNOWN_FLAG)
     glyph_index = glyph = 0;
 
-  info = g_hash_table_lookup (win32font->glyph_info, GUINT_TO_POINTER (glyph));
+  info = pb_hash_table_lookup (win32font->glyph_info, PB_UINT_TO_PTR (glyph));
 
   if (!info)
     {
       HDC hdc = _pango_win32_get_display_dc ();
 
-      info = g_new0 (PangoWin32GlyphInfo, 1);
+      info = pb_new0 (PangoWin32GlyphInfo, 1);
 
       memset (&gm, 0, sizeof (gm));
 
@@ -519,9 +520,9 @@ pango_win32_font_get_glyph_extents (PangoFont      *font,
       if (res == GDI_ERROR)
 	{
 	  gchar *error = g_win32_error_message (GetLastError ());
-	  g_warning ("GetGlyphOutline(%04X) failed: %s\n",
+	  pb_warning ("GetGlyphOutline(%04X) failed: %s\n",
 		     glyph_index, error);
-	  g_free (error);
+	  pb_free (error);
 
 	  /* Don't just return now, use the still zeroed out gm */
 	}
@@ -537,7 +538,7 @@ pango_win32_font_get_glyph_extents (PangoFont      *font,
       info->logical_rect.y = - PANGO_SCALE * tm.tmAscent;
       info->logical_rect.height = PANGO_SCALE * (tm.tmAscent + tm.tmDescent);
 
-      g_hash_table_insert (win32font->glyph_info, GUINT_TO_POINTER(glyph), info);
+      pb_hash_table_insert (win32font->glyph_info, PB_UINT_TO_PTR(glyph), info);
     }
 
   if (ink_rect)
@@ -551,7 +552,7 @@ static int
 max_glyph_width (PangoLayout *layout)
 {
   int max_width = 0;
-  GSList *l, *r;
+  PangoSList *l, *r;
 
   for (l = pango_layout_get_lines_readonly (layout); l; l = l->next)
     {
@@ -577,7 +578,7 @@ pango_win32_font_get_metrics (PangoFont     *font,
 {
   PangoWin32MetricsInfo *info = NULL; /* Quiet gcc */
   PangoWin32Font *win32font = (PangoWin32Font *)font;
-  GSList *tmp_list;
+  PangoSList *tmp_list;
 
   const char *sample_str = pango_language_get_sample_string (language);
 
@@ -597,8 +598,8 @@ pango_win32_font_get_metrics (PangoFont     *font,
       HFONT hfont;
       PangoFontMetrics *metrics;
 
-      info = g_new (PangoWin32MetricsInfo, 1);
-      win32font->metrics_by_lang = g_slist_prepend (win32font->metrics_by_lang, info);
+      info = pb_new (PangoWin32MetricsInfo, 1);
+      win32font->metrics_by_lang = pb_slist_prepend (win32font->metrics_by_lang, info);
 
       info->sample_str = sample_str;
       info->metrics = metrics = pango_font_metrics_new ();
@@ -676,7 +677,7 @@ pango_win32_font_real_select_font (PangoFont *font,
 
   if (!SelectObject (hdc, hfont))
     {
-      g_warning ("pango_win32_font_real_select_font: Cannot select font\n");
+      pb_warning ("pango_win32_font_real_select_font: Cannot select font\n");
       return FALSE;
     }
 
@@ -697,7 +698,7 @@ pango_win32_font_real_get_metrics_factor (PangoFont *font)
 static gboolean
 pango_win32_font_is_hinted (PangoFont *font)
 {
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT (font), FALSE);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT (font), FALSE);
 
   return PANGO_WIN32_FONT (font)->is_hinted;
 }
@@ -715,7 +716,7 @@ pango_win32_font_is_hinted (PangoFont *font)
  * to come across fonts with odd names.
  *
  * Return value: A newly allocated LOGFONTA struct. It must be
- *   freed with g_free().
+ *   freed with free().
  */
 LOGFONTA *
 pango_win32_font_logfont (PangoFont *font)
@@ -723,15 +724,15 @@ pango_win32_font_logfont (PangoFont *font)
   PangoWin32Font *win32font = (PangoWin32Font *)font;
   LOGFONTA *lfp;
 
-  g_return_val_if_fail (font != NULL, NULL);
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT (font), NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT (font), NULL);
 
-  lfp = g_new (LOGFONTA, 1);
+  lfp = pb_new (LOGFONTA, 1);
 
   *lfp = *(LOGFONTA*) &win32font->logfontw;
   if (!WideCharToMultiByte (CP_ACP, 0,
 			    win32font->logfontw.lfFaceName, -1,
-			    lfp->lfFaceName, G_N_ELEMENTS (lfp->lfFaceName),
+			    lfp->lfFaceName, PB_N_ELEMENTS (lfp->lfFaceName),
 			    NULL, NULL))
     lfp->lfFaceName[0] = '\0';
 
@@ -745,7 +746,7 @@ pango_win32_font_logfont (PangoFont *font)
  * Determine the LOGFONTW struct for the specified font.
  *
  * Return value: A newly allocated LOGFONTW struct. It must be
- *   freed with g_free().
+ *   freed with free().
  *
  * Since: 1.16
  **/
@@ -755,10 +756,10 @@ pango_win32_font_logfontw (PangoFont *font)
   PangoWin32Font *win32font = (PangoWin32Font *)font;
   LOGFONTW *lfp;
 
-  g_return_val_if_fail (font != NULL, NULL);
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT (font), NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT (font), NULL);
 
-  lfp = g_new (LOGFONTW, 1);
+  lfp = pb_new (LOGFONTW, 1);
   *lfp = win32font->logfontw;
 
   return lfp;
@@ -786,7 +787,7 @@ gboolean
 pango_win32_font_select_font (PangoFont *font,
 			      HDC        hdc)
 {
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT (font), FALSE);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT (font), FALSE);
 
   return PANGO_WIN32_FONT_GET_CLASS (font)->select_font (font, hdc);
 }
@@ -800,7 +801,7 @@ pango_win32_font_select_font (PangoFont *font,
 void
 pango_win32_font_done_font (PangoFont *font)
 {
-  g_return_if_fail (PANGO_WIN32_IS_FONT (font));
+  pb_return_if_fail (PANGO_WIN32_IS_FONT (font));
 
   PANGO_WIN32_FONT_GET_CLASS (font)->done_font (font);
 }
@@ -819,7 +820,7 @@ pango_win32_font_done_font (PangoFont *font)
 double
 pango_win32_font_get_metrics_factor (PangoFont *font)
 {
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT (font), 1.);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT (font), 1.);
 
   return PANGO_WIN32_FONT_GET_CLASS (font)->get_metrics_factor (font);
 }
@@ -832,12 +833,12 @@ pango_win32_fontmap_cache_add (PangoFontMap   *fontmap,
 
   if (win32fontmap->freed_fonts->length == MAX_FREED_FONTS)
     {
-      PangoWin32Font *old_font = g_queue_pop_tail (win32fontmap->freed_fonts);
+      PangoWin32Font *old_font = pb_queue_pop_tail (win32fontmap->freed_fonts);
       g_object_unref (old_font);
     }
 
   g_object_ref (win32font);
-  g_queue_push_head (win32fontmap->freed_fonts, win32font);
+  pb_queue_push_head (win32fontmap->freed_fonts, win32font);
   win32font->in_cache = TRUE;
 }
 
@@ -860,14 +861,14 @@ static void
 free_metrics_info (PangoWin32MetricsInfo *info)
 {
   pango_font_metrics_unref (info->metrics);
-  g_free (info);
+  pb_free (info);
 }
 
 static void
 pango_win32_font_entry_remove (PangoWin32Face *face,
 			       PangoFont      *font)
 {
-  face->cached_fonts = g_slist_remove (face->cached_fonts, font);
+  face->cached_fonts = pb_slist_remove (face->cached_fonts, font);
 }
 
 static void
@@ -879,18 +880,18 @@ pango_win32_font_finalize (GObject *object)
   if (cache != NULL && win32font->hfont != NULL)
     pango_win32_font_cache_unload (cache, win32font->hfont);
 
-  g_slist_foreach (win32font->metrics_by_lang, (GFunc)free_metrics_info, NULL);
-  g_slist_free (win32font->metrics_by_lang);
+  pb_slist_foreach (win32font->metrics_by_lang, (PbFunc)free_metrics_info, NULL);
+  pb_slist_free (win32font->metrics_by_lang);
 
   pango_win32_font_entry_remove (win32font->win32face, PANGO_FONT (win32font));
   g_object_unref (win32font->win32face);
 
-  g_hash_table_destroy (win32font->glyph_info);
+  pb_hash_table_destroy (win32font->glyph_info);
 
   if (win32font->fontmap)
     g_object_remove_weak_pointer (G_OBJECT (win32font->fontmap), (gpointer *) &win32font->fontmap);
 
-  g_free (win32font->variations);
+  pb_free (win32font->variations);
 
   G_OBJECT_CLASS (_pango_win32_font_parent_class)->finalize (object);
 }
@@ -929,7 +930,7 @@ pango_win32_font_describe_absolute (PangoFont *font)
 
 static PangoCoverage *
 pango_win32_font_get_coverage (PangoFont     *font,
-                               PangoLanguage *lang G_GNUC_UNUSED)
+                               PangoLanguage *lang PB_UNUSED)
 {
   PangoWin32Face *win32face = ((PangoWin32Font *)font)->win32face;
 
@@ -988,7 +989,7 @@ pango_win32_render_layout_line (HDC              hdc,
 				int              x,
 				int              y)
 {
-  GSList *tmp_list = line->runs;
+  PangoSList *tmp_list = line->runs;
   PangoRectangle overall_rect;
   PangoRectangle logical_rect;
   PangoRectangle ink_rect;
@@ -1090,7 +1091,7 @@ pango_win32_render_layout_line (HDC              hdc,
 		 point_x += 2)
 	    {
 	      points[0].x = point_x;
-	      points[1].x = MAX (point_x + 1, end_x);
+	      points[1].x = PB_MAX (point_x + 1, end_x);
 
 	      if (counter)
 		points[0].y = points[1].y = y + 2;
@@ -1111,10 +1112,10 @@ pango_win32_render_layout_line (HDC              hdc,
 	case PANGO_UNDERLINE_SINGLE_LINE:
 	case PANGO_UNDERLINE_DOUBLE_LINE:
 	case PANGO_UNDERLINE_ERROR_LINE:
-          g_warning ("Underline value %d not implemented", uline);
+          pb_warning ("Underline value %d not implemented", uline);
           break;
         default:
-          g_assert_not_reached ();
+          pb_assert_not_reached ();
 	}
 
       if (uline != PANGO_UNDERLINE_NONE)
@@ -1146,8 +1147,8 @@ pango_win32_render_layout (HDC          hdc,
 {
   PangoLayoutIter *iter;
 
-  g_return_if_fail (hdc != NULL);
-  g_return_if_fail (PANGO_IS_LAYOUT (layout));
+  pb_return_if_fail (hdc != NULL);
+  pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
   iter = pango_layout_get_iter (layout);
 
@@ -1185,7 +1186,7 @@ pango_win32_get_item_properties (PangoItem      *item,
 				 PangoAttrColor *bg_color,
 				 gboolean       *bg_set)
 {
-  GSList *tmp_list = item->analysis.extra_attrs;
+  PangoSList *tmp_list = item->analysis.extra_attrs;
 
   if (fg_set)
     *fg_set = FALSE;
@@ -1293,7 +1294,7 @@ hfont_reference_table (hb_face_t *face, hb_tag_t tag, void *user_data)
   old_hfont = SelectObject (hdc, hfont);
   if (old_hfont == NULL)
     {
-      g_warning ("SelectObject() for the PangoWin32Font failed!");
+      pb_warning ("SelectObject() for the PangoWin32Font failed!");
       return hb_blob_get_empty ();
     }
 
@@ -1309,14 +1310,14 @@ hfont_reference_table (hb_face_t *face, hb_tag_t tag, void *user_data)
       return hb_blob_get_empty ();
     }
 
-  buf = g_malloc (size * sizeof (gchar));
+  buf = pb_malloc (size * sizeof (gchar));
 
   /* This should be quite unlikely to fail if size was not GDI_ERROR */
   if (GetFontData (hdc, hb_gdi_uint32_swap (tag), 0, buf, size) == GDI_ERROR)
     size = 0;
 
   SelectObject (hdc, old_hfont);
-  return hb_blob_create (buf, size, HB_MEMORY_MODE_READONLY, buf, g_free);
+  return hb_blob_create (buf, size, HB_MEMORY_MODE_READONLY, buf, pb_free);
 }
 #endif
 
@@ -1327,7 +1328,7 @@ pango_win32_font_create_hb_font (PangoFont *font)
   hb_face_t *face = NULL;
   hb_font_t *hb_font = NULL;
 
-  g_return_val_if_fail (font != NULL, NULL);
+  pb_return_val_if_fail (font != NULL, NULL);
 
 #ifdef USE_HB_DWRITE
   face = pango_win32_font_create_hb_face_dwrite (win32font);
@@ -1357,8 +1358,8 @@ pango_win32_font_create_hb_font (PangoFont *font)
           hb_ot_var_axis_info_t *axes;
           float *coords;
 
-          axes = g_newa (hb_ot_var_axis_info_t, n_axes);
-          coords = g_newa (float, n_axes);
+          axes = pb_newa (hb_ot_var_axis_info_t, n_axes);
+          coords = pb_newa (float, n_axes);
 
           hb_ot_var_get_axis_infos (face, 0, &n_axes, axes);
           for (unsigned int i = 0; i < n_axes; i++)

@@ -75,4 +75,12 @@ Do not pass them. Set up the build directories like this:
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
 ## Unverified changes
-(none yet)
+Phase 3.2: these files do not build on this host. They are converted with the
+same mapping as the other files.
+- pango/pango-utils.c, pango-utils-internal.h, pangowin32-fontmap.c (win32 uses of
+  `_pango_skip_space` and `_pango_scan_string`)
+- pango/break-thai.c (libthai is not installed here)
+- pango/pangowin32*.c, pango/pangowin32-dwrite-fontmap.cpp, pango/pangowin32-private.h,
+  pango/pangocairo-win32font.c, pango/pangocairo-win32fontmap.c (win32)
+- pango/pango-base.c: `pb_utf8_to_utf16`, the Windows branches of the number functions
+

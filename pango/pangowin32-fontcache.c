@@ -22,6 +22,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <stdio.h>
 
 #include "pangowin32-private.h"
@@ -42,11 +43,11 @@ typedef struct _CacheEntry CacheEntry;
  */
 struct _PangoWin32FontCache
 {
-  GHashTable *forward;
-  GHashTable *back;
+  PbHashTable *forward;
+  PbHashTable *back;
 
-  GList *mru;
-  GList *mru_tail;
+  PangoList *mru;
+  PangoList *mru_tail;
   int mru_count;
 };
 
@@ -56,7 +57,7 @@ struct _CacheEntry
   HFONT hfont;
 
   gint ref_count;
-  GList *mru;
+  PangoList *mru;
 };
 
 static void
@@ -67,7 +68,7 @@ free_cache_entry (LOGFONTW            *logfont,
   if (!DeleteObject (entry->hfont))
     PING (("DeleteObject for hfont %p failed", entry->hfont));
 
-  g_slice_free (CacheEntry, entry);
+  pb_free (entry);
 }
 
 /**
@@ -82,16 +83,16 @@ free_cache_entry (LOGFONTW            *logfont,
 void
 pango_win32_font_cache_free (PangoWin32FontCache *cache)
 {
-  g_return_if_fail (cache != NULL);
+  pb_return_if_fail (cache != NULL);
 
-  g_hash_table_foreach (cache->forward, (GHFunc)free_cache_entry, cache);
+  pb_hash_table_foreach (cache->forward, (PbHFunc)free_cache_entry, cache);
 
-  g_hash_table_destroy (cache->forward);
-  g_hash_table_destroy (cache->back);
+  pb_hash_table_destroy (cache->forward);
+  pb_hash_table_destroy (cache->back);
 
-  g_list_free (cache->mru);
+  pb_list_free (cache->mru);
 
-  g_slice_free (PangoWin32FontCache, cache);
+  pb_free (cache);
 }
 
 static guint
@@ -151,10 +152,10 @@ pango_win32_font_cache_new (void)
 {
   PangoWin32FontCache *cache;
 
-  cache = g_slice_new (PangoWin32FontCache);
+  cache = pb_new (PangoWin32FontCache, 1);
 
-  cache->forward = g_hash_table_new (logfontw_hash, logfontw_equal);
-  cache->back = g_hash_table_new (g_direct_hash, g_direct_equal);
+  cache->forward = pb_hash_table_new (logfontw_hash, logfontw_equal);
+  cache->back = pb_hash_table_new (pb_direct_hash, pb_direct_equal);
 
   cache->mru = NULL;
   cache->mru_tail = NULL;
@@ -171,8 +172,8 @@ cache_entry_unref (PangoWin32FontCache *cache,
     {
       PING (("removing cache entry %p", entry->hfont));
 
-      g_hash_table_remove (cache->forward, &entry->logfontw);
-      g_hash_table_remove (cache->back, entry->hfont);
+      pb_hash_table_remove (cache->forward, &entry->logfontw);
+      pb_hash_table_remove (cache->back, entry->hfont);
 
       free_cache_entry (NULL, entry, cache);
     }
@@ -202,7 +203,7 @@ pango_win32_font_cache_load (PangoWin32FontCache *cache,
   
   if (!MultiByteToWideChar (CP_ACP, MB_ERR_INVALID_CHARS,
 			    lfp->lfFaceName, -1,
-			    lf.lfFaceName, G_N_ELEMENTS (lf.lfFaceName)))
+			    lf.lfFaceName, PB_N_ELEMENTS (lf.lfFaceName)))
     return NULL;
 
   return pango_win32_font_cache_loadw (cache, &lf);
@@ -232,10 +233,10 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
   HFONT hfont;
   int tries;
 
-  g_return_val_if_fail (cache != NULL, NULL);
-  g_return_val_if_fail (lfp != NULL, NULL);
+  pb_return_val_if_fail (cache != NULL, NULL);
+  pb_return_val_if_fail (lfp != NULL, NULL);
 
-  entry = g_hash_table_lookup (cache->forward, lfp);
+  entry = pb_hash_table_lookup (cache->forward, lfp);
 
   if (entry)
     {
@@ -295,40 +296,40 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
 	  /* If we fail, try some similar fonts often found on Windows. */
 	  if (tries == 0)
 	    {
-	      gchar *p = g_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
+	      gchar *p = pb_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
 	      if (!p)
 		; /* Nothing */
-	      else if (g_ascii_strcasecmp (p, "helvetica") == 0)
+	      else if (pb_ascii_strcasecmp (p, "helvetica") == 0)
 		wcscpy (lf.lfFaceName, L"arial");
-	      else if (g_ascii_strcasecmp (p, "new century schoolbook") == 0)
+	      else if (pb_ascii_strcasecmp (p, "new century schoolbook") == 0)
 		wcscpy (lf.lfFaceName, L"century schoolbook");
-	      else if (g_ascii_strcasecmp (p, "courier") == 0)
+	      else if (pb_ascii_strcasecmp (p, "courier") == 0)
 		wcscpy (lf.lfFaceName, L"courier new");
-	      else if (g_ascii_strcasecmp (p, "lucida") == 0)
+	      else if (pb_ascii_strcasecmp (p, "lucida") == 0)
 		wcscpy (lf.lfFaceName, L"lucida sans unicode");
-	      else if (g_ascii_strcasecmp (p, "lucidatypewriter") == 0)
+	      else if (pb_ascii_strcasecmp (p, "lucidatypewriter") == 0)
 		wcscpy (lf.lfFaceName, L"lucida console");
-	      else if (g_ascii_strcasecmp (p, "times") == 0)
+	      else if (pb_ascii_strcasecmp (p, "times") == 0)
 		wcscpy (lf.lfFaceName, L"times new roman");
-	      g_free (p);
+	      pb_free (p);
 	    }
 	  else if (tries == 1)
 	    {
-	      gchar *p = g_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
+	      gchar *p = pb_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
 	      if (!p)
 		; /* Nothing */
-	      else if (g_ascii_strcasecmp (p, "courier") == 0)
+	      else if (pb_ascii_strcasecmp (p, "courier") == 0)
 		{
 		  wcscpy (lf.lfFaceName, L"");
 		  lf.lfPitchAndFamily |= FF_MODERN;
 		}
-	      else if (g_ascii_strcasecmp (p, "times new roman") == 0)
+	      else if (pb_ascii_strcasecmp (p, "times new roman") == 0)
 		{
 		  wcscpy (lf.lfFaceName, L"");
 		  lf.lfPitchAndFamily |= FF_ROMAN;
 		}
-	      else if (g_ascii_strcasecmp (p, "helvetica") == 0
-		       || g_ascii_strcasecmp (p, "lucida") == 0)
+	      else if (pb_ascii_strcasecmp (p, "helvetica") == 0
+		       || pb_ascii_strcasecmp (p, "lucida") == 0)
 		{
 		  wcscpy (lf.lfFaceName, L"");
 		  lf.lfPitchAndFamily |= FF_SWISS;
@@ -338,7 +339,7 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
 		  wcscpy (lf.lfFaceName, L"");
 		  lf.lfPitchAndFamily = (lf.lfPitchAndFamily & 0x0F) | FF_DONTCARE;
 		}
-	      g_free (p);
+	      pb_free (p);
 	    }
 	  else
 	    break;
@@ -348,7 +349,7 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
       if (!hfont)
 	return NULL;
 
-      entry = g_slice_new (CacheEntry);
+      entry = pb_new (CacheEntry, 1);
 
       entry->logfontw = lf;
       entry->hfont = hfont;
@@ -356,8 +357,8 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
       entry->ref_count = 1;
       entry->mru = NULL;
 
-      g_hash_table_insert (cache->forward, &entry->logfontw, entry);
-      g_hash_table_insert (cache->back, entry->hfont, entry);
+      pb_hash_table_insert (cache->forward, &entry->logfontw, entry);
+      pb_hash_table_insert (cache->back, entry->hfont, entry);
     }
 
   if (entry->mru)
@@ -396,14 +397,14 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
 	  cache->mru_tail = cache->mru_tail->prev;
 	  cache->mru_tail->next = NULL;
 
-	  g_list_free_1 (old_entry->mru);
+	  pb_list_free_1 (old_entry->mru);
 	  old_entry->mru = NULL;
 	  cache_entry_unref (cache, old_entry);
 	}
       else
 	cache->mru_count++;
 
-      cache->mru = g_list_prepend (cache->mru, entry);
+      cache->mru = pb_list_prepend (cache->mru, entry);
       if (!cache->mru_tail)
 	cache->mru_tail = cache->mru;
       entry->mru = cache->mru;
@@ -426,11 +427,11 @@ pango_win32_font_cache_unload (PangoWin32FontCache *cache,
 {
   CacheEntry *entry;
 
-  g_return_if_fail (cache != NULL);
-  g_return_if_fail (hfont != NULL);
+  pb_return_if_fail (cache != NULL);
+  pb_return_if_fail (hfont != NULL);
 
-  entry = g_hash_table_lookup (cache->back, hfont);
-  g_return_if_fail (entry != NULL);
+  entry = pb_hash_table_lookup (cache->back, hfont);
+  pb_return_if_fail (entry != NULL);
 
   cache_entry_unref (cache, entry);
 }

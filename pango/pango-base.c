@@ -2940,6 +2940,73 @@ out:
   return result;
 }
 
+uint16_t *
+pb_utf8_to_utf16 (const char *str, long len, long *items_read,
+                  long *items_written, PangoError **error)
+{
+  static PbQuark convert_error;
+  const char *p = str;
+  uint16_t *result;
+  size_t n_units = 0;
+  size_t out = 0;
+
+  pb_return_val_if_fail (str != NULL, NULL);
+
+  if (!convert_error)
+    convert_error = pb_quark_from_static_string ("pango-convert-error");
+
+  /* First pass: check the text and count the units. */
+  while ((len < 0 || p - str < len) && *p)
+    {
+      uint32_t wc = pb_utf8_get_char_validated (p, len < 0 ? -1 : len - (p - str));
+
+      if (wc == (uint32_t) -1)
+        {
+          pb_set_error_literal (error, convert_error, 1, "Invalid sequence in conversion input");
+          if (items_read)
+            *items_read = p - str;
+          return NULL;
+        }
+      if (wc == (uint32_t) -2)
+        {
+          if (items_read)
+            {
+              *items_read = p - str;
+              break;
+            }
+          pb_set_error_literal (error, convert_error, 2, "Partial character sequence at end of input");
+          return NULL;
+        }
+      n_units += wc >= 0x10000 ? 2 : 1;
+      p = pb_utf8_next_char (p);
+    }
+
+  result = pb_new (uint16_t, n_units + 1);
+  p = str;
+  while (out < n_units)
+    {
+      uint32_t wc = pb_utf8_get_char (p);
+
+      if (wc >= 0x10000)
+        {
+          wc -= 0x10000;
+          result[out++] = (uint16_t) (0xd800 + (wc >> 10));
+          result[out++] = (uint16_t) (0xdc00 + (wc & 0x3ff));
+        }
+      else
+        result[out++] = (uint16_t) wc;
+      p = pb_utf8_next_char (p);
+    }
+  result[out] = 0;
+
+  if (items_read)
+    *items_read = p - str;
+  if (items_written)
+    *items_written = (long) out;
+
+  return result;
+}
+
 /* ------------------------------------------------------------------ */
 /* Environment, files and checksums                                    */
 /* ------------------------------------------------------------------ */

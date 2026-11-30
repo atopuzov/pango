@@ -39,6 +39,10 @@
 
 #include "pango-log.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef GSList PangoSList;
 typedef GList PangoList;
 typedef GError PangoError;
@@ -442,6 +446,8 @@ PB_PRIVATE char    *pb_utf8_offset_to_pointer  (const char *str, long offset);
 PB_PRIVATE long     pb_utf8_pointer_to_offset  (const char *str, const char *pos);
 PB_PRIVATE bool     pb_utf8_validate           (const char *str, ptrdiff_t max_len, const char **end);
 PB_PRIVATE int      pb_unichar_to_utf8         (uint32_t c, char *outbuf);
+PB_PRIVATE uint16_t *pb_utf8_to_utf16        (const char *str, long len, long *items_read,
+                                                long *items_written, PangoError **error);
 PB_PRIVATE char    *pb_utf16_to_utf8           (const uint16_t *str, long len, long *items_read,
                                                 long *items_written, PangoError **error);
 
@@ -468,4 +474,8 @@ PB_PRIVATE char       *pb_compute_sha256_hex (const uint8_t *data, size_t length
 #else
 #define PB_DIR_SEPARATOR '/'
 #define PB_SEARCHPATH_SEPARATOR ':'
+#endif
+
+#ifdef __cplusplus
+}
 #endif

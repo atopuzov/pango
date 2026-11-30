@@ -23,6 +23,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -43,7 +44,7 @@ struct _PangoWin32Family
   PangoFontFamily parent_instance;
 
   char *family_name;
-  GSList *faces;
+  PangoSList *faces;
 
   gboolean is_monospace;
 };
@@ -102,14 +103,14 @@ static PangoWin32FontMap *default_fontmap = NULL; /* MT-safe */
 static void
 pango_win32_font_map_ensure_families_list (PangoWin32FontMap *self)
 {
-  GPtrArray *array;
+  PbPtrArray *array;
   
   if (self->families_list)
     return;
 
-  array = g_hash_table_get_values_as_ptr_array (self->families);
-  self->families_list = g_ptr_array_steal (array, NULL);
-  g_ptr_array_unref (array);
+  array = pb_hash_table_get_values_as_ptr_array (self->families);
+  self->families_list = pb_ptr_array_steal (array, NULL);
+  pb_ptr_array_unref (array);
 }
 
 static GType
@@ -123,7 +124,7 @@ pango_win32_font_map_get_n_items (GListModel *list)
 {
   PangoWin32FontMap *self = PANGO_WIN32_FONT_MAP (list);
 
-  return g_hash_table_size (self->families);
+  return pb_hash_table_size (self->families);
 }
 
 static gpointer
@@ -133,7 +134,7 @@ pango_win32_font_map_get_item (GListModel *list,
   PangoWin32FontMap *self = PANGO_WIN32_FONT_MAP (list);
   gsize n;
 
-  n = g_hash_table_size (self->families);
+  n = pb_hash_table_size (self->families);
   if (position >= n)
     return NULL;
 
@@ -170,7 +171,7 @@ case_insensitive_str_hash (const char *key)
   return h;
 }
 
-static gboolean
+static bool
 case_insensitive_str_equal (const char *key1,
                             const char *key2)
 {
@@ -194,7 +195,7 @@ case_insensitive_wcs_hash (const wchar_t *key)
   return h;
 }
 
-static gboolean
+static bool
 case_insensitive_wcs_equal (const wchar_t *key1,
                             const wchar_t *key2)
 {
@@ -214,7 +215,7 @@ logfontw_nosize_hash (const LOGFONTW *lfp)
 }
 
 /* Ditto comparison function */
-static gboolean
+static bool
 logfontw_nosize_equal (const LOGFONTW *lfp1,
                        const LOGFONTW *lfp2)
 {
@@ -234,14 +235,14 @@ struct PangoAlias
 static guint
 alias_hash (struct PangoAlias *alias)
 {
-  return g_str_hash (alias->alias);
+  return pb_str_hash (alias->alias);
 }
 
-static gboolean
+static bool
 alias_equal (struct PangoAlias *alias1,
              struct PangoAlias *alias2)
 {
-  return g_str_equal (alias1->alias,
+  return pb_str_equal (alias1->alias,
                       alias2->alias);
 }
 
@@ -249,23 +250,23 @@ static void
 alias_free (struct PangoAlias *alias)
 {
   int i;
-  g_free (alias->alias);
+  pb_free (alias->alias);
 
   for (i = 0; i < alias->n_families; i++)
-    g_free (alias->families[i]);
+    pb_free (alias->families[i]);
 
-  g_free (alias->families);
+  pb_free (alias->families);
 
-  g_slice_free (struct PangoAlias, alias);
+  pb_free (alias);
 }
 
 static void
-handle_alias_line (GString    *line_buffer,
+handle_alias_line (PbString    *line_buffer,
                    char       **errstring,
-                   GHashTable *ht_aliases)
+                   PbHashTable *ht_aliases)
 {
-  GString *tmp_buffer1;
-  GString *tmp_buffer2;
+  PbString *tmp_buffer1;
+  PbString *tmp_buffer2;
   const char *pos;
   struct PangoAlias alias_key;
   struct PangoAlias *alias;
@@ -274,8 +275,8 @@ handle_alias_line (GString    *line_buffer,
   int n_new;
   int i;
 
-  tmp_buffer1 = g_string_new (NULL);
-  tmp_buffer2 = g_string_new (NULL);
+  tmp_buffer1 = pb_string_new (NULL);
+  tmp_buffer2 = pb_string_new (NULL);
 
   pos = line_buffer->str;
   if (!_pango_skip_space (&pos))
@@ -284,7 +285,7 @@ handle_alias_line (GString    *line_buffer,
   if (!_pango_scan_string (&pos, tmp_buffer1) ||
       !_pango_skip_space (&pos))
     {
-      *errstring = g_strdup ("Line is not of the form KEY=VALUE or KEY+=VALUE");
+      *errstring = pb_strdup ("Line is not of the form KEY=VALUE or KEY+=VALUE");
       goto error;
     }
 
@@ -296,37 +297,37 @@ handle_alias_line (GString    *line_buffer,
 
   if (*(pos++) != '=')
     {
-      *errstring = g_strdup ("Line is not of the form KEY=VALUE or KEY+=VALUE");
+      *errstring = pb_strdup ("Line is not of the form KEY=VALUE or KEY+=VALUE");
       goto error;
     }
 
   if (!_pango_scan_string (&pos, tmp_buffer2))
     {
-      *errstring = g_strdup ("Error parsing value string");
+      *errstring = pb_strdup ("Error parsing value string");
       goto error;
     }
   if (_pango_skip_space (&pos))
     {
-      *errstring = g_strdup ("Junk after value string");
+      *errstring = pb_strdup ("Junk after value string");
       goto error;
     }
 
-  alias_key.alias = g_ascii_strdown (tmp_buffer1->str, -1);
+  alias_key.alias = pb_ascii_strdown (tmp_buffer1->str, -1);
 
   /* Remove any existing values */
-  alias = g_hash_table_lookup (ht_aliases, &alias_key);
+  alias = pb_hash_table_lookup (ht_aliases, &alias_key);
 
   if (!alias)
     {
-      alias = g_slice_new0 (struct PangoAlias);
+      alias = pb_new0 (struct PangoAlias, 1);
       alias->alias = alias_key.alias;
 
-      g_hash_table_insert (ht_aliases, alias, alias);
+      pb_hash_table_insert (ht_aliases, alias, alias);
     }
   else
-    g_free (alias_key.alias);
+    pb_free (alias_key.alias);
 
-  new_families = g_strsplit (tmp_buffer2->str, ",", -1);
+  new_families = pb_strsplit (tmp_buffer2->str, ",", -1);
 
   n_new = 0;
   while (new_families[n_new])
@@ -334,18 +335,18 @@ handle_alias_line (GString    *line_buffer,
 
   if (alias->families && append)
     {
-      alias->families = g_realloc (alias->families,
+      alias->families = pb_realloc (alias->families,
                                    sizeof (char *) *(n_new + alias->n_families));
       for (i = 0; i < n_new; i++)
         alias->families[alias->n_families + i] = new_families[i];
-      g_free (new_families);
+      pb_free (new_families);
       alias->n_families += n_new;
     }
   else
     {
       for (i = 0; i < alias->n_families; i++)
-        g_free (alias->families[i]);
-      g_free (alias->families);
+        pb_free (alias->families[i]);
+      pb_free (alias->families);
       
       alias->families = new_families;
       alias->n_families = n_new;
@@ -353,8 +354,8 @@ handle_alias_line (GString    *line_buffer,
 
  error:
   
-  g_string_free (tmp_buffer1, TRUE);
-  g_string_free (tmp_buffer2, TRUE);
+  pb_string_free (tmp_buffer1, TRUE);
+  pb_string_free (tmp_buffer2, TRUE);
 }
 
 #ifdef HAVE_CAIRO_WIN32
@@ -380,39 +381,39 @@ static const char * const builtin_aliases[] = {
 };
 
 static void
-read_builtin_aliases (GHashTable *ht_aliases)
+read_builtin_aliases (PbHashTable *ht_aliases)
 {
 
-  GString *line_buffer;
+  PbString *line_buffer;
   char *errstring = NULL;
   int line;
 
-  line_buffer = g_string_new (NULL);
+  line_buffer = pb_string_new (NULL);
 
-  for (line = 0; line < G_N_ELEMENTS (builtin_aliases) && errstring == NULL; line++)
+  for (line = 0; line < PB_N_ELEMENTS (builtin_aliases) && errstring == NULL; line++)
     {
-      g_string_assign (line_buffer, builtin_aliases[line]);
+      pb_string_assign (line_buffer, builtin_aliases[line]);
       handle_alias_line (line_buffer, &errstring, ht_aliases);
     }
 
   if (errstring)
     {
-      g_error ("error in built-in aliases:%d: %s\n", line, errstring);
-      g_free (errstring);
+      pb_error ("error in built-in aliases:%d: %s\n", line, errstring);
+      pb_free (errstring);
     }
 
-  g_string_free (line_buffer, TRUE);
+  pb_string_free (line_buffer, TRUE);
 }
 
 #define MAX_VALUE_NAME 16383
 
 static void
-read_windows_fallbacks (GHashTable *ht_aliases)
+read_windows_fallbacks (PbHashTable *ht_aliases)
 {
   DWORD value_index;
   HKEY hkey;
   LSTATUS status;
-  GString *line_buffer;
+  PbString *line_buffer;
 
   /* https://docs.microsoft.com/en-us/globalization/input/font-technology */
   status = RegOpenKeyExW (HKEY_LOCAL_MACHINE,
@@ -423,7 +424,7 @@ read_windows_fallbacks (GHashTable *ht_aliases)
   if (status != ERROR_SUCCESS)
     return;
 
-  line_buffer = g_string_new (NULL);
+  line_buffer = pb_string_new (NULL);
   status = ERROR_SUCCESS;
   for (value_index = 0; status != ERROR_NO_MORE_ITEMS; value_index++)
     {
@@ -440,27 +441,27 @@ read_windows_fallbacks (GHashTable *ht_aliases)
       if (status != ERROR_SUCCESS)
         continue;
 
-      utf8_name = g_utf16_to_utf8 (name, -1, NULL, NULL, NULL);
+      utf8_name = pb_utf16_to_utf8 (name, -1, NULL, NULL, NULL);
       if (utf8_name == NULL)
         continue;
-      g_string_truncate (line_buffer, 0);
-      g_string_append_printf (line_buffer,
+      pb_string_truncate (line_buffer, 0);
+      pb_string_append_printf (line_buffer,
                               "\"%s\" = \"%s",
                               utf8_name,
                               utf8_name);
-      g_free (utf8_name);
+      pb_free (utf8_name);
 
       status = RegGetValueW (hkey, NULL, name, RRF_RT_REG_MULTI_SZ,
                              NULL, NULL, &value_length);
       if (status != ERROR_SUCCESS)
         continue;
 
-      value_data = g_malloc (value_length);
+      value_data = pb_malloc (value_length);
       status = RegGetValueW (hkey, NULL, name, RRF_RT_REG_MULTI_SZ, NULL,
                              value_data, &value_length);
       if (status != ERROR_SUCCESS)
         {
-          g_free (value_data);
+          pb_free (value_data);
           continue;
         }
 
@@ -476,50 +477,50 @@ read_windows_fallbacks (GHashTable *ht_aliases)
            * by another comma with a font scale */
           if (comma && wcsstr (comma + 1, L",") == NULL)
             {
-              g_string_append (line_buffer, ",");
-              entry_utf8 = g_utf16_to_utf8 (comma + 1, -1, NULL, NULL, NULL);
+              pb_string_append (line_buffer, ",");
+              entry_utf8 = pb_utf16_to_utf8 (comma + 1, -1, NULL, NULL, NULL);
               if (entry_utf8 != NULL)
                 {
-                  g_string_append (line_buffer, entry_utf8);
-                  g_free (entry_utf8);
+                  pb_string_append (line_buffer, entry_utf8);
+                  pb_free (entry_utf8);
                 }
             }
 
           entry += entry_len + 1;
           entry_len = wcslen (entry);
         }
-      g_free (value_data);
+      pb_free (value_data);
 
       /* For some reason the default fallback list doesn't cover all of Unicode
        * and Windows has additional fonts for certain languages.
        * Some of them are listed in
        * SOFTWARE\Microsoft\Windows NT\CurrentVersion\FontMapperFamilyFallback
        * but I couldn't find any docs for it. Feel free to improve this */
-      g_string_append (line_buffer,
+      pb_string_append (line_buffer,
                        ",gisha,leelawadee,arial unicode ms,browallia new,"
                        "mingliu,simhei,gulimche,ms gothic,sylfaen,kartika,"
                        "latha,mangal,raavi");
 
-      g_string_append (line_buffer, "\"");
+      pb_string_append (line_buffer, "\"");
 
       handle_alias_line (line_buffer, &errstring, ht_aliases);
       if (errstring != NULL)
         {
-          g_warning ("error in windows fallback: %s (%s)\n",
+          pb_warning ("error in windows fallback: %s (%s)\n",
                      errstring, line_buffer->str);
-          g_free (errstring);
+          pb_free (errstring);
           errstring = NULL;
         }
     }
 
   RegCloseKey (hkey);
-  g_string_free (line_buffer, TRUE);
+  pb_string_free (line_buffer, TRUE);
 }
 
 #endif
 
 static void
-lookup_aliases (GHashTable   *aliases_ht,
+lookup_aliases (PbHashTable   *aliases_ht,
                 const char   *fontname,
                 char       ***families,
                 int          *n_families)
@@ -527,9 +528,9 @@ lookup_aliases (GHashTable   *aliases_ht,
   struct PangoAlias alias_key;
   struct PangoAlias *alias;
 
-  alias_key.alias = g_ascii_strdown (fontname, -1);
-  alias = g_hash_table_lookup (aliases_ht, &alias_key);
-  g_free (alias_key.alias);
+  alias_key.alias = pb_ascii_strdown (fontname, -1);
+  alias = pb_hash_table_lookup (aliases_ht, &alias_key);
+  pb_free (alias_key.alias);
 
   if (alias)
     {
@@ -555,12 +556,12 @@ create_standard_family (PangoWin32FontMap *win32fontmap,
   lookup_aliases (class->aliases, standard_family_name, &aliases, &n_aliases);
   for (i = 0; i < n_aliases; i++)
     {
-      PangoWin32Family *existing_family = g_hash_table_lookup (win32fontmap->families, aliases[i]);
+      PangoWin32Family *existing_family = pb_hash_table_lookup (win32fontmap->families, aliases[i]);
 
       if (existing_family)
         {
           PangoWin32Family *new_family = pango_win32_get_font_family (win32fontmap, standard_family_name);
-          GSList *p = existing_family->faces;
+          PangoSList *p = existing_family->faces;
 
           new_family->is_monospace = existing_family->is_monospace;
 
@@ -586,7 +587,7 @@ create_standard_family (PangoWin32FontMap *win32fontmap,
 
               new_face->family = new_family;
 
-              new_family->faces = g_slist_append (new_family->faces, new_face);
+              new_family->faces = pb_slist_append (new_family->faces, new_face);
 
               p = p->next;
             }
@@ -605,16 +606,16 @@ pango_win32_font_map_init (PangoWin32FontMap *win32fontmap)
   HDC hdc = _pango_win32_get_display_dc ();
 
   win32fontmap->families =
-    g_hash_table_new_full ((GHashFunc) case_insensitive_str_hash,
-                           (GEqualFunc) case_insensitive_str_equal, NULL, g_object_unref);
+    pb_hash_table_new_full ((PbHashFunc) case_insensitive_str_hash,
+                           (PbEqualFunc) case_insensitive_str_equal, NULL, g_object_unref);
   win32fontmap->fonts =
-    g_hash_table_new_full ((GHashFunc) logfontw_nosize_hash,
-                           (GEqualFunc) logfontw_nosize_equal,
+    pb_hash_table_new_full ((PbHashFunc) logfontw_nosize_hash,
+                           (PbEqualFunc) logfontw_nosize_equal,
                            NULL,
                            g_object_unref);
 
   win32fontmap->font_cache = pango_win32_font_cache_new ();
-  win32fontmap->freed_fonts = g_queue_new ();
+  win32fontmap->freed_fonts = pb_queue_new ();
 
   pango_win32_dwrite_font_map_populate (win32fontmap);
 
@@ -633,14 +634,14 @@ pango_win32_font_map_init (PangoWin32FontMap *win32fontmap)
 static void
 pango_win32_font_map_fini (PangoWin32FontMap *win32fontmap)
 {
-  g_list_foreach (win32fontmap->freed_fonts->head, (GFunc)g_object_unref, NULL);
-  g_queue_free (win32fontmap->freed_fonts);
+  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)g_object_unref, NULL);
+  pb_queue_free (win32fontmap->freed_fonts);
 
   pango_win32_font_cache_free (win32fontmap->font_cache);
 
-  g_hash_table_destroy (win32fontmap->fonts);
-  g_hash_table_destroy (win32fontmap->families);
-  g_clear_pointer (&win32fontmap->families_list, g_free);
+  pb_hash_table_destroy (win32fontmap->fonts);
+  pb_hash_table_destroy (win32fontmap->families);
+  pb_clear_pointer (&win32fontmap->families_list, pb_free);
 }
 
 static void
@@ -725,8 +726,8 @@ pango_win32_font_map_class_init (PangoWin32FontMapClass *class)
   fontmap_class->get_face = pango_win32_font_map_get_face;
   fontmap_class->get_serial = pango_win32_font_map_get_serial;
   fontmap_class->changed = pango_win32_font_map_changed;
-  class->aliases = g_hash_table_new_full ((GHashFunc)alias_hash,
-                                          (GEqualFunc)alias_equal,
+  class->aliases = pb_hash_table_new_full ((PbHashFunc)alias_hash,
+                                          (PbEqualFunc)alias_equal,
                                           (GDestroyNotify)alias_free,
                                           NULL);
 
@@ -794,8 +795,8 @@ pango_win32_font_map_finalize (GObject *object)
 
   pango_win32_font_map_fini (win32fontmap);
 
-  g_clear_pointer (&win32fontmap->font_set_builder1, pangowin32_release_com_obj);
-  g_clear_pointer (&win32fontmap->font_set_builder, pangowin32_release_com_obj);
+  pb_clear_pointer (&win32fontmap->font_set_builder1, pangowin32_release_com_obj);
+  pb_clear_pointer (&win32fontmap->font_set_builder, pangowin32_release_com_obj);
 
   G_OBJECT_CLASS (pango_win32_font_map_parent_class)->finalize (object);
 }
@@ -809,7 +810,7 @@ pango_win32_family_list_faces (PangoFontFamily  *family,
                                int              *n_faces)
 {
   PangoWin32Family *win32family = PANGO_WIN32_FAMILY (family);
-  GSList *p;
+  PangoSList *p;
   int n;
 
   p = win32family->faces;
@@ -824,7 +825,7 @@ pango_win32_family_list_faces (PangoFontFamily  *family,
     {
       int i;
 
-      *faces = g_new (PangoFontFace *, n);
+      *faces = pb_new (PangoFontFace *, n);
 
       p = win32family->faces;
       i = 0;
@@ -861,9 +862,9 @@ pango_win32_family_finalize (GObject *object)
 {
   PangoWin32Family *win32family = PANGO_WIN32_FAMILY (object);
 
-  g_free (win32family->family_name);
+  pb_free (win32family->family_name);
 
-  g_slist_free_full (win32family->faces, g_object_unref);
+  pb_slist_free_full (win32family->faces, g_object_unref);
 
   G_OBJECT_CLASS (pango_win32_family_parent_class)->finalize (object);
 }
@@ -892,7 +893,7 @@ pango_win32_font_map_list_families (PangoFontMap      *fontmap,
   PangoWin32FontMap *self = (PangoWin32FontMap *) fontmap;
   gsize n;
 
-  n = g_hash_table_size (self->families);
+  n = pb_hash_table_size (self->families);
 
   if (n_families)
     *n_families = n;
@@ -900,7 +901,7 @@ pango_win32_font_map_list_families (PangoFontMap      *fontmap,
   if (families)
     {
       pango_win32_font_map_ensure_families_list (self);
-      *families = g_memdup (self->families_list, sizeof (PangoFontFamily **) * n);
+      *families = pb_memdup (self->families_list, sizeof (PangoFontFamily **) * n);
     }
 }
 
@@ -908,22 +909,22 @@ static PangoWin32Family *
 pango_win32_get_font_family (PangoWin32FontMap *win32fontmap,
                              const char        *family_name)
 {
-  PangoWin32Family *win32family = g_hash_table_lookup (win32fontmap->families, family_name);
+  PangoWin32Family *win32family = pb_hash_table_lookup (win32fontmap->families, family_name);
   if (!win32family)
     {
       win32family = g_object_new (PANGO_WIN32_TYPE_FAMILY, NULL);
-      win32family->family_name = g_strdup (family_name);
+      win32family->family_name = pb_strdup (family_name);
       win32family->faces = NULL;
 
-      g_hash_table_insert (win32fontmap->families, win32family->family_name, win32family);
-      g_clear_pointer (&win32fontmap->families_list, g_free);
+      pb_hash_table_insert (win32fontmap->families, win32family->family_name, win32family);
+      pb_clear_pointer (&win32fontmap->families_list, pb_free);
     }
 
   return win32family;
 }
 
 static gboolean
-get_first_font (PangoFontset *fontset G_GNUC_UNUSED,
+get_first_font (PangoFontset *fontset PB_UNUSED,
                 PangoFont    *font,
                 gpointer      data)
 {
@@ -970,22 +971,22 @@ pango_win32_font_map_load_font (PangoFontMap               *fontmap,
   PangoWin32FontMap *win32fontmap = (PangoWin32FontMap *)fontmap;
   PangoWin32Face *best_match = NULL;
   PangoFont *result = NULL;
-  GSList *tmp_list;
+  PangoSList *tmp_list;
   const char *family;
   char **families;
   int i;
 
-  g_return_val_if_fail (description != NULL, NULL);
+  pb_return_val_if_fail (description != NULL, NULL);
 
   family = pango_font_description_get_family (description);
-  families = g_strsplit (family ? family : "", ",", -1);
+  families = pb_strsplit (family ? family : "", ",", -1);
 
   for (i = 0; families[i] && !best_match; ++i)
     {
       PangoWin32Family *win32family;
       PING (("name=%s", families[i]));
 
-      win32family = g_hash_table_lookup (win32fontmap->families, families[i]);
+      win32family = pb_hash_table_lookup (win32fontmap->families, families[i]);
       if (win32family)
         {
           PangoFontDescription *new_desc;
@@ -1020,7 +1021,7 @@ pango_win32_font_map_load_font (PangoFontMap               *fontmap,
         }
     }
   
-  g_strfreev (families);
+  pb_strfreev (families);
 
   if (best_match)
     result = PANGO_WIN32_FONT_MAP_GET_CLASS (win32fontmap)->find_font (win32fontmap, context,
@@ -1040,12 +1041,12 @@ pango_win32_font_neww (PangoFontMap   *fontmap,
 {
   PangoWin32Font *result;
 
-  g_return_val_if_fail (fontmap != NULL, NULL);
-  g_return_val_if_fail (lfp != NULL, NULL);
+  pb_return_val_if_fail (fontmap != NULL, NULL);
+  pb_return_val_if_fail (lfp != NULL, NULL);
 
   result = (PangoWin32Font *)g_object_new (PANGO_TYPE_WIN32_FONT, NULL);
 
-  if (G_UNLIKELY(result->fontmap))
+  if (PB_UNLIKELY(result->fontmap))
     return result;
 
   if (fontmap)
@@ -1069,7 +1070,7 @@ pango_win32_font_map_real_find_font (PangoWin32FontMap          *win32fontmap,
 {
   PangoFontMap *fontmap = PANGO_FONT_MAP (win32fontmap);
   PangoWin32Font *win32font;
-  GSList *tmp_list = face->cached_fonts;
+  PangoSList *tmp_list = face->cached_fonts;
   int size = pango_font_description_get_size (description);
 
   if (pango_font_description_get_size_is_absolute (description))
@@ -1100,7 +1101,7 @@ pango_win32_font_map_real_find_font (PangoWin32FontMap          *win32fontmap,
     return NULL;
 
   win32font->win32face = g_object_ref (face);
-  face->cached_fonts = g_slist_prepend (face->cached_fonts, win32font);
+  face->cached_fonts = pb_slist_prepend (face->cached_fonts, win32font);
 
   return (PangoFont *)win32font;
 }
@@ -1148,8 +1149,8 @@ pango_win32_font_description_from_logfont (const LOGFONT *lfp)
   wcscpy (lfw.lfFaceName, facename_utf16);
 
   desc = pango_win32_font_description_from_logfontw_dwrite (&lfw);
-  g_free (facename_utf16);
-  g_free (facename_utf8);
+  pb_free (facename_utf16);
+  pb_free (facename_utf8);
 
   return desc;
 }
@@ -1264,7 +1265,7 @@ pango_win32_insert_font (PangoWin32FontMap *win32fontmap,
       return;
     }
 
-  if (g_hash_table_lookup (win32fontmap->fonts, lfp))
+  if (pb_hash_table_lookup (win32fontmap->fonts, lfp))
     {
       PING (("already have it"));
       if (dwrite_font != NULL)
@@ -1320,12 +1321,12 @@ pango_win32_insert_font (PangoWin32FontMap *win32fontmap,
         win32family->is_monospace = TRUE;
     }
 
-  win32family->faces = g_slist_append (win32family->faces, win32face);
+  win32family->faces = pb_slist_append (win32family->faces, win32face);
 
   PING (("name=%s, length(faces)=%d",
-        win32family->family_name, g_slist_length (win32family->faces)));
+        win32family->family_name, pb_slist_length (win32family->faces)));
 
-  g_hash_table_insert (win32fontmap->fonts, &win32face->logfontw, g_object_ref (win32face));
+  pb_hash_table_insert (win32fontmap->fonts, &win32face->logfontw, g_object_ref (win32face));
 }
 
 /* Given a LOGFONTW and size, make a matching LOGFONTW corresponding to
@@ -1344,7 +1345,7 @@ _pango_win32_make_matching_logfontw (PangoFontMap   *fontmap,
         lfp->lfFaceName, lfp->lfWeight, lfp->lfHeight, size));
   win32fontmap = PANGO_WIN32_FONT_MAP (fontmap);
 
-  if (!g_hash_table_lookup_extended (win32fontmap->fonts, lfp, &match, NULL))
+  if (!pb_hash_table_lookup_extended (win32fontmap->fonts, lfp, &match, NULL))
     {
       PING (("not found"));
       return;
@@ -1407,16 +1408,16 @@ pango_win32_face_finalize (GObject *object)
 {
   PangoWin32Face *win32face = PANGO_WIN32_FACE (object);
 
-  g_clear_pointer (&win32face->dwrite_font, pangowin32_release_com_obj);
+  pb_clear_pointer (&win32face->dwrite_font, pangowin32_release_com_obj);
 
   pango_font_description_free (win32face->description);
 
   if (win32face->coverage != NULL)
     g_object_unref (win32face->coverage);
 
-  g_free (win32face->face_name);
+  pb_free (win32face->face_name);
 
-  g_assert (win32face->cached_fonts == NULL);
+  pb_assert (win32face->cached_fonts == NULL);
 
   G_OBJECT_CLASS (pango_win32_family_parent_class)->finalize (object);
 }
@@ -1464,10 +1465,10 @@ pango_win32_face_list_sizes (PangoFontFace  *face,
 PangoWin32FontCache *
 pango_win32_font_map_get_font_cache (PangoFontMap *font_map)
 {
-  if (G_UNLIKELY (!font_map))
+  if (PB_UNLIKELY (!font_map))
     return NULL;
 
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map), NULL);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map), NULL);
 
   return PANGO_WIN32_FONT_MAP (font_map)->font_cache;
 }
@@ -1477,10 +1478,10 @@ _pango_win32_fontmap_cache_remove (PangoFontMap   *fontmap,
                                    PangoWin32Font *win32font)
 {
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (fontmap);
-  GList *link = g_queue_find (win32fontmap->freed_fonts, win32font);
+  PangoList *link = pb_queue_find (win32fontmap->freed_fonts, win32font);
 
   if (link)
-    g_queue_delete_link (win32fontmap->freed_fonts, link);
+    pb_queue_delete_link (win32fontmap->freed_fonts, link);
   win32font->in_cache = FALSE;
 
   g_object_unref (win32font);
@@ -1489,9 +1490,9 @@ _pango_win32_fontmap_cache_remove (PangoFontMap   *fontmap,
 static void
 pango_win32_fontmap_cache_clear (PangoWin32FontMap *win32fontmap)
 {
-  g_list_foreach (win32fontmap->freed_fonts->head, (GFunc)g_object_unref, NULL);
-  g_queue_free (win32fontmap->freed_fonts);
-  win32fontmap->freed_fonts = g_queue_new ();
+  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)g_object_unref, NULL);
+  pb_queue_free (win32fontmap->freed_fonts);
+  win32fontmap->freed_fonts = pb_queue_new ();
 }
 
 static PangoFontset *
@@ -1501,7 +1502,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
                                    PangoLanguage                *language)
 {
   const unsigned int MAX_WARNED_FONTS_CACHE = 50;
-  static GHashTable *warned_fonts = NULL; /* MT-safe */
+  static PbHashTable *warned_fonts = NULL; /* MT-safe */
   G_LOCK_DEFINE_STATIC (warned_fonts);
   PangoFontDescription *tmp_desc;
   const char *family;
@@ -1509,10 +1510,10 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
   int i;
   PangoFontsetSimple *fonts;
 
-  g_return_val_if_fail (fontmap != NULL, NULL);
+  pb_return_val_if_fail (fontmap != NULL, NULL);
 
   family = pango_font_description_get_family (desc);
-  families = g_strsplit (family ? family : "", ",", -1);
+  families = pb_strsplit (family ? family : "", ",", -1);
 
   tmp_desc = pango_font_description_copy_static (desc);
   pango_font_description_unset_fields (tmp_desc, PANGO_FONT_MASK_COLOR);
@@ -1526,10 +1527,10 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
                                             tmp_desc,
                                             families[i]);
 
-  g_strfreev (families);
+  pb_strfreev (families);
 
   if (!warned_fonts)
-    warned_fonts = g_hash_table_new (g_str_hash, g_str_equal);
+    warned_fonts = pb_hash_table_new (pb_str_hash, pb_str_equal);
 
   /* The font description was completely unloadable, try with
    * family == "Sans"
@@ -1545,20 +1546,20 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
       pango_font_description_set_family_static (tmp_desc, "Sans");
 
       G_LOCK (warned_fonts);
-      if (!g_hash_table_lookup (warned_fonts, ctmp1))
+      if (!pb_hash_table_lookup (warned_fonts, ctmp1))
         {
-          if (g_hash_table_size (warned_fonts) >= MAX_WARNED_FONTS_CACHE)
-            g_hash_table_remove_all (warned_fonts);
+          if (pb_hash_table_size (warned_fonts) >= MAX_WARNED_FONTS_CACHE)
+            pb_hash_table_remove_all (warned_fonts);
 
-          g_hash_table_insert (warned_fonts, g_strdup (ctmp1), GINT_TO_POINTER (1));
+          pb_hash_table_insert (warned_fonts, pb_strdup (ctmp1), PB_INT_TO_PTR (1));
 
           ctmp2 = pango_font_description_to_string (tmp_desc);
-          g_printerr ("couldn't load font \"%s\", falling back to \"%s\", "
+          pb_printerr ("couldn't load font \"%s\", falling back to \"%s\", "
                       "expect ugly output.", ctmp1, ctmp2);
-          g_free (ctmp2);
+          pb_free (ctmp2);
         }
       G_UNLOCK (warned_fonts);
-      g_free (ctmp1);
+      pb_free (ctmp1);
 
       pango_win32_font_map_fontset_add_fonts (fontmap,
                                               context,
@@ -1580,21 +1581,21 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
       pango_font_description_set_stretch (tmp_desc, PANGO_STRETCH_NORMAL);
 
       G_LOCK (warned_fonts);
-      if (!g_hash_table_lookup (warned_fonts, ctmp1))
+      if (!pb_hash_table_lookup (warned_fonts, ctmp1))
         {
-          if (g_hash_table_size (warned_fonts) >= MAX_WARNED_FONTS_CACHE)
-            g_hash_table_remove_all (warned_fonts);
+          if (pb_hash_table_size (warned_fonts) >= MAX_WARNED_FONTS_CACHE)
+            pb_hash_table_remove_all (warned_fonts);
 
-          g_hash_table_insert (warned_fonts, g_strdup (ctmp1), GINT_TO_POINTER (1));
+          pb_hash_table_insert (warned_fonts, pb_strdup (ctmp1), PB_INT_TO_PTR (1));
 
           ctmp2 = pango_font_description_to_string (tmp_desc);
 
-          g_printerr ("couldn't load font \"%s\", falling back to \"%s\", "
+          pb_printerr ("couldn't load font \"%s\", falling back to \"%s\", "
                       "expect ugly output.", ctmp1, ctmp2);
-          g_free (ctmp2);
+          pb_free (ctmp2);
         }
       G_UNLOCK (warned_fonts);
-      g_free (ctmp1);
+      pb_free (ctmp1);
 
       pango_win32_font_map_fontset_add_fonts (fontmap,
                                               context,
@@ -1609,7 +1610,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
    * but lets just not crash here.
    */
   if (pango_fontset_simple_size (fonts) == 0)
-      g_warning ("All font fallbacks failed!!!!");
+      pb_warning ("All font fallbacks failed!!!!");
 
   return PANGO_FONTSET (fonts);
 }
@@ -1632,7 +1633,7 @@ pango_win32_font_map_cache_clear (PangoFontMap *font_map)
   PangoWin32FontMap *win32fontmap;
   int removed, added;
 
-  g_return_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map));
+  pb_return_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map));
 
   win32fontmap = PANGO_WIN32_FONT_MAP (font_map);
 
@@ -1666,9 +1667,9 @@ pango_win32_font_map_cache_clear (PangoFontMap *font_map)
 gboolean
 pango_win32_font_map_add_font_file (PangoFontMap  *font_map,
                                     const char    *font_file_path,
-                                    GError       **error)
+                                    PangoError       **error)
 {
-  g_return_val_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map), FALSE);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map), FALSE);
 
   return pango_win32_dwrite_add_font_file (font_map, font_file_path, error);
 }

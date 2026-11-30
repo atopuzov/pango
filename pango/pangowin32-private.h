@@ -34,17 +34,17 @@
 #ifdef __GNUC__
 #define PING(printlist)					\
 (_pango_win32_debug ?					\
- (g_print ("%s:%d ", __PRETTY_FUNCTION__, __LINE__),	\
-  g_print printlist,					\
-  g_print ("\n"),					\
+ (pb_print ("%s:%d ", __PRETTY_FUNCTION__, __LINE__),	\
+  pb_print printlist,					\
+  pb_print ("\n"),					\
   0) :							\
  0)
 #else
 #define PING(printlist)					\
 (_pango_win32_debug ?					\
- (g_print ("%s:%d ", __FILE__, __LINE__),		\
-  g_print printlist,					\
-  g_print ("\n"),					\
+ (pb_print ("%s:%d ", __FILE__, __LINE__),		\
+  pb_print printlist,					\
+  pb_print ("\n"),					\
   0) :							\
  0)
 #endif
@@ -52,6 +52,7 @@
 #define PING(printlist)
 #endif
 
+#include "pango-base-private.h"
 #include "pangowin32.h"
 #include "pango-font-private.h"
 #include "pango-fontset.h"
@@ -88,21 +89,21 @@ struct _PangoWin32FontMap
   PangoFontMap parent_instance;
 
   PangoWin32FontCache *font_cache;
-  GQueue *freed_fonts;
+  PbQueue *freed_fonts;
   guint serial;
 
   /* Map Pango family names to PangoWin32Family structs */
-  GHashTable *families;
+  PbHashTable *families;
   gpointer *families_list;
 
   /* Map LOGFONTWs (taking into account only the lfFaceName, lfItalic
    * and lfWeight fields) corresponding to actual fonts to IDWriteFonts
    * (or NULL if not loaded yet).
    */
-  GHashTable *fonts;
+  PbHashTable *fonts;
 
   /* keeps track of the system font aliases that we might have */
-  GHashTable *aliases;
+  PbHashTable *aliases;
 
   double dpi;		/* (points / pixel) * PANGO_SCALE */
 
@@ -119,7 +120,7 @@ struct _PangoWin32FontMapClass
 			   PangoContext               *context,
 			   PangoWin32Face             *face,
 			   const PangoFontDescription *desc);
-  GHashTable *aliases;
+  PbHashTable *aliases;
 };
 
 struct _PangoWin32Font
@@ -130,7 +131,7 @@ struct _PangoWin32Font
   int size;
   char *variations;
 
-  GSList *metrics_by_lang;
+  PangoSList *metrics_by_lang;
 
   PangoFontMap *fontmap;
 
@@ -143,7 +144,7 @@ struct _PangoWin32Font
    * in use.
    */
   gboolean in_cache;
-  GHashTable *glyph_info;
+  PbHashTable *glyph_info;
 
   /* whether the font supports hinting */
   gboolean is_hinted;
@@ -171,7 +172,7 @@ struct _PangoWin32Face
   char *face_name;
   gboolean is_synthetic;
 
-  GSList *cached_fonts;
+  PangoSList *cached_fonts;
 };
 
 struct _PangoWin32GlyphInfo
@@ -252,7 +253,7 @@ void                  pango_win32_font_map_cache_clear        (PangoFontMap     
 
 gboolean              pango_win32_dwrite_add_font_file        (PangoFontMap          *font_map,
                                                                const char            *font_file_path,
-                                                               GError               **error);
+                                                               PangoError               **error);
 
 G_END_DECLS
 
