@@ -1,0 +1,263 @@
+name: Build
+
+# Build Pango (without GLib) for each platform, and put the result in the
+# release "latest". Each run replaces that release.
+#
+# The build script is build-aux/ci/build.sh. Run it on your computer to
+# find a problem: build-aux/ci/build.sh TARGET --test
+
+on:
+  push:
+    branches: [glib-removal]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Meson 1.6.1 or later is needed for the FontConfig wrap.
+  MESON_VERSION: "1.12.1"
+
+jobs:
+  linux:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux-x86_64, runner: ubuntu-26.04 }
+          - { target: linux-arm64, runner: ubuntu-26.04-arm }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git ninja-build pkgconf python3-pip pipx fontconfig fonts-dejavu-core diffutils
+          pipx install "meson==$MESON_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: bash build-aux/ci/build.sh ${{ matrix.target }} --test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pango-${{ matrix.target }}
+          path: _ci/dist/*
+          if-no-files-found: error
+
+  macos:
+    name: ${{ matrix.target }}
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The tests run on the arm64 build only. The others are built with a cross file or
+          # for another platform (iOS).
+          - { target: macos-arm64, test: --test }
+          - { target: macos-x86_64, test: "" }
+          - { target: ios, test: "" }
+          - { target: ios-simulator, test: "" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "meson==$MESON_VERSION" ninja
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - name: Build and test
+        run: bash build-aux/ci/build.sh ${{ matrix.target }} ${{ matrix.test }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pango-${{ matrix.target }}
+          path: _ci/dist/*
+          if-no-files-found: error
+
+  android:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [android-arm64, android-x86_64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git ninja-build pkgconf pipx
+          pipx install "meson==$MESON_VERSION"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Find the NDK
+        run: |
+          ndk="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_ROOT:-}}"
+          if [ -z "$ndk" ] || [ ! -d "$ndk" ]; then
+            sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+            yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724" >/dev/null
+            ndk="$sdk/ndk/27.3.13750724"
+          fi
+          echo "ANDROID_NDK=$ndk" >> "$GITHUB_ENV"
+      - name: Build
+        run: bash build-aux/ci/build.sh ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pango-${{ matrix.target }}
+          path: _ci/dist/*
+          if-no-files-found: error
+
+  wasm:
+    name: wasm
+    runs-on: ubuntu-26.04
+    container: emscripten/emsdk:7.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the tools
+        run: |
+          apt-get update
+          apt-get install -y python3-pip git ninja-build fontconfig fonts-dejavu-core diffutils
+          pip install --break-system-packages "meson==$MESON_VERSION"
+      - name: Build and test
+        run: bash build-aux/ci/build.sh wasm --test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pango-wasm
+          path: _ci/dist/*
+          if-no-files-found: error
+
+  windows-msys2:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # UCRT64 is the recommended environment of MSYS2: it uses the universal C runtime,
+          # as Microsoft Visual C++ does. MINGW64 (the old msvcrt) and MINGW32 (i686) are
+          # not built.
+          - target: windows-mingw-x86_64
+            runner: windows-2025
+            msystem: UCRT64
+            prefix: mingw-w64-ucrt-x86_64
+            cc: gcc
+            cxx: g++
+          - target: windows-mingw-arm64
+            runner: windows-11-arm
+            msystem: CLANGARM64
+            prefix: mingw-w64-clang-aarch64
+            cc: clang
+            cxx: clang++
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: false
+          install: >-
+            git
+            zip
+            diffutils
+            ${{ matrix.prefix }}-toolchain
+            ${{ matrix.prefix }}-meson
+            ${{ matrix.prefix }}-ninja
+            ${{ matrix.prefix }}-pkgconf
+            ${{ matrix.prefix }}-python
+      - name: Build and test
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: bash build-aux/ci/build.sh ${{ matrix.target }} --test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pango-${{ matrix.target }}
+          path: _ci/dist/*
+          if-no-files-found: error
+
+  # The MSVC code of Pango was never compiled before. This job can fail:
+  # it does not stop the release, and the release has only the builds that pass.
+  windows-msvc:
+    name: ${{ matrix.target }}
+    runs-on: windows-2025
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: windows-msvc-x64, arch: x64 }
+          - { target: windows-msvc-x86, arch: x86 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the tools
+        run: pip install "meson==$MESON_VERSION" ninja
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: ${{ matrix.arch }}
+      - name: Build and test
+        run: bash build-aux/ci/build.sh ${{ matrix.target }} --test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: pango-${{ matrix.target }}
+          path: _ci/dist/*
+          if-no-files-found: error
+
+  release:
+    name: Release
+    # Only the branch that we work on. A run that was started by hand from another
+    # branch builds and checks, but does not change the release.
+    if: ${{ !cancelled() && github.ref_name == 'glib-removal' }}
+    needs: [linux, macos, android, wasm, windows-msys2, windows-msvc]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pango-*
+          path: dist
+          merge-multiple: true
+      - name: Replace the release "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd dist
+          ls -l
+          [ -n "$(ls)" ] || { echo "No archives to publish" >&2; exit 1; }
+          sha256sum -- * > SHA256SUMS
+          {
+            echo "Build of commit ${GITHUB_SHA} (branch ${GITHUB_REF_NAME})."
+            echo
+            echo "Each archive has Pango, its libraries (shared and static) and the libraries"
+            echo "that these need: Cairo, HarfBuzz, FriBidi, FontConfig, FreeType and others."
+            echo "Pango does not use GLib. This release is replaced by each build."
+            echo
+            echo "Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > ../notes.md
+          cd ..
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest dist/* \
+            --target "$GITHUB_SHA" \
+            --title "Latest build" \
+            --notes-file notes.md \
+            --latest
