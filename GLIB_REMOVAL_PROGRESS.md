@@ -293,13 +293,30 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   tests (27 OK, 6 skip, 2 known failures), wasm in the emsdk container with tests (29 OK, 3 skip,
   3 known failures). `actionlint` reports no problem except that its list of runner labels
   does not have `ubuntu-26.04` and `ubuntu-26.04-arm`.
-- NOT RUN: the workflow itself (nothing was pushed), the MSYS2 and MSVC jobs, `macos-x86_64`
-  and the iOS jobs on a GitHub macOS runner, the Android NDK step on a GitHub runner,
-  and the release job. The names of the runner labels and the versions of the actions
+- First run on GitHub (logs in a local download): Linux (x86_64, arm64), Android (arm64,
+  x86_64) and wasm passed, and the release `latest` was created with those archives. Windows
+  MSYS2 (UCRT64 and CLANGARM64): the code compiled, linked and ran on Windows for the first time;
+  20 tests passed, 4 failed in both: `test-base` and `test-base-de` (`/base/misc`),
+  `markup-parse` and `test-break`. Windows MSVC (x64, x86): both stopped at the setup, because
+  the `link.exe` of Git for Windows came before the linker of Visual C++. No logs for the macOS
+  and iOS jobs.
+- Fixes after that run (NOT verified on Windows or GitHub yet):
+  - `pb_build_filename` now accepts "/" and "\\" as separators on Windows and writes "\\"
+    (as GLib does). The test expects the separator of the system. Cause: read from the code.
+  - `.gitattributes` with `* text=auto eol=lf`. The multi-line markup files failed and the
+    one-line files passed, which fits CRLF from the Windows checkout. This is a guess: the
+    log has no test message. `check-tests.py` now prints the output of each failed test, so
+    the next run shows the real cause if the guess is wrong.
+  - `build.sh` makes the archive before it runs the tests, so a test failure does not hide it.
+  - The MSVC jobs remove `/usr/bin/link.exe` of Git.
+- Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
+  labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
   `ilammy/msvc-dev-cmd@v1`, `actions/setup-python@v5`) are from memory. The MSVC jobs can fail
   (`continue-on-error`): the MSVC branches of the code were never compiled. The Linux archives
-  have no RPATH: set `LD_LIBRARY_PATH` to use the programs in `bin/`.
+  have no RPATH: set `LD_LIBRARY_PATH` to use the programs in `bin/`. The wrap of libpng tries
+  `zlib.net/zlib-1.3.2.tar.xz` (HTTP 404) several times before it uses another source: it only
+  makes the Windows builds slower.
 
 ## Final acceptance (Phase 13)
 - GLib-free check of section 2.5: `otool -L` and `nm -u` on the three libraries and on the
