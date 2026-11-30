@@ -27,6 +27,7 @@
 #include "pango-attributes-private.h"
 #include "pango-break-table.h"
 #include "pango-impl-utils.h"
+#include "pango-unicode-private.h"
 #include <string.h>
 
 /* In Unicode 17, there are some test cases which contain
@@ -56,7 +57,7 @@ typedef enum
 } BreakOpportunity;
 
 #if !GLIB_CHECK_VERSION(2, 87, 0)
-#define G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN (G_UNICODE_BREAK_VIRAMA + 1)
+#define PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN (PB_UNICODE_BREAK_VIRAMA + 1)
 
 #define FIX_BREAK_TYPE(bt, wc)                              \
     do {                                                    \
@@ -64,7 +65,7 @@ typedef enum
             wc == 0x2010 || wc == 0x2012 || wc == 0x2013 || \
             wc == 0x2E17 || wc == 0x2E40 || wc == 0x2E5D || \
             wc == 0x10D6E || wc == 0x10EAD)                 \
-            bt = G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN;        \
+            bt = PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN;        \
     } while (0)
 
 #else
@@ -72,9 +73,9 @@ typedef enum
 #endif
 
 /* need to sync the break range to glib/gunicode.h . */
-#define LAST_BREAK_TYPE G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN
+#define LAST_BREAK_TYPE PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN
 #define BREAK_TYPE_SAFE(btype)            \
-	 ((btype) <= LAST_BREAK_TYPE ? (btype) : G_UNICODE_BREAK_UNKNOWN)
+	 ((btype) <= LAST_BREAK_TYPE ? (btype) : PB_UNICODE_BREAK_UNKNOWN)
 
 
 /*
@@ -91,11 +92,11 @@ typedef enum
  **/
 typedef enum
 {
-  JAMO_L,	/* G_UNICODE_BREAK_HANGUL_L_JAMO */
-  JAMO_V,	/* G_UNICODE_BREAK_HANGUL_V_JAMO */
-  JAMO_T,	/* G_UNICODE_BREAK_HANGUL_T_JAMO */
-  JAMO_LV,	/* G_UNICODE_BREAK_HANGUL_LV_SYLLABLE */
-  JAMO_LVT,	/* G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE */
+  JAMO_L,	/* PB_UNICODE_BREAK_HANGUL_L_JAMO */
+  JAMO_V,	/* PB_UNICODE_BREAK_HANGUL_V_JAMO */
+  JAMO_T,	/* PB_UNICODE_BREAK_HANGUL_T_JAMO */
+  JAMO_LV,	/* PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE */
+  JAMO_LVT,	/* PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE */
   NO_JAMO	/* Other */
 } JamoType;
 
@@ -104,7 +105,7 @@ typedef enum
  * that the character starts with, and one that it ends with.  This
  * decomposes JAMO_LV and JAMO_LVT to simple other JAMOs.  So for
  * example, a character with LineBreak type
- * G_UNICODE_BREAK_HANGUL_LV_SYLLABLE has start=JAMO_L and end=JAMO_V.
+ * PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE has start=JAMO_L and end=JAMO_V.
  */
 typedef struct _CharJamoProps
 {
@@ -132,10 +133,10 @@ static const CharJamoProps HangulJamoProps[] = {
  */
 
 #define IS_JAMO(btype)              \
-	((btype >= G_UNICODE_BREAK_HANGUL_L_JAMO) && \
-	 (btype <= G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE))
+	((btype >= PB_UNICODE_BREAK_HANGUL_L_JAMO) && \
+	 (btype <= PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE))
 #define JAMO_TYPE(btype)      \
-	(IS_JAMO(btype) ? (btype - G_UNICODE_BREAK_HANGUL_L_JAMO) : NO_JAMO)
+	(IS_JAMO(btype) ? (btype - PB_UNICODE_BREAK_HANGUL_L_JAMO) : NO_JAMO)
 
 /* Types of Japanese characters */
 #define JAPANESE(wc) ((wc) >= 0x2F00 && (wc) <= 0x30FF)
@@ -192,10 +193,10 @@ default_break (const char    *text,
 
   JamoType prev_jamo;
 
-  GUnicodeBreakType next_break_type;
-  GUnicodeBreakType next_next_break_type;
-  GUnicodeBreakType prev_break_type;
-  GUnicodeBreakType prev_prev_break_type;
+  PbUnicodeBreakType next_break_type;
+  PbUnicodeBreakType next_next_break_type;
+  PbUnicodeBreakType prev_break_type;
+  PbUnicodeBreakType prev_prev_break_type;
 
   PangoScript prev_script;
 
@@ -299,8 +300,8 @@ default_break (const char    *text,
   next = text;
   next_next = NULL;
 
-  prev_break_type = G_UNICODE_BREAK_UNKNOWN;
-  prev_prev_break_type = G_UNICODE_BREAK_UNKNOWN;
+  prev_break_type = PB_UNICODE_BREAK_UNKNOWN;
+  prev_prev_break_type = PB_UNICODE_BREAK_UNKNOWN;
   prev_wc = 0;
   prev_prev_wc = 0;
   prev_script = PANGO_SCRIPT_COMMON;
@@ -319,16 +320,16 @@ default_break (const char    *text,
   else
     next_wc = g_utf8_get_char (next);
 
-  next_break_type = g_unichar_break_type (next_wc);
+  next_break_type = pb_unichar_break_type (next_wc);
   FIX_BREAK_TYPE (next_break_type, next_wc);
   next_break_type = BREAK_TYPE_SAFE (next_break_type);
 
   for (i = 0; !done ; i++)
     {
-      GUnicodeType type;
+      PbUnicodeType type;
       gunichar wc;
-      GUnicodeBreakType break_type;
-      GUnicodeBreakType row_break_type;
+      PbUnicodeBreakType break_type;
+      PbUnicodeBreakType row_break_type;
       BreakOpportunity break_op;
       JamoType jamo;
       gboolean makes_hangul_syllable;
@@ -353,7 +354,7 @@ default_break (const char    *text,
 	   * may not increment next
 	   */
 	  next_wc = 0;
-	  next_break_type = G_UNICODE_BREAK_UNKNOWN;
+	  next_break_type = PB_UNICODE_BREAK_UNKNOWN;
 	  done = TRUE;
 	}
       else
@@ -389,16 +390,16 @@ default_break (const char    *text,
 	        next_next_wc = g_utf8_get_char (next_next);
 	    }
 
-	  next_break_type = g_unichar_break_type (next_wc);
+	  next_break_type = pb_unichar_break_type (next_wc);
 	  FIX_BREAK_TYPE (next_break_type, next_wc);
 	  next_break_type = BREAK_TYPE_SAFE (next_break_type);
 
-	  next_next_break_type = g_unichar_break_type (next_next_wc);
+	  next_next_break_type = pb_unichar_break_type (next_next_wc);
 	  FIX_BREAK_TYPE (next_next_break_type, next_next_wc);
 	  next_next_break_type = BREAK_TYPE_SAFE (next_next_break_type);
 	}
 
-      type = g_unichar_type (wc);
+      type = pb_unichar_type (wc);
       jamo = JAMO_TYPE (break_type);
 
       /* Determine wheter this forms a Hangul syllable with prev. */
@@ -415,12 +416,12 @@ default_break (const char    *text,
 
       switch ((int)type)
         {
-        case G_UNICODE_SPACE_SEPARATOR:
-        case G_UNICODE_LINE_SEPARATOR:
-        case G_UNICODE_PARAGRAPH_SEPARATOR:
+        case PB_UNICODE_SPACE_SEPARATOR:
+        case PB_UNICODE_LINE_SEPARATOR:
+        case PB_UNICODE_PARAGRAPH_SEPARATOR:
           attrs[i].is_white = TRUE;
           break;
-        case G_UNICODE_CONTROL:
+        case PB_UNICODE_CONTROL:
           if (wc == '\t' || wc == '\n' || wc == '\r' || wc == '\f')
             attrs[i].is_white = TRUE;
           else
@@ -446,7 +447,7 @@ default_break (const char    *text,
 	GB_type = GB_Other;
 	switch ((int)type)
 	  {
-	  case G_UNICODE_FORMAT:
+	  case PB_UNICODE_FORMAT:
 	    if (G_UNLIKELY (wc == 0x200C))
 	      {
 		GB_type = GB_Extend;
@@ -474,14 +475,14 @@ default_break (const char    *text,
                 break;
               }
             G_GNUC_FALLTHROUGH;
-	  case G_UNICODE_CONTROL:
-	  case G_UNICODE_LINE_SEPARATOR:
-	  case G_UNICODE_PARAGRAPH_SEPARATOR:
-	  case G_UNICODE_SURROGATE:
+	  case PB_UNICODE_CONTROL:
+	  case PB_UNICODE_LINE_SEPARATOR:
+	  case PB_UNICODE_PARAGRAPH_SEPARATOR:
+	  case PB_UNICODE_SURROGATE:
 	    GB_type = GB_ControlCRLF;
 	    break;
 
-	  case G_UNICODE_UNASSIGNED:
+	  case PB_UNICODE_UNASSIGNED:
 	    /* Unassigned default ignorables */
 	    if ((wc >= 0xFFF0 && wc <= 0xFFF8) ||
 		(wc >= 0xE0000 && wc <= 0xE0FFF))
@@ -491,7 +492,7 @@ default_break (const char    *text,
 	      }
             G_GNUC_FALLTHROUGH;
 
-	  case G_UNICODE_OTHER_LETTER:
+	  case PB_UNICODE_OTHER_LETTER:
 	    if (makes_hangul_syllable)
 	      GB_type = GB_InHangulSyllable;
 
@@ -500,12 +501,12 @@ default_break (const char    *text,
 	      GB_type = GB_Prepend;
 	    break;
 
-	  case G_UNICODE_MODIFIER_LETTER:
+	  case PB_UNICODE_MODIFIER_LETTER:
 	    if (wc >= 0xFF9E && wc <= 0xFF9F)
 	      GB_type = GB_Extend; /* Other_Grapheme_Extend */
 	    break;
 
-	  case G_UNICODE_SPACING_MARK:
+	  case PB_UNICODE_SPACING_MARK:
 	    if (!(wc == 0x102B || wc == 0x102C || wc == 0x1038||
 		  (wc >= 0x1062 && wc <= 0x1064) ||
 		  (wc >= 0x1067 && wc <= 0x106D) ||
@@ -526,12 +527,12 @@ default_break (const char    *text,
 	      }
 	    break;
 
-	  case G_UNICODE_ENCLOSING_MARK:
-	  case G_UNICODE_NON_SPACING_MARK:
+	  case PB_UNICODE_ENCLOSING_MARK:
+	  case PB_UNICODE_NON_SPACING_MARK:
 	    GB_type = GB_Extend; /* Grapheme_Extend */
 	    break;
 
-          case G_UNICODE_OTHER_SYMBOL:
+          case PB_UNICODE_OTHER_SYMBOL:
             if (G_UNLIKELY(wc >=0x1F1E6 && wc <=0x1F1FF))
               {
                 if (prev_GB_type == GB_RI_Odd)
@@ -542,7 +543,7 @@ default_break (const char    *text,
               }
             break;
 
-          case G_UNICODE_MODIFIER_SYMBOL:
+          case PB_UNICODE_MODIFIER_SYMBOL:
             /* Fitzpatrick modifiers */
             if (wc >= 0x1F3FB && wc <= 0x1F3FF)
               GB_type = GB_Extend;
@@ -647,7 +648,7 @@ default_break (const char    *text,
 	prev_GB_type = GB_type;
       }
 
-      script = (PangoScript)g_unichar_get_script (wc);
+      script = (PangoScript)pb_unichar_get_script (wc);
       /* ---- UAX#29 Word Boundaries ---- */
       {
 	is_word_boundary = FALSE;
@@ -662,7 +663,7 @@ default_break (const char    *text,
 	    if (script == PANGO_SCRIPT_KATAKANA)
 	      WB_type = WB_Katakana;
 
-	    if (script == PANGO_SCRIPT_HEBREW && type == G_UNICODE_OTHER_LETTER)
+	    if (script == PANGO_SCRIPT_HEBREW && type == PB_UNICODE_OTHER_LETTER)
 	      WB_type = WB_Hebrew_Letter;
 
 	    if (WB_type == WB_Other)
@@ -698,11 +699,11 @@ default_break (const char    *text,
 	    if (WB_type == WB_Other)
 	      switch ((int) break_type)
 	        {
-		case G_UNICODE_BREAK_NUMERIC:
+		case PB_UNICODE_BREAK_NUMERIC:
 		  if (wc != 0x066C)
 		    WB_type = WB_Numeric; /* Numeric */
 		  break;
-		case G_UNICODE_BREAK_INFIX_SEPARATOR:
+		case PB_UNICODE_BREAK_INFIX_SEPARATOR:
 		  if (wc != 0x003A && wc != 0xFE13 && wc != 0x002E)
 		    WB_type = WB_MidNum; /* MidNum */
 		  break;
@@ -713,32 +714,32 @@ default_break (const char    *text,
 	    if (WB_type == WB_Other)
 	      switch ((int) type)
 		{
-		case G_UNICODE_CONTROL:
+		case PB_UNICODE_CONTROL:
 		  if (wc != 0x000D && wc != 0x000A && wc != 0x000B && wc != 0x000C && wc != 0x0085)
 		    break;
                   G_GNUC_FALLTHROUGH;
-		case G_UNICODE_LINE_SEPARATOR:
-		case G_UNICODE_PARAGRAPH_SEPARATOR:
+		case PB_UNICODE_LINE_SEPARATOR:
+		case PB_UNICODE_PARAGRAPH_SEPARATOR:
 		  WB_type = WB_NewlineCRLF; /* CR, LF, Newline */
 		  break;
 
-		case G_UNICODE_FORMAT:
-		case G_UNICODE_SPACING_MARK:
-		case G_UNICODE_ENCLOSING_MARK:
-		case G_UNICODE_NON_SPACING_MARK:
+		case PB_UNICODE_FORMAT:
+		case PB_UNICODE_SPACING_MARK:
+		case PB_UNICODE_ENCLOSING_MARK:
+		case PB_UNICODE_NON_SPACING_MARK:
 		  WB_type = WB_ExtendFormat; /* Extend, Format */
 		  break;
 
-		case G_UNICODE_CONNECT_PUNCTUATION:
+		case PB_UNICODE_CONNECT_PUNCTUATION:
 		  WB_type = WB_ExtendNumLet; /* ExtendNumLet */
 		  break;
 
-		case G_UNICODE_INITIAL_PUNCTUATION:
-		case G_UNICODE_FINAL_PUNCTUATION:
+		case PB_UNICODE_INITIAL_PUNCTUATION:
+		case PB_UNICODE_FINAL_PUNCTUATION:
 		  if (wc == 0x2018 || wc == 0x2019)
 		    WB_type = WB_MidNumLet; /* MidNumLet */
 		  break;
-		case G_UNICODE_OTHER_PUNCTUATION:
+		case PB_UNICODE_OTHER_PUNCTUATION:
 		  if ((wc >= 0x055a && wc <= 0x055c) ||
 		      wc == 0x055e || wc == 0x05f3)
 		    WB_type = WB_ALetter; /* ALetter */
@@ -754,7 +755,7 @@ default_break (const char    *text,
 		    WB_type = WB_MidNum; /* MidNum */
 		  break;
 
-		case G_UNICODE_OTHER_SYMBOL:
+		case PB_UNICODE_OTHER_SYMBOL:
 		  if (wc >= 0x24B6 && wc <= 0x24E9) /* Other_Alphabetic */
 		    goto Alphabetic;
 
@@ -768,8 +769,8 @@ default_break (const char    *text,
 
 		  break;
 
-		case G_UNICODE_OTHER_LETTER:
-		case G_UNICODE_LETTER_NUMBER:
+		case PB_UNICODE_OTHER_LETTER:
+		case PB_UNICODE_LETTER_NUMBER:
 		  if (wc == 0x3006 || wc == 0x3007 ||
 		      (wc >= 0x3021 && wc <= 0x3029) ||
 		      (wc >= 0x3038 && wc <= 0x303A) ||
@@ -783,12 +784,12 @@ default_break (const char    *text,
 		    break; /* ALetter exceptions: Ideographic */
 		  goto Alphabetic;
 
-		case G_UNICODE_LOWERCASE_LETTER:
-		case G_UNICODE_MODIFIER_LETTER:
-		case G_UNICODE_TITLECASE_LETTER:
-		case G_UNICODE_UPPERCASE_LETTER:
+		case PB_UNICODE_LOWERCASE_LETTER:
+		case PB_UNICODE_MODIFIER_LETTER:
+		case PB_UNICODE_TITLECASE_LETTER:
+		case PB_UNICODE_UPPERCASE_LETTER:
 		Alphabetic:
-		  if (break_type != G_UNICODE_BREAK_COMPLEX_CONTEXT && script != PANGO_SCRIPT_HIRAGANA)
+		  if (break_type != PB_UNICODE_BREAK_COMPLEX_CONTEXT && script != PANGO_SCRIPT_HIRAGANA)
 		    WB_type = WB_ALetter; /* ALetter */
 		  break;
                 default:
@@ -797,8 +798,8 @@ default_break (const char    *text,
 
 	    if (WB_type == WB_Other)
 	      {
-		if (type == G_UNICODE_SPACE_SEPARATOR &&
-		    break_type != G_UNICODE_BREAK_NON_BREAKING_GLUE)
+		if (type == PB_UNICODE_SPACE_SEPARATOR &&
+		    break_type != PB_UNICODE_BREAK_NON_BREAKING_GLUE)
 		  WB_type = WB_WSegSpace;
 	      }
 
@@ -899,13 +900,13 @@ default_break (const char    *text,
 	    /* Find the SentenceBreakType of wc */
 	    SB_type = SB_Other;
 
-	    if (break_type == G_UNICODE_BREAK_NUMERIC)
+	    if (break_type == PB_UNICODE_BREAK_NUMERIC)
 	      SB_type = SB_Numeric; /* Numeric */
 
 	    if (SB_type == SB_Other)
 	      switch ((int) type)
 		{
-		case G_UNICODE_CONTROL:
+		case PB_UNICODE_CONTROL:
 		  if (wc == '\r' || wc == '\n')
 		    SB_type = SB_ParaSep;
 		  else if (wc == 0x0009 || wc == 0x000B || wc == 0x000C)
@@ -914,35 +915,35 @@ default_break (const char    *text,
 		    SB_type = SB_ParaSep;
 		  break;
 
-		case G_UNICODE_SPACE_SEPARATOR:
+		case PB_UNICODE_SPACE_SEPARATOR:
 		  if (wc == 0x0020 || wc == 0x00A0 || wc == 0x1680 ||
 		      (wc >= 0x2000 && wc <= 0x200A) ||
 		      wc == 0x202F || wc == 0x205F || wc == 0x3000)
 		    SB_type = SB_Sp;
 		  break;
 
-		case G_UNICODE_LINE_SEPARATOR:
-		case G_UNICODE_PARAGRAPH_SEPARATOR:
+		case PB_UNICODE_LINE_SEPARATOR:
+		case PB_UNICODE_PARAGRAPH_SEPARATOR:
 		  SB_type = SB_ParaSep;
 		  break;
 
-		case G_UNICODE_FORMAT:
-		case G_UNICODE_SPACING_MARK:
-		case G_UNICODE_ENCLOSING_MARK:
-		case G_UNICODE_NON_SPACING_MARK:
+		case PB_UNICODE_FORMAT:
+		case PB_UNICODE_SPACING_MARK:
+		case PB_UNICODE_ENCLOSING_MARK:
+		case PB_UNICODE_NON_SPACING_MARK:
 		  SB_type = SB_ExtendFormat; /* Extend, Format */
 		  break;
 
-		case G_UNICODE_MODIFIER_LETTER:
+		case PB_UNICODE_MODIFIER_LETTER:
 		  if (wc >= 0xFF9E && wc <= 0xFF9F)
 		    SB_type = SB_ExtendFormat; /* Other_Grapheme_Extend */
 		  break;
 
-		case G_UNICODE_TITLECASE_LETTER:
+		case PB_UNICODE_TITLECASE_LETTER:
 		  SB_type = SB_Upper;
 		  break;
 
-		case G_UNICODE_DASH_PUNCTUATION:
+		case PB_UNICODE_DASH_PUNCTUATION:
 		  if (wc == 0x002D ||
 		      wc == 0x003B ||
 		      wc == 0x037E ||
@@ -959,7 +960,7 @@ default_break (const char    *text,
 		    SB_type = SB_SContinue;
 		  break;
 
-		case G_UNICODE_OTHER_PUNCTUATION:
+		case PB_UNICODE_OTHER_PUNCTUATION:
 		  if (wc == 0x05F3)
 		    SB_type = SB_OLetter;
 		  else if (wc == 0x002E || wc == 0x2024 ||
@@ -994,18 +995,18 @@ default_break (const char    *text,
 
 	    if (SB_type == SB_Other)
 	      {
-                if (type == G_UNICODE_LOWERCASE_LETTER)
+                if (type == PB_UNICODE_LOWERCASE_LETTER)
 		  SB_type = SB_Lower;
-                else if (type == G_UNICODE_UPPERCASE_LETTER)
+                else if (type == PB_UNICODE_UPPERCASE_LETTER)
 		  SB_type = SB_Upper;
-                else if (type == G_UNICODE_TITLECASE_LETTER ||
-                         type == G_UNICODE_MODIFIER_LETTER ||
-                         type == G_UNICODE_OTHER_LETTER)
+                else if (type == PB_UNICODE_TITLECASE_LETTER ||
+                         type == PB_UNICODE_MODIFIER_LETTER ||
+                         type == PB_UNICODE_OTHER_LETTER)
 		  SB_type = SB_OLetter;
 
-		if (type == G_UNICODE_OPEN_PUNCTUATION ||
-		    type == G_UNICODE_CLOSE_PUNCTUATION ||
-		    break_type == G_UNICODE_BREAK_QUOTATION)
+		if (type == PB_UNICODE_OPEN_PUNCTUATION ||
+		    type == PB_UNICODE_CLOSE_PUNCTUATION ||
+		    break_type == PB_UNICODE_BREAK_QUOTATION)
 		  SB_type = SB_Close;
 	      }
 
@@ -1126,9 +1127,9 @@ default_break (const char    *text,
 
       break_op = BREAK_ALREADY_HANDLED;
 
-      row_break_type = prev_break_type == G_UNICODE_BREAK_SPACE ?
+      row_break_type = prev_break_type == PB_UNICODE_BREAK_SPACE ?
 	prev_prev_break_type : prev_break_type;
-      g_assert (row_break_type != G_UNICODE_BREAK_SPACE);
+      g_assert (row_break_type != PB_UNICODE_BREAK_SPACE);
 
       attrs[i].is_char_break = FALSE;
       attrs[i].is_line_break = FALSE;
@@ -1138,22 +1139,22 @@ default_break (const char    *text,
 	 assign a line breaking class to each code point of the input. */
       switch ((int)break_type)
 	{
-	case G_UNICODE_BREAK_AMBIGUOUS:
-	case G_UNICODE_BREAK_SURROGATE:
-	case G_UNICODE_BREAK_UNKNOWN:
-	  break_type = G_UNICODE_BREAK_ALPHABETIC;
+	case PB_UNICODE_BREAK_AMBIGUOUS:
+	case PB_UNICODE_BREAK_SURROGATE:
+	case PB_UNICODE_BREAK_UNKNOWN:
+	  break_type = PB_UNICODE_BREAK_ALPHABETIC;
 	  break;
 
-	case G_UNICODE_BREAK_COMPLEX_CONTEXT:
-	  if (type == G_UNICODE_NON_SPACING_MARK ||
-	      type == G_UNICODE_SPACING_MARK)
-	    break_type = G_UNICODE_BREAK_COMBINING_MARK;
+	case PB_UNICODE_BREAK_COMPLEX_CONTEXT:
+	  if (type == PB_UNICODE_NON_SPACING_MARK ||
+	      type == PB_UNICODE_SPACING_MARK)
+	    break_type = PB_UNICODE_BREAK_COMBINING_MARK;
 	  else
-	    break_type = G_UNICODE_BREAK_ALPHABETIC;
+	    break_type = PB_UNICODE_BREAK_ALPHABETIC;
 	  break;
 
-	case G_UNICODE_BREAK_CONDITIONAL_JAPANESE_STARTER:
-	  break_type = G_UNICODE_BREAK_NON_STARTER;
+	case PB_UNICODE_BREAK_CONDITIONAL_JAPANESE_STARTER:
+	  break_type = PB_UNICODE_BREAK_NON_STARTER;
 	  break;
 
 	default:
@@ -1162,18 +1163,18 @@ default_break (const char    *text,
 
       /* If it's not a grapheme boundary, it's not a line break either */
       if (attrs[i].is_cursor_position ||
-	  break_type == G_UNICODE_BREAK_COMBINING_MARK ||
-	  break_type == G_UNICODE_BREAK_ZERO_WIDTH_JOINER ||
-	  break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE ||
-	  break_type == G_UNICODE_BREAK_HANGUL_L_JAMO ||
-	  break_type == G_UNICODE_BREAK_HANGUL_V_JAMO ||
-	  break_type == G_UNICODE_BREAK_HANGUL_T_JAMO ||
-	  break_type == G_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
-	  break_type == G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE ||
-	  break_type == G_UNICODE_BREAK_EMOJI_MODIFIER ||
-	  break_type == G_UNICODE_BREAK_REGIONAL_INDICATOR ||
-	  break_type == G_UNICODE_BREAK_VIRAMA ||
-	  break_type == G_UNICODE_BREAK_VIRAMA_FINAL ||
+	  break_type == PB_UNICODE_BREAK_COMBINING_MARK ||
+	  break_type == PB_UNICODE_BREAK_ZERO_WIDTH_JOINER ||
+	  break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE ||
+	  break_type == PB_UNICODE_BREAK_HANGUL_L_JAMO ||
+	  break_type == PB_UNICODE_BREAK_HANGUL_V_JAMO ||
+	  break_type == PB_UNICODE_BREAK_HANGUL_T_JAMO ||
+	  break_type == PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
+	  break_type == PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE ||
+	  break_type == PB_UNICODE_BREAK_EMOJI_MODIFIER ||
+	  break_type == PB_UNICODE_BREAK_REGIONAL_INDICATOR ||
+	  break_type == PB_UNICODE_BREAK_VIRAMA ||
+	  break_type == PB_UNICODE_BREAK_VIRAMA_FINAL ||
 	  FALSE)
 	{
 	  LineBreakType LB_type;
@@ -1189,18 +1190,18 @@ default_break (const char    *text,
 	  if (wc == 0x25CC)
 	    LB_type = LB_Dotted_Circle;
 
-	  if (break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (break_type == PB_UNICODE_BREAK_NUMERIC)
 	    LB_type = LB_Numeric;
 
-	  if (break_type == G_UNICODE_BREAK_SYMBOL ||
-	      break_type == G_UNICODE_BREAK_INFIX_SEPARATOR)
+	  if (break_type == PB_UNICODE_BREAK_SYMBOL ||
+	      break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR)
 	    {
 	      if (!(prev_LB_type == LB_Numeric))
 		LB_type = LB_Other;
 	    }
 
-	  if (break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION ||
-	      break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS)
+	  if (break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION ||
+	      break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS)
 	    {
 	      if (prev_LB_type == LB_Numeric)
 		LB_type = LB_Numeric_Close;
@@ -1208,7 +1209,7 @@ default_break (const char    *text,
 		LB_type = LB_Other;
 	    }
 
-	  if (break_type == G_UNICODE_BREAK_REGIONAL_INDICATOR)
+	  if (break_type == PB_UNICODE_BREAK_REGIONAL_INDICATOR)
 	    {
 	      if (prev_LB_type == LB_RI_Odd)
 		LB_type = LB_RI_Even;
@@ -1223,19 +1224,19 @@ default_break (const char    *text,
 	    attrs[i].is_char_break = TRUE;
 
 	  /* Make any necessary replacements first */
-	  if (row_break_type == G_UNICODE_BREAK_UNKNOWN)
-	    row_break_type = G_UNICODE_BREAK_ALPHABETIC;
+	  if (row_break_type == PB_UNICODE_BREAK_UNKNOWN)
+	    row_break_type = PB_UNICODE_BREAK_ALPHABETIC;
 
 	  /* add the line break rules in reverse order to override
 	     the lower priority rules. */
 
 	  /* Rule LB30b */
-	  if (prev_break_type == G_UNICODE_BREAK_EMOJI_BASE &&
-	      break_type == G_UNICODE_BREAK_EMOJI_MODIFIER)
+	  if (prev_break_type == PB_UNICODE_BREAK_EMOJI_BASE &&
+	      break_type == PB_UNICODE_BREAK_EMOJI_MODIFIER)
 	    break_op = BREAK_PROHIBITED;
 
 	  if (met_Ext_Pict_Unassigned &&
-	      break_type == G_UNICODE_BREAK_EMOJI_MODIFIER)
+	      break_type == PB_UNICODE_BREAK_EMOJI_MODIFIER)
 	    {
 	      met_Ext_Pict_Unassigned = FALSE;
 	      break_op = BREAK_PROHIBITED;
@@ -1246,380 +1247,380 @@ default_break (const char    *text,
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB30 */
-	  if ((prev_break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       prev_break_type == G_UNICODE_BREAK_HEBREW_LETTER ||
-	       prev_break_type == G_UNICODE_BREAK_NUMERIC) &&
-	      break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
+	  if ((prev_break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       prev_break_type == PB_UNICODE_BREAK_HEBREW_LETTER ||
+	       prev_break_type == PB_UNICODE_BREAK_NUMERIC) &&
+	      break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
 	      !_pango_is_EastAsianWide (wc))
 	    break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS &&
+	  if (prev_break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS &&
 	      !_pango_is_EastAsianWide (prev_wc)&&
-	      (break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       break_type == G_UNICODE_BREAK_HEBREW_LETTER ||
-	       break_type == G_UNICODE_BREAK_NUMERIC))
+	      (break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       break_type == PB_UNICODE_BREAK_HEBREW_LETTER ||
+	       break_type == PB_UNICODE_BREAK_NUMERIC))
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB29 */
-	  if (prev_break_type == G_UNICODE_BREAK_INFIX_SEPARATOR &&
-	      (break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       break_type == G_UNICODE_BREAK_HEBREW_LETTER))
+	  if (prev_break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR &&
+	      (break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       break_type == PB_UNICODE_BREAK_HEBREW_LETTER))
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB28a */
-	  if (prev_break_type == G_UNICODE_BREAK_AKSARA_PRE_BASE &&
-	      (break_type == G_UNICODE_BREAK_AKSARA ||
+	  if (prev_break_type == PB_UNICODE_BREAK_AKSARA_PRE_BASE &&
+	      (break_type == PB_UNICODE_BREAK_AKSARA ||
 	       LB_type == LB_Dotted_Circle ||
-	       break_type == G_UNICODE_BREAK_AKSARA_START))
+	       break_type == PB_UNICODE_BREAK_AKSARA_START))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_break_type == G_UNICODE_BREAK_AKSARA ||
+	  if ((prev_break_type == PB_UNICODE_BREAK_AKSARA ||
 	       prev_LB_type == LB_Dotted_Circle ||
-	       prev_break_type == G_UNICODE_BREAK_AKSARA_START) &&
-	      (break_type == G_UNICODE_BREAK_VIRAMA_FINAL ||
-	       break_type == G_UNICODE_BREAK_VIRAMA))
+	       prev_break_type == PB_UNICODE_BREAK_AKSARA_START) &&
+	      (break_type == PB_UNICODE_BREAK_VIRAMA_FINAL ||
+	       break_type == PB_UNICODE_BREAK_VIRAMA))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_prev_break_type == G_UNICODE_BREAK_AKSARA ||
+	  if ((prev_prev_break_type == PB_UNICODE_BREAK_AKSARA ||
 	       prev_prev_LB_type == LB_Dotted_Circle ||
-	       prev_prev_break_type == G_UNICODE_BREAK_AKSARA_START) &&
-	      prev_break_type == G_UNICODE_BREAK_VIRAMA &&
-	      (break_type == G_UNICODE_BREAK_AKSARA ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_AKSARA_START) &&
+	      prev_break_type == PB_UNICODE_BREAK_VIRAMA &&
+	      (break_type == PB_UNICODE_BREAK_AKSARA ||
 	       LB_type == LB_Dotted_Circle))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_break_type == G_UNICODE_BREAK_AKSARA ||
+	  if ((prev_break_type == PB_UNICODE_BREAK_AKSARA ||
 	       prev_LB_type == LB_Dotted_Circle ||
-	       prev_break_type == G_UNICODE_BREAK_AKSARA_START) &&
-	      (break_type == G_UNICODE_BREAK_AKSARA ||
+	       prev_break_type == PB_UNICODE_BREAK_AKSARA_START) &&
+	      (break_type == PB_UNICODE_BREAK_AKSARA ||
 	       LB_type == LB_Dotted_Circle ||
-	       break_type == G_UNICODE_BREAK_AKSARA_START) &&
-	      next_break_type == G_UNICODE_BREAK_VIRAMA_FINAL)
+	       break_type == PB_UNICODE_BREAK_AKSARA_START) &&
+	      next_break_type == PB_UNICODE_BREAK_VIRAMA_FINAL)
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB28 */
-	  if ((prev_break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       prev_break_type == G_UNICODE_BREAK_HEBREW_LETTER) &&
-	      (break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       break_type == G_UNICODE_BREAK_HEBREW_LETTER))
+	  if ((prev_break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       prev_break_type == PB_UNICODE_BREAK_HEBREW_LETTER) &&
+	      (break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       break_type == PB_UNICODE_BREAK_HEBREW_LETTER))
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB27 */
-	  if ((prev_break_type == G_UNICODE_BREAK_HANGUL_L_JAMO ||
-	       prev_break_type == G_UNICODE_BREAK_HANGUL_V_JAMO ||
-	       prev_break_type == G_UNICODE_BREAK_HANGUL_T_JAMO ||
-	       prev_break_type == G_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
-	       prev_break_type == G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE) &&
-	      break_type == G_UNICODE_BREAK_POSTFIX)
+	  if ((prev_break_type == PB_UNICODE_BREAK_HANGUL_L_JAMO ||
+	       prev_break_type == PB_UNICODE_BREAK_HANGUL_V_JAMO ||
+	       prev_break_type == PB_UNICODE_BREAK_HANGUL_T_JAMO ||
+	       prev_break_type == PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
+	       prev_break_type == PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE) &&
+	      break_type == PB_UNICODE_BREAK_POSTFIX)
 	    break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_PREFIX &&
-	      (break_type == G_UNICODE_BREAK_HANGUL_L_JAMO ||
-	       break_type == G_UNICODE_BREAK_HANGUL_V_JAMO ||
-	       break_type == G_UNICODE_BREAK_HANGUL_T_JAMO ||
-	       break_type == G_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
-	       break_type == G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE))
+	  if (prev_break_type == PB_UNICODE_BREAK_PREFIX &&
+	      (break_type == PB_UNICODE_BREAK_HANGUL_L_JAMO ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_V_JAMO ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_T_JAMO ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE))
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB26 */
-	  if (prev_break_type == G_UNICODE_BREAK_HANGUL_L_JAMO &&
-	      (break_type == G_UNICODE_BREAK_HANGUL_L_JAMO ||
-	       break_type == G_UNICODE_BREAK_HANGUL_V_JAMO ||
-	       break_type == G_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
-	       break_type == G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE))
+	  if (prev_break_type == PB_UNICODE_BREAK_HANGUL_L_JAMO &&
+	      (break_type == PB_UNICODE_BREAK_HANGUL_L_JAMO ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_V_JAMO ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_break_type == G_UNICODE_BREAK_HANGUL_V_JAMO ||
-	       prev_break_type == G_UNICODE_BREAK_HANGUL_LV_SYLLABLE) &&
-	      (break_type == G_UNICODE_BREAK_HANGUL_V_JAMO ||
-	       break_type == G_UNICODE_BREAK_HANGUL_T_JAMO))
+	  if ((prev_break_type == PB_UNICODE_BREAK_HANGUL_V_JAMO ||
+	       prev_break_type == PB_UNICODE_BREAK_HANGUL_LV_SYLLABLE) &&
+	      (break_type == PB_UNICODE_BREAK_HANGUL_V_JAMO ||
+	       break_type == PB_UNICODE_BREAK_HANGUL_T_JAMO))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_break_type == G_UNICODE_BREAK_HANGUL_T_JAMO ||
-	       prev_break_type == G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE) &&
-	      break_type == G_UNICODE_BREAK_HANGUL_T_JAMO)
+	  if ((prev_break_type == PB_UNICODE_BREAK_HANGUL_T_JAMO ||
+	       prev_break_type == PB_UNICODE_BREAK_HANGUL_LVT_SYLLABLE) &&
+	      break_type == PB_UNICODE_BREAK_HANGUL_T_JAMO)
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB25 */
 	  if (prev_prev_LB_type == LB_Numeric &&
-	      prev_break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION &&
-	      break_type == G_UNICODE_BREAK_POSTFIX)
+	      prev_break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION &&
+	      break_type == PB_UNICODE_BREAK_POSTFIX)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* CL × PO */
 
 	  if (prev_prev_LB_type == LB_Numeric &&
-	      prev_break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS &&
-	      break_type == G_UNICODE_BREAK_POSTFIX)
+	      prev_break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS &&
+	      break_type == PB_UNICODE_BREAK_POSTFIX)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* CP × PO */
 
 	  if (prev_prev_LB_type == LB_Numeric &&
-	      prev_break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION &&
-	      break_type == G_UNICODE_BREAK_PREFIX)
+	      prev_break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION &&
+	      break_type == PB_UNICODE_BREAK_PREFIX)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* CL × PR */
 
 	  if (prev_prev_LB_type == LB_Numeric &&
-	      prev_break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS &&
-	      break_type == G_UNICODE_BREAK_PREFIX)
+	      prev_break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS &&
+	      break_type == PB_UNICODE_BREAK_PREFIX)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* CP × PR */
 
 	  if (prev_LB_type == LB_Numeric &&
-	      break_type == G_UNICODE_BREAK_POSTFIX)
+	      break_type == PB_UNICODE_BREAK_POSTFIX)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* × PO */
 
 	  if (prev_LB_type == LB_Numeric &&
-	      break_type == G_UNICODE_BREAK_PREFIX)
+	      break_type == PB_UNICODE_BREAK_PREFIX)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* × PR */
 
-	  if (prev_break_type == G_UNICODE_BREAK_POSTFIX &&
-	      break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
-	      next_break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_POSTFIX &&
+	      break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
+	      next_break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* PO × OP NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_POSTFIX &&
-	      break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
-	      next_break_type == G_UNICODE_BREAK_INFIX_SEPARATOR &&
-	      next_next_break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_POSTFIX &&
+	      break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
+	      next_break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR &&
+	      next_next_break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* PO × OP IS NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_POSTFIX &&
-	      break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_POSTFIX &&
+	      break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* PO × NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_PREFIX &&
-	      break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
-	      next_break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_PREFIX &&
+	      break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
+	      next_break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* PR × OP NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_PREFIX &&
-	      break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION &&
-	      next_break_type == G_UNICODE_BREAK_INFIX_SEPARATOR &&
-	      next_next_break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_PREFIX &&
+	      break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION &&
+	      next_break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR &&
+	      next_next_break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* PR × OP IS NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_PREFIX &&
-	      break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_PREFIX &&
+	      break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* PR × NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_HYPHEN &&
-	      break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_HYPHEN &&
+	      break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* HY × NU */
 
-	  if (prev_break_type == G_UNICODE_BREAK_INFIX_SEPARATOR &&
-	      break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR &&
+	      break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* IS × NU */
 
 	  if (prev_LB_type == LB_Numeric &&
-	      break_type == G_UNICODE_BREAK_NUMERIC)
+	      break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED; /* NU ( SY | IS )* × NU */
 
 	  /* Rule LB24 */
-	  if ((prev_break_type == G_UNICODE_BREAK_PREFIX ||
-	       prev_break_type == G_UNICODE_BREAK_POSTFIX) &&
-	      (break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       break_type == G_UNICODE_BREAK_HEBREW_LETTER))
+	  if ((prev_break_type == PB_UNICODE_BREAK_PREFIX ||
+	       prev_break_type == PB_UNICODE_BREAK_POSTFIX) &&
+	      (break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       break_type == PB_UNICODE_BREAK_HEBREW_LETTER))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       prev_break_type == G_UNICODE_BREAK_HEBREW_LETTER) &&
-	      (break_type == G_UNICODE_BREAK_PREFIX ||
-	       break_type == G_UNICODE_BREAK_POSTFIX))
+	  if ((prev_break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       prev_break_type == PB_UNICODE_BREAK_HEBREW_LETTER) &&
+	      (break_type == PB_UNICODE_BREAK_PREFIX ||
+	       break_type == PB_UNICODE_BREAK_POSTFIX))
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB23a */
-	  if (prev_break_type == G_UNICODE_BREAK_PREFIX &&
-	      (break_type == G_UNICODE_BREAK_IDEOGRAPHIC ||
-	       break_type == G_UNICODE_BREAK_EMOJI_BASE ||
-	       break_type == G_UNICODE_BREAK_EMOJI_MODIFIER))
+	  if (prev_break_type == PB_UNICODE_BREAK_PREFIX &&
+	      (break_type == PB_UNICODE_BREAK_IDEOGRAPHIC ||
+	       break_type == PB_UNICODE_BREAK_EMOJI_BASE ||
+	       break_type == PB_UNICODE_BREAK_EMOJI_MODIFIER))
 	    break_op = BREAK_PROHIBITED;
 
-	  if ((prev_break_type == G_UNICODE_BREAK_IDEOGRAPHIC ||
-	       prev_break_type == G_UNICODE_BREAK_EMOJI_BASE ||
-	       prev_break_type == G_UNICODE_BREAK_EMOJI_MODIFIER) &&
-	      break_type == G_UNICODE_BREAK_POSTFIX)
+	  if ((prev_break_type == PB_UNICODE_BREAK_IDEOGRAPHIC ||
+	       prev_break_type == PB_UNICODE_BREAK_EMOJI_BASE ||
+	       prev_break_type == PB_UNICODE_BREAK_EMOJI_MODIFIER) &&
+	      break_type == PB_UNICODE_BREAK_POSTFIX)
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB23 */
-	  if ((prev_break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       prev_break_type == G_UNICODE_BREAK_HEBREW_LETTER) &&
-	      break_type == G_UNICODE_BREAK_NUMERIC)
+	  if ((prev_break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       prev_break_type == PB_UNICODE_BREAK_HEBREW_LETTER) &&
+	      break_type == PB_UNICODE_BREAK_NUMERIC)
 	    break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_NUMERIC &&
-	      (break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       break_type == G_UNICODE_BREAK_HEBREW_LETTER))
+	  if (prev_break_type == PB_UNICODE_BREAK_NUMERIC &&
+	      (break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       break_type == PB_UNICODE_BREAK_HEBREW_LETTER))
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB22 */
-	  if (break_type == G_UNICODE_BREAK_INSEPARABLE)
+	  if (break_type == PB_UNICODE_BREAK_INSEPARABLE)
 	    break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_SYMBOL &&
-	      break_type == G_UNICODE_BREAK_HEBREW_LETTER)
+	  if (prev_break_type == PB_UNICODE_BREAK_SYMBOL &&
+	      break_type == PB_UNICODE_BREAK_HEBREW_LETTER)
 	    break_op = BREAK_PROHIBITED; /* Rule LB21b */
 
-	  if (prev_prev_break_type == G_UNICODE_BREAK_HEBREW_LETTER &&
-	      (prev_break_type == G_UNICODE_BREAK_HYPHEN ||
-	       prev_break_type == G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN) &&
-	      break_type != G_UNICODE_BREAK_HEBREW_LETTER)
+	  if (prev_prev_break_type == PB_UNICODE_BREAK_HEBREW_LETTER &&
+	      (prev_break_type == PB_UNICODE_BREAK_HYPHEN ||
+	       prev_break_type == PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN) &&
+	      break_type != PB_UNICODE_BREAK_HEBREW_LETTER)
 	    break_op = BREAK_PROHIBITED; /* Rule LB21a */
 
-	  if (break_type == G_UNICODE_BREAK_AFTER ||
-	      break_type == G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN ||
-	      break_type == G_UNICODE_BREAK_HYPHEN ||
-	      break_type == G_UNICODE_BREAK_NON_STARTER ||
-	      prev_break_type == G_UNICODE_BREAK_BEFORE)
+	  if (break_type == PB_UNICODE_BREAK_AFTER ||
+	      break_type == PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN ||
+	      break_type == PB_UNICODE_BREAK_HYPHEN ||
+	      break_type == PB_UNICODE_BREAK_NON_STARTER ||
+	      prev_break_type == PB_UNICODE_BREAK_BEFORE)
 	    break_op = BREAK_PROHIBITED; /* Rule LB21 */
 
 	  /* Rule LB20a */
 	  if ((prev_LB_i == 0 ||
-	       prev_prev_break_type == G_UNICODE_BREAK_MANDATORY ||
-	       prev_prev_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-	       prev_prev_break_type == G_UNICODE_BREAK_LINE_FEED ||
-	       prev_prev_break_type == G_UNICODE_BREAK_NEXT_LINE ||
-	       prev_prev_break_type == G_UNICODE_BREAK_SPACE ||
-	       prev_prev_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
-	       prev_prev_break_type == G_UNICODE_BREAK_CONTINGENT ||
-	       prev_prev_break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE) &&
-	      (prev_break_type == G_UNICODE_BREAK_HYPHEN ||
-	       prev_break_type == G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN) &&
-	      (break_type == G_UNICODE_BREAK_ALPHABETIC ||
-	       break_type == G_UNICODE_BREAK_HEBREW_LETTER))
+	       prev_prev_break_type == PB_UNICODE_BREAK_MANDATORY ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_NEXT_LINE ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_SPACE ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_CONTINGENT ||
+	       prev_prev_break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE) &&
+	      (prev_break_type == PB_UNICODE_BREAK_HYPHEN ||
+	       prev_break_type == PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN) &&
+	      (break_type == PB_UNICODE_BREAK_ALPHABETIC ||
+	       break_type == PB_UNICODE_BREAK_HEBREW_LETTER))
 	     break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_CONTINGENT ||
-	      break_type == G_UNICODE_BREAK_CONTINGENT)
+	  if (prev_break_type == PB_UNICODE_BREAK_CONTINGENT ||
+	      break_type == PB_UNICODE_BREAK_CONTINGENT)
 	    break_op = BREAK_ALLOWED; /* Rule LB20 */
 
 	  /* Rule LB19a */
 	  if (!_pango_is_EastAsianWide(prev_wc) &&
-	      break_type == G_UNICODE_BREAK_QUOTATION)
+	      break_type == PB_UNICODE_BREAK_QUOTATION)
 	    break_op = BREAK_PROHIBITED;
 
-	  if (break_type == G_UNICODE_BREAK_QUOTATION &&
+	  if (break_type == PB_UNICODE_BREAK_QUOTATION &&
 	      (!_pango_is_EastAsianWide(next_wc) || done))
 	    break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_QUOTATION &&
+	  if (prev_break_type == PB_UNICODE_BREAK_QUOTATION &&
 	      !_pango_is_EastAsianWide(wc))
 	    break_op = BREAK_PROHIBITED;
 
 	  if ((prev_LB_i == 0 || !_pango_is_EastAsianWide(prev_prev_wc)) &&
-	      prev_break_type == G_UNICODE_BREAK_QUOTATION)
+	      prev_break_type == PB_UNICODE_BREAK_QUOTATION)
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB19 */
-	  if (break_type == G_UNICODE_BREAK_QUOTATION &&
-	      type != G_UNICODE_INITIAL_PUNCTUATION)
+	  if (break_type == PB_UNICODE_BREAK_QUOTATION &&
+	      type != PB_UNICODE_INITIAL_PUNCTUATION)
 	    break_op = BREAK_PROHIBITED;
 
-	  if (prev_break_type == G_UNICODE_BREAK_QUOTATION &&
-	      g_unichar_type(prev_wc) != G_UNICODE_FINAL_PUNCTUATION)
+	  if (prev_break_type == PB_UNICODE_BREAK_QUOTATION &&
+	      pb_unichar_type(prev_wc) != PB_UNICODE_FINAL_PUNCTUATION)
 	    break_op = BREAK_PROHIBITED;
 
 	  /* handle related rules for Space as state machine here,
 	     and override the pair table result. */
-	  if (prev_break_type == G_UNICODE_BREAK_SPACE) /* Rule LB18 */
+	  if (prev_break_type == PB_UNICODE_BREAK_SPACE) /* Rule LB18 */
 	    break_op = BREAK_ALLOWED;
 
-	  if (row_break_type == G_UNICODE_BREAK_BEFORE_AND_AFTER &&
-	      break_type == G_UNICODE_BREAK_BEFORE_AND_AFTER)
+	  if (row_break_type == PB_UNICODE_BREAK_BEFORE_AND_AFTER &&
+	      break_type == PB_UNICODE_BREAK_BEFORE_AND_AFTER)
 	    break_op = BREAK_PROHIBITED; /* Rule LB17 */
 
-	  if ((row_break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION ||
-	       row_break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS) &&
-	      break_type == G_UNICODE_BREAK_NON_STARTER)
+	  if ((row_break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION ||
+	       row_break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS) &&
+	      break_type == PB_UNICODE_BREAK_NON_STARTER)
 	    break_op = BREAK_PROHIBITED; /* Rule LB16 */
 
 	  /* Rule LB15d */
-	  if (break_type == G_UNICODE_BREAK_INFIX_SEPARATOR)
+	  if (break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR)
 	      break_op = BREAK_PROHIBITED;
 
 	  /* Rule LB15c */
-	  if (prev_break_type == G_UNICODE_BREAK_SPACE &&
-	      break_type == G_UNICODE_BREAK_INFIX_SEPARATOR &&
-	      next_break_type == G_UNICODE_BREAK_NUMERIC)
+	  if (prev_break_type == PB_UNICODE_BREAK_SPACE &&
+	      break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR &&
+	      next_break_type == PB_UNICODE_BREAK_NUMERIC)
 	      break_op = BREAK_ALLOWED;
 
 	  /* Rule LB15b */
-	  if (type == G_UNICODE_FINAL_PUNCTUATION &&
-	      break_type == G_UNICODE_BREAK_QUOTATION)
+	  if (type == PB_UNICODE_FINAL_PUNCTUATION &&
+	      break_type == PB_UNICODE_BREAK_QUOTATION)
 	    {
 	      if (next_wc == 0 ||
-		  next_break_type == G_UNICODE_BREAK_SPACE ||
-		  next_break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE ||
-		  next_break_type == G_UNICODE_BREAK_WORD_JOINER ||
-		  next_break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION ||
-		  next_break_type == G_UNICODE_BREAK_QUOTATION ||
-		  next_break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS ||
-		  next_break_type == G_UNICODE_BREAK_EXCLAMATION ||
-		  next_break_type == G_UNICODE_BREAK_INFIX_SEPARATOR ||
-		  next_break_type == G_UNICODE_BREAK_SYMBOL ||
-		  next_break_type == G_UNICODE_BREAK_MANDATORY ||
-		  next_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-		  next_break_type == G_UNICODE_BREAK_LINE_FEED ||
-		  next_break_type == G_UNICODE_BREAK_NEXT_LINE ||
-		  next_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE)
+		  next_break_type == PB_UNICODE_BREAK_SPACE ||
+		  next_break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE ||
+		  next_break_type == PB_UNICODE_BREAK_WORD_JOINER ||
+		  next_break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION ||
+		  next_break_type == PB_UNICODE_BREAK_QUOTATION ||
+		  next_break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS ||
+		  next_break_type == PB_UNICODE_BREAK_EXCLAMATION ||
+		  next_break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR ||
+		  next_break_type == PB_UNICODE_BREAK_SYMBOL ||
+		  next_break_type == PB_UNICODE_BREAK_MANDATORY ||
+		  next_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+		  next_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+		  next_break_type == PB_UNICODE_BREAK_NEXT_LINE ||
+		  next_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
 		break_op = BREAK_PROHIBITED;
 	    }
 
 	  /* Rule LB15a */
 	  if (met_LB15a &&
-	      break_type != G_UNICODE_BREAK_SPACE &&
+	      break_type != PB_UNICODE_BREAK_SPACE &&
 	      /* Rule LB9 */
-	      break_type != G_UNICODE_BREAK_COMBINING_MARK &&
-	      break_type != G_UNICODE_BREAK_ZERO_WIDTH_JOINER)
+	      break_type != PB_UNICODE_BREAK_COMBINING_MARK &&
+	      break_type != PB_UNICODE_BREAK_ZERO_WIDTH_JOINER)
 	    {
 	      met_LB15a = FALSE;
 	      break_op = BREAK_PROHIBITED;
 	    }
-	  else if (type == G_UNICODE_INITIAL_PUNCTUATION &&
-	      break_type == G_UNICODE_BREAK_QUOTATION)
+	  else if (type == PB_UNICODE_INITIAL_PUNCTUATION &&
+	      break_type == PB_UNICODE_BREAK_QUOTATION)
 	    {
 	      if (i == 0 ||
-		  prev_break_type == G_UNICODE_BREAK_MANDATORY ||
-		  prev_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-		  prev_break_type == G_UNICODE_BREAK_LINE_FEED ||
-		  prev_break_type == G_UNICODE_BREAK_NEXT_LINE ||
-		  prev_break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION ||
-		  prev_break_type == G_UNICODE_BREAK_QUOTATION ||
-		  prev_break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE ||
-		  prev_break_type == G_UNICODE_BREAK_SPACE ||
-		  prev_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE)
+		  prev_break_type == PB_UNICODE_BREAK_MANDATORY ||
+		  prev_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+		  prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+		  prev_break_type == PB_UNICODE_BREAK_NEXT_LINE ||
+		  prev_break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION ||
+		  prev_break_type == PB_UNICODE_BREAK_QUOTATION ||
+		  prev_break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE ||
+		  prev_break_type == PB_UNICODE_BREAK_SPACE ||
+		  prev_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
 		met_LB15a = TRUE;
 	    }
 
-	  if (row_break_type == G_UNICODE_BREAK_OPEN_PUNCTUATION)
+	  if (row_break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION)
 	    break_op = BREAK_PROHIBITED; /* Rule LB14 */
 
-	  if (break_type == G_UNICODE_BREAK_CLOSE_PUNCTUATION ||
-	      break_type == G_UNICODE_BREAK_CLOSE_PARANTHESIS ||
-	      break_type == G_UNICODE_BREAK_EXCLAMATION ||
-	      break_type == G_UNICODE_BREAK_SYMBOL)
+	  if (break_type == PB_UNICODE_BREAK_CLOSE_PUNCTUATION ||
+	      break_type == PB_UNICODE_BREAK_CLOSE_PARENTHESIS ||
+	      break_type == PB_UNICODE_BREAK_EXCLAMATION ||
+	      break_type == PB_UNICODE_BREAK_SYMBOL)
 	    break_op = BREAK_PROHIBITED; /* Rule LB13 */
 
-	  if (break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE &&
-	      (prev_break_type != G_UNICODE_BREAK_SPACE &&
-	       prev_break_type != G_UNICODE_BREAK_AFTER &&
-	       prev_break_type != G_UNICODE_BREAK_HYPHEN &&
-	       prev_break_type != G_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN))
+	  if (break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE &&
+	      (prev_break_type != PB_UNICODE_BREAK_SPACE &&
+	       prev_break_type != PB_UNICODE_BREAK_AFTER &&
+	       prev_break_type != PB_UNICODE_BREAK_HYPHEN &&
+	       prev_break_type != PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN))
 	    break_op = BREAK_PROHIBITED; /* Rule LB12a */
 
-	  if (prev_break_type == G_UNICODE_BREAK_NON_BREAKING_GLUE)
+	  if (prev_break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE)
 	    break_op = BREAK_PROHIBITED; /* Rule LB12 */
 
-	  if (prev_break_type == G_UNICODE_BREAK_WORD_JOINER ||
-	      break_type == G_UNICODE_BREAK_WORD_JOINER)
+	  if (prev_break_type == PB_UNICODE_BREAK_WORD_JOINER ||
+	      break_type == PB_UNICODE_BREAK_WORD_JOINER)
 	    break_op = BREAK_PROHIBITED; /* Rule LB11 */
 
 	  /* Rule LB9 */
-	  if (break_type == G_UNICODE_BREAK_COMBINING_MARK ||
-              break_type == G_UNICODE_BREAK_ZERO_WIDTH_JOINER)
+	  if (break_type == PB_UNICODE_BREAK_COMBINING_MARK ||
+              break_type == PB_UNICODE_BREAK_ZERO_WIDTH_JOINER)
 	    {
-	      if (!(prev_break_type == G_UNICODE_BREAK_MANDATORY ||
-		    prev_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-		    prev_break_type == G_UNICODE_BREAK_LINE_FEED ||
-		    prev_break_type == G_UNICODE_BREAK_NEXT_LINE ||
-		    prev_break_type == G_UNICODE_BREAK_SPACE ||
-		    prev_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE))
+	      if (!(prev_break_type == PB_UNICODE_BREAK_MANDATORY ||
+		    prev_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+		    prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+		    prev_break_type == PB_UNICODE_BREAK_NEXT_LINE ||
+		    prev_break_type == PB_UNICODE_BREAK_SPACE ||
+		    prev_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE))
 		break_op = BREAK_PROHIBITED;
 
 	      if (met_LB15a)
@@ -1628,33 +1629,33 @@ default_break (const char    *text,
 	  else
 	    {
 	      if (_pango_Is_Emoji_Extended_Pictographic (wc) &&
-		  g_unichar_type (wc) == G_UNICODE_UNASSIGNED)
+		  pb_unichar_type (wc) == PB_UNICODE_UNASSIGNED)
 		met_Ext_Pict_Unassigned = TRUE;
 	    }
 
 	  if (prev_wc == 0x200D)
 	    break_op = BREAK_PROHIBITED; /* Rule LB8a */
 
-	  if (row_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE)
+	  if (row_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
 	    break_op = BREAK_ALLOWED; /* Rule LB8 */
 
-	  if (break_type == G_UNICODE_BREAK_SPACE ||
-	      break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE)
+	  if (break_type == PB_UNICODE_BREAK_SPACE ||
+	      break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
 	    break_op = BREAK_PROHIBITED; /* Rule LB7 */
 
 	  /* Rule LB6 */
-	  if (break_type == G_UNICODE_BREAK_MANDATORY ||
-	      break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-	      break_type == G_UNICODE_BREAK_LINE_FEED ||
-	      break_type == G_UNICODE_BREAK_NEXT_LINE)
+	  if (break_type == PB_UNICODE_BREAK_MANDATORY ||
+	      break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+	      break_type == PB_UNICODE_BREAK_LINE_FEED ||
+	      break_type == PB_UNICODE_BREAK_NEXT_LINE)
 	    break_op = BREAK_PROHIBITED;
 
 	  /* Rules LB4 and LB5 */
-	  if (prev_break_type == G_UNICODE_BREAK_MANDATORY ||
-	      (prev_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN &&
+	  if (prev_break_type == PB_UNICODE_BREAK_MANDATORY ||
+	      (prev_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN &&
 	       wc != '\n') ||
-	      prev_break_type == G_UNICODE_BREAK_LINE_FEED ||
-	      prev_break_type == G_UNICODE_BREAK_NEXT_LINE)
+	      prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+	      prev_break_type == PB_UNICODE_BREAK_NEXT_LINE)
 	    {
 	      attrs[i].is_mandatory_break = TRUE;
 	      break_op = BREAK_ALLOWED;
@@ -1669,7 +1670,7 @@ default_break (const char    *text,
 
 	    case BREAK_IF_SPACES:
 	      /* break if prev char was space */
-	      if (prev_break_type != G_UNICODE_BREAK_SPACE)
+	      if (prev_break_type != PB_UNICODE_BREAK_SPACE)
 		attrs[i].is_line_break = FALSE;
 	      break;
 
@@ -1686,12 +1687,12 @@ default_break (const char    *text,
 	    }
 
 	  /* Rule LB9 */
-	  if (!(break_type == G_UNICODE_BREAK_COMBINING_MARK ||
-		break_type == G_UNICODE_BREAK_ZERO_WIDTH_JOINER))
+	  if (!(break_type == PB_UNICODE_BREAK_COMBINING_MARK ||
+		break_type == PB_UNICODE_BREAK_ZERO_WIDTH_JOINER))
 	    {
 	      /* Rule LB25 without Example 7 of Customization */
-	      if (break_type == G_UNICODE_BREAK_SYMBOL ||
-		    break_type == G_UNICODE_BREAK_INFIX_SEPARATOR)
+	      if (break_type == PB_UNICODE_BREAK_SYMBOL ||
+		    break_type == PB_UNICODE_BREAK_INFIX_SEPARATOR)
 		{
 		  if (prev_LB_type != LB_Numeric)
 		    {
@@ -1709,20 +1710,20 @@ default_break (const char    *text,
 	  /* else don't change the prev_LB_type for Rule LB9 */
 	}
 
-      if (break_type != G_UNICODE_BREAK_SPACE)
+      if (break_type != PB_UNICODE_BREAK_SPACE)
 	{
 	  /* Rule LB9 */
-	  if (break_type == G_UNICODE_BREAK_COMBINING_MARK ||
-	      break_type == G_UNICODE_BREAK_ZERO_WIDTH_JOINER)
+	  if (break_type == PB_UNICODE_BREAK_COMBINING_MARK ||
+	      break_type == PB_UNICODE_BREAK_ZERO_WIDTH_JOINER)
 	    {
 	      if (i == 0 /* start of text */ ||
-		  prev_break_type == G_UNICODE_BREAK_MANDATORY ||
-		  prev_break_type == G_UNICODE_BREAK_CARRIAGE_RETURN ||
-		  prev_break_type == G_UNICODE_BREAK_LINE_FEED ||
-		  prev_break_type == G_UNICODE_BREAK_NEXT_LINE ||
-		  prev_break_type == G_UNICODE_BREAK_SPACE ||
-		  prev_break_type == G_UNICODE_BREAK_ZERO_WIDTH_SPACE)
-		prev_break_type = G_UNICODE_BREAK_ALPHABETIC; /* Rule LB10 */
+		  prev_break_type == PB_UNICODE_BREAK_MANDATORY ||
+		  prev_break_type == PB_UNICODE_BREAK_CARRIAGE_RETURN ||
+		  prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
+		  prev_break_type == PB_UNICODE_BREAK_NEXT_LINE ||
+		  prev_break_type == PB_UNICODE_BREAK_SPACE ||
+		  prev_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
+		prev_break_type = PB_UNICODE_BREAK_ALPHABETIC; /* Rule LB10 */
 	      /* else don't change the prev_break_type for Rule LB9 */
 	    }
 	  else
@@ -1736,7 +1737,7 @@ default_break (const char    *text,
 	}
       else
 	{
-	  if (prev_break_type != G_UNICODE_BREAK_SPACE)
+	  if (prev_break_type != PB_UNICODE_BREAK_SPACE)
 	    {
 	      prev_prev_break_type = prev_break_type;
 	      prev_break_type = break_type;
@@ -1756,18 +1757,18 @@ default_break (const char    *text,
 	  /* Check for a word end */
 	  switch ((int) type)
 	    {
-	    case G_UNICODE_SPACING_MARK:
-	    case G_UNICODE_ENCLOSING_MARK:
-	    case G_UNICODE_NON_SPACING_MARK:
-	    case G_UNICODE_FORMAT:
+	    case PB_UNICODE_SPACING_MARK:
+	    case PB_UNICODE_ENCLOSING_MARK:
+	    case PB_UNICODE_NON_SPACING_MARK:
+	    case PB_UNICODE_FORMAT:
 	      /* nothing, we just eat these up as part of the word */
 	      break;
 
-	    case G_UNICODE_LOWERCASE_LETTER:
-	    case G_UNICODE_MODIFIER_LETTER:
-	    case G_UNICODE_OTHER_LETTER:
-	    case G_UNICODE_TITLECASE_LETTER:
-	    case G_UNICODE_UPPERCASE_LETTER:
+	    case PB_UNICODE_LOWERCASE_LETTER:
+	    case PB_UNICODE_MODIFIER_LETTER:
+	    case PB_UNICODE_OTHER_LETTER:
+	    case PB_UNICODE_TITLECASE_LETTER:
+	    case PB_UNICODE_UPPERCASE_LETTER:
 	      if (current_word_type == WordLetters)
 		{
 		  /* Japanese special cases for ending the word */
@@ -1793,9 +1794,9 @@ default_break (const char    *text,
 	      last_word_letter = wc;
 	      break;
 
-	    case G_UNICODE_DECIMAL_NUMBER:
-	    case G_UNICODE_LETTER_NUMBER:
-	    case G_UNICODE_OTHER_NUMBER:
+	    case PB_UNICODE_DECIMAL_NUMBER:
+	    case PB_UNICODE_LETTER_NUMBER:
+	    case PB_UNICODE_OTHER_NUMBER:
 	      last_word_letter = wc;
 	      break;
 
@@ -1811,19 +1812,19 @@ default_break (const char    *text,
 	  /* Check for a word start */
 	  switch ((int) type)
 	    {
-	    case G_UNICODE_LOWERCASE_LETTER:
-	    case G_UNICODE_MODIFIER_LETTER:
-	    case G_UNICODE_OTHER_LETTER:
-	    case G_UNICODE_TITLECASE_LETTER:
-	    case G_UNICODE_UPPERCASE_LETTER:
+	    case PB_UNICODE_LOWERCASE_LETTER:
+	    case PB_UNICODE_MODIFIER_LETTER:
+	    case PB_UNICODE_OTHER_LETTER:
+	    case PB_UNICODE_TITLECASE_LETTER:
+	    case PB_UNICODE_UPPERCASE_LETTER:
 	      current_word_type = WordLetters;
 	      last_word_letter = wc;
 	      attrs[i].is_word_start = TRUE;
 	      break;
 
-	    case G_UNICODE_DECIMAL_NUMBER:
-	    case G_UNICODE_LETTER_NUMBER:
-	    case G_UNICODE_OTHER_NUMBER:
+	    case PB_UNICODE_DECIMAL_NUMBER:
+	    case PB_UNICODE_LETTER_NUMBER:
+	    case PB_UNICODE_OTHER_NUMBER:
 	      current_word_type = WordNumbers;
 	      last_word_letter = wc;
 	      attrs[i].is_word_start = TRUE;
@@ -1896,12 +1897,12 @@ default_break (const char    *text,
 
         switch ((int)type)
           {
-          case G_UNICODE_SPACE_SEPARATOR:
-          case G_UNICODE_LINE_SEPARATOR:
-          case G_UNICODE_PARAGRAPH_SEPARATOR:
+          case PB_UNICODE_SPACE_SEPARATOR:
+          case PB_UNICODE_LINE_SEPARATOR:
+          case PB_UNICODE_PARAGRAPH_SEPARATOR:
             space_or_hyphen = TRUE;
             break;
-          case G_UNICODE_CONTROL:
+          case PB_UNICODE_CONTROL:
             if (wc == '\t' || wc == '\n' || wc == '\r' || wc == '\f')
               space_or_hyphen = TRUE;
             break;
@@ -1948,9 +1949,9 @@ default_break (const char    *text,
 
       /* wc might not be a valid Unicode base character, but really all we
        * need to know is the last non-combining character */
-      if (type != G_UNICODE_SPACING_MARK &&
-	  type != G_UNICODE_ENCLOSING_MARK &&
-	  type != G_UNICODE_NON_SPACING_MARK)
+      if (type != PB_UNICODE_SPACING_MARK &&
+	  type != PB_UNICODE_ENCLOSING_MARK &&
+	  type != PB_UNICODE_NON_SPACING_MARK)
 	base_character = wc;
     }
 
@@ -2064,7 +2065,7 @@ remove_breaks_from_range (const char   *text,
         log_attrs[pos].is_line_break = FALSE;
 
       ch = g_utf8_get_char (p);
-      bt = g_unichar_break_type (ch);
+      bt = pb_unichar_break_type (ch);
       FIX_BREAK_TYPE (bt, ch);
 
       /* Hyphens and visible word dividers */
@@ -2080,11 +2081,11 @@ remove_breaks_from_range (const char   *text,
          ch == 0x007C;
 
       /* ZWS sequence */
-      if (after_zws && bt != G_UNICODE_BREAK_SPACE)
+      if (after_zws && bt != PB_UNICODE_BREAK_SPACE)
         log_attrs[pos].is_line_break = TRUE;
 
-      after_zws = bt == G_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
-                  (bt == G_UNICODE_BREAK_SPACE && after_zws);
+      after_zws = bt == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
+                  (bt == PB_UNICODE_BREAK_SPACE && after_zws);
     }
 }
 
