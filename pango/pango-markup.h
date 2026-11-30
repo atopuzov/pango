@@ -27,15 +27,26 @@
 G_BEGIN_DECLS
 
 
-PANGO_AVAILABLE_IN_1_32
-GMarkupParseContext * pango_markup_parser_new    (gunichar               accel_marker);
+typedef struct _PangoMarkupParser PangoMarkupParser;
 
 PANGO_AVAILABLE_IN_1_32
-gboolean              pango_markup_parser_finish (GMarkupParseContext   *context,
-                                                  PangoAttrList        **attr_list,
-                                                  char                 **text,
-                                                  gunichar              *accel_char,
-                                                  GError               **error);
+PangoMarkupParser * pango_markup_parser_new    (gunichar               accel_marker);
+
+PANGO_AVAILABLE_IN_ALL
+gboolean            pango_markup_parser_feed   (PangoMarkupParser     *parser,
+                                                const char            *text,
+                                                gssize                 length,
+                                                GError               **error);
+
+PANGO_AVAILABLE_IN_1_32
+gboolean            pango_markup_parser_finish (PangoMarkupParser     *parser,
+                                                PangoAttrList        **attr_list,
+                                                char                 **text,
+                                                gunichar              *accel_char,
+                                                GError               **error);
+
+PANGO_AVAILABLE_IN_ALL
+void                pango_markup_parser_free   (PangoMarkupParser     *parser);
 
 PANGO_AVAILABLE_IN_ALL
 gboolean               pango_parse_markup        (const char            *markup_text,

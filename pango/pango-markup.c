@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-markup-parser-private.h"
 #include <string.h>
 #include <stdlib.h>
 #include <errno.h>
@@ -89,74 +90,74 @@ typedef gboolean (*TagParseFunc) (MarkupData            *md,
 				  OpenTag               *tag,
 				  const gchar          **names,
 				  const gchar          **values,
-				  GMarkupParseContext   *context,
+				  PangoMarkupParser   *context,
 				  PangoError               **error);
 
 static gboolean b_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean big_parse_func      (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean span_parse_func     (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean i_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean markup_parse_func   (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean s_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean sub_parse_func      (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean sup_parse_func      (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean small_parse_func    (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean tt_parse_func       (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 static gboolean u_parse_func        (MarkupData           *md,
 				     OpenTag              *tag,
 				     const gchar         **names,
 				     const gchar         **values,
-				     GMarkupParseContext  *context,
+				     PangoMarkupParser  *context,
 				     PangoError              **error);
 
 static double
@@ -328,7 +329,7 @@ markup_data_close_tag (MarkupData *md)
 }
 
 static void
-start_element_handler  (GMarkupParseContext *context,
+start_element_handler  (PangoMarkupParser *context,
 			const gchar         *element_name,
 			const gchar        **attribute_names,
 			const gchar        **attribute_values,
@@ -388,12 +389,12 @@ start_element_handler  (GMarkupParseContext *context,
     {
       gint line_number, char_number;
 
-      g_markup_parse_context_get_position (context,
+      pb_markup_parse_context_get_position (context,
 					   &line_number, &char_number);
 
       pb_set_error (error,
-		   G_MARKUP_ERROR,
-		   G_MARKUP_ERROR_UNKNOWN_ELEMENT,
+		   PANGO_ERROR_DOMAIN_MARKUP,
+		   PANGO_MARKUP_ERROR_UNKNOWN_ELEMENT,
 		   _("Unknown tag '%s' on line %d char %d"),
 		   element_name,
 		   line_number, char_number);
@@ -416,7 +417,7 @@ start_element_handler  (GMarkupParseContext *context,
 }
 
 static void
-end_element_handler    (GMarkupParseContext *context PB_UNUSED,
+end_element_handler    (PangoMarkupParser *context PB_UNUSED,
 			const gchar         *element_name PB_UNUSED,
 			gpointer             user_data,
 			PangoError             **error PB_UNUSED)
@@ -425,7 +426,7 @@ end_element_handler    (GMarkupParseContext *context PB_UNUSED,
 }
 
 static void
-text_handler           (GMarkupParseContext *context PB_UNUSED,
+text_handler           (PangoMarkupParser *context PB_UNUSED,
 			const gchar         *text,
 			gsize                text_len,
 			gpointer             user_data,
@@ -540,12 +541,10 @@ xml_isspace (char c)
   return c == ' ' || c == '\t' || c == '\n' || c == '\r';
 }
 
-static const GMarkupParser pango_markup_parser = {
+static const PbMarkupCallbacks pango_markup_parser = {
   start_element_handler,
   end_element_handler,
-  text_handler,
-  NULL,
-  NULL
+  text_handler
 };
 
 static void
@@ -562,13 +561,13 @@ destroy_markup_data (MarkupData *md)
   pb_free (md);
 }
 
-static GMarkupParseContext *
+static PangoMarkupParser *
 pango_markup_parser_new_internal (char       accel_marker,
 				  PangoError   **error,
 				  gboolean   want_attr_list)
 {
   MarkupData *md;
-  GMarkupParseContext *context;
+  PangoMarkupParser *context;
 
   md = pb_new (MarkupData, 1);
 
@@ -590,12 +589,11 @@ pango_markup_parser_new_internal (char       accel_marker,
   md->tag_stack = NULL;
   md->to_apply = NULL;
 
-  context = g_markup_parse_context_new (&pango_markup_parser,
-					0, md,
-                                        (GDestroyNotify)destroy_markup_data);
+  context = pb_markup_parse_context_new (&pango_markup_parser, md,
+                                        (PbDestroyNotify) destroy_markup_data);
 
-  if (!g_markup_parse_context_parse (context, "<markup>", -1, error))
-    pb_clear_pointer (&context, g_markup_parse_context_free);
+  if (!pb_markup_parse_context_parse (context, "<markup>", -1, error))
+    pb_clear_pointer (&context, pb_markup_parse_context_free);
 
   return context;
 }
@@ -639,7 +637,7 @@ pango_parse_markup (const char                 *markup_text,
 		    gunichar                   *accel_char,
 		    PangoError                    **error)
 {
-  GMarkupParseContext *context = NULL;
+  PangoMarkupParser *context = NULL;
   gboolean ret = FALSE;
   const char *p;
   const char *end;
@@ -658,7 +656,7 @@ pango_parse_markup (const char                 *markup_text,
                                               error,
                                               (attr_list != NULL));
 
-  if (!g_markup_parse_context_parse (context,
+  if (!pb_markup_parse_context_parse (context,
                                      markup_text,
                                      length,
                                      error))
@@ -675,7 +673,7 @@ pango_parse_markup (const char                 *markup_text,
 
  out:
   if (context != NULL)
-    g_markup_parse_context_free (context);
+    pb_markup_parse_context_free (context);
   return ret;
 }
 
@@ -697,24 +695,62 @@ pango_parse_markup (const char                 *markup_text,
  * when calling [func@markup_parser_finish]. Two @accel_marker characters
  * following each other produce a single literal @accel_marker character.
  *
- * To feed markup to the parser, use [method@GLib.MarkupParseContext.parse]
- * on the returned [struct@GLib.MarkupParseContext]. When done with feeding markup
- * to the parser, use [func@markup_parser_finish] to get the data out
- * of it, and then use [method@GLib.MarkupParseContext.free] to free it.
+ * To feed markup to the parser, use [func@markup_parser_feed]. When done
+ * with feeding markup to the parser, use [func@markup_parser_finish] to get
+ * the data out of it, and then use [func@markup_parser_free] to free it.
  *
  * This function is designed for applications that read Pango markup
  * from streams. To simply parse a string containing Pango markup,
  * the [func@Pango.parse_markup] API is recommended instead.
  *
- * Return value: (transfer none): a `GMarkupParseContext` that should be
+ * Return value: (transfer none): a `PangoMarkupParser` that should be
  * destroyed with [method@GLib.MarkupParseContext.free].
  *
  * Since: 1.31.0
  **/
-GMarkupParseContext *
+PangoMarkupParser *
 pango_markup_parser_new (gunichar accel_marker)
 {
   return pango_markup_parser_new_internal (accel_marker, NULL, TRUE);
+}
+
+/**
+ * pango_markup_parser_feed:
+ * @parser: a parser from [func@markup_parser_new]
+ * @text: a chunk of markup
+ * @length: the length of @text in bytes, or -1 if @text ends with a null byte
+ * @error: address of return location for errors
+ *
+ * Gives some markup to the parser.
+ *
+ * The chunks do not need to be complete elements. After an error, do not
+ * feed the parser again.
+ *
+ * Return value: %FALSE if @error is set, otherwise %TRUE
+ */
+gboolean
+pango_markup_parser_feed (PangoMarkupParser  *parser,
+                          const char         *text,
+                          gssize              length,
+                          PangoError        **error)
+{
+  pb_return_val_if_fail (parser != NULL, FALSE);
+  pb_return_val_if_fail (text != NULL, FALSE);
+
+  return pb_markup_parse_context_parse (parser, text, length, error);
+}
+
+/**
+ * pango_markup_parser_free:
+ * @parser: (nullable): a parser from [func@markup_parser_new]
+ *
+ * Frees a markup parser and the data in it.
+ */
+void
+pango_markup_parser_free (PangoMarkupParser *parser)
+{
+  if (parser)
+    pb_markup_parse_context_free (parser);
 }
 
 /**
@@ -727,9 +763,9 @@ pango_markup_parser_new (gunichar accel_marker)
  *
  * Finishes parsing markup.
  *
- * After feeding a Pango markup parser some data with [method@GLib.MarkupParseContext.parse],
+ * After feeding a Pango markup parser some data with [func@markup_parser_feed],
  * use this function to get the list of attributes and text out of the
- * markup. This function will not free @context, use [method@GLib.MarkupParseContext.free]
+ * markup. This function will not free @parser, use [func@markup_parser_free]
  * to do so.
  *
  * Return value: %FALSE if @error is set, otherwise %TRUE
@@ -737,23 +773,23 @@ pango_markup_parser_new (gunichar accel_marker)
  * Since: 1.31.0
  */
 gboolean
-pango_markup_parser_finish (GMarkupParseContext   *context,
+pango_markup_parser_finish (PangoMarkupParser   *context,
                             PangoAttrList        **attr_list,
                             char                 **text,
                             gunichar              *accel_char,
                             PangoError               **error)
 {
   gboolean ret = FALSE;
-  MarkupData *md = g_markup_parse_context_get_user_data (context);
+  MarkupData *md = pb_markup_parse_context_get_user_data (context);
   PangoSList *tmp_list;
 
-  if (!g_markup_parse_context_parse (context,
+  if (!pb_markup_parse_context_parse (context,
                                      "</markup>",
                                      -1,
                                      error))
     goto out;
 
-  if (!g_markup_parse_context_end_parse (context, error))
+  if (!pb_markup_parse_context_end_parse (context, error))
     goto out;
 
   if (md->attr_list)
@@ -799,18 +835,18 @@ pango_markup_parser_finish (GMarkupParseContext   *context,
 
 static void
 set_bad_attribute (PangoError             **error,
-		   GMarkupParseContext *context,
+		   PangoMarkupParser *context,
 		   const char          *element_name,
 		   const char          *attribute_name)
 {
   gint line_number, char_number;
 
-  g_markup_parse_context_get_position (context,
+  pb_markup_parse_context_get_position (context,
 				       &line_number, &char_number);
 
   pb_set_error (error,
-	       G_MARKUP_ERROR,
-	       G_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
+	       PANGO_ERROR_DOMAIN_MARKUP,
+	       PANGO_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
 	       _("Tag '%s' does not support attribute '%s' on line %d char %d"),
 	       element_name,
 	       attribute_name,
@@ -838,7 +874,7 @@ b_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("b");
@@ -851,7 +887,7 @@ big_parse_func      (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("big");
@@ -970,8 +1006,8 @@ span_parse_int (const char *attr_name,
   if (!_pango_scan_int (&end, val) || *end != '\0')
     {
       pb_set_error (error,
-		   G_MARKUP_ERROR,
-		   G_MARKUP_ERROR_INVALID_CONTENT,
+		   PANGO_ERROR_DOMAIN_MARKUP,
+		   PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
 		     "on line %d could not be parsed; "
 		     "should be an integer, not '%s'"),
@@ -993,8 +1029,8 @@ span_parse_float (const char  *attr_name,
   if (errno != 0)
     {
       pb_set_error (error,
-                   G_MARKUP_ERROR,
-                   G_MARKUP_ERROR_INVALID_CONTENT,
+                   PANGO_ERROR_DOMAIN_MARKUP,
+                   PANGO_MARKUP_ERROR_INVALID_CONTENT,
                    _("Value of '%s' attribute on <span> tag "
                      "on line %d could not be parsed; "
                      "should be a number, not '%s'"),
@@ -1025,8 +1061,8 @@ span_parse_boolean (const char *attr_name,
   else
     {
       pb_set_error (error,
-		   G_MARKUP_ERROR,
-		   G_MARKUP_ERROR_INVALID_CONTENT,
+		   PANGO_ERROR_DOMAIN_MARKUP,
+		   PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
 		     "line %d should have one of "
 		     "'true/yes/t/y' or 'false/no/f/n': '%s' is not valid"),
@@ -1048,8 +1084,8 @@ span_parse_color (const char *attr_name,
   if (!pango_color_parse_with_alpha (color, alpha, attr_val))
     {
       pb_set_error (error,
-		   G_MARKUP_ERROR,
-		   G_MARKUP_ERROR_INVALID_CONTENT,
+		   PANGO_ERROR_DOMAIN_MARKUP,
+		   PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
 		     "on line %d could not be parsed; "
 		     "should be a color specification, not '%s'"),
@@ -1085,8 +1121,8 @@ span_parse_alpha (const char  *attr_name,
       else
         {
           pb_set_error (error,
-                       G_MARKUP_ERROR,
-                       G_MARKUP_ERROR_INVALID_CONTENT,
+                       PANGO_ERROR_DOMAIN_MARKUP,
+                       PANGO_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of '%s' attribute on <span> tag "
                          "on line %d could not be parsed; "
                          "should be between 0 and 65536 or a "
@@ -1098,8 +1134,8 @@ span_parse_alpha (const char  *attr_name,
   else
     {
       pb_set_error (error,
-		   G_MARKUP_ERROR,
-		   G_MARKUP_ERROR_INVALID_CONTENT,
+		   PANGO_ERROR_DOMAIN_MARKUP,
+		   PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		   _("Value of '%s' attribute on <span> tag "
 		     "on line %d could not be parsed; "
 		     "should be an integer, not '%s'"),
@@ -1123,8 +1159,8 @@ span_parse_enum (const char *attr_name,
   if (!_pango_parse_enum (type, attr_val, val, FALSE, &possible_values))
     {
       pb_set_error (error,
-		   G_MARKUP_ERROR,
-		   G_MARKUP_ERROR_INVALID_CONTENT,
+		   PANGO_ERROR_DOMAIN_MARKUP,
+		   PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		   _("'%s' is not a valid value for the '%s' "
 		     "attribute on <span> tag, line %d; valid "
 		     "values are %s"),
@@ -1149,8 +1185,8 @@ span_parse_flags (const char  *attr_name,
   if (!pango_parse_flags (type, attr_val, val, &possible_values))
     {
       pb_set_error (error,
-                   G_MARKUP_ERROR,
-                   G_MARKUP_ERROR_INVALID_CONTENT,
+                   PANGO_ERROR_DOMAIN_MARKUP,
+                   PANGO_MARKUP_ERROR_INVALID_CONTENT,
                    _("'%s' is not a valid value for the '%s' "
                      "attribute on <span> tag, line %d; valid "
                      "values are %s or combinations with |"),
@@ -1196,7 +1232,7 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   int line_number, char_number;
@@ -1236,13 +1272,13 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
   const char *segment = NULL;
   const char *font_scale = NULL;
 
-  g_markup_parse_context_get_position (context,
+  pb_markup_parse_context_get_position (context,
 				       &line_number, &char_number);
 
 #define CHECK_DUPLICATE(var) PB_STMT_START{                              \
 	  if ((var) != NULL) {                                          \
-	    pb_set_error (error, G_MARKUP_ERROR,                         \
-			 G_MARKUP_ERROR_INVALID_CONTENT,                \
+	    pb_set_error (error, PANGO_ERROR_DOMAIN_MARKUP,                         \
+			 PANGO_MARKUP_ERROR_INVALID_CONTENT,                \
 			 _("Attribute '%s' occurs twice on <span> tag " \
 			   "on line %d char %d, may only occur once"),  \
 			 names[i], line_number, char_number);           \
@@ -1345,8 +1381,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
 
       if (!found)
 	{
-	  pb_set_error (error, G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
+	  pb_set_error (error, PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_UNKNOWN_ATTRIBUTE,
 		       _("Attribute '%s' is not allowed on the <span> tag "
 			 "on line %d char %d"),
 		       names[i], line_number, char_number);
@@ -1407,8 +1443,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
 	{
 	  pb_set_error (error,
-		       G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_INVALID_CONTENT,
+		       PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		       _("Value of 'size' attribute on <span> tag on line %d "
 			 "could not be parsed; should be an integer, or a "
 			 "string such as 'small', not '%s'"),
@@ -1426,8 +1462,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
 	{
 	  pb_set_error (error,
-		       G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_INVALID_CONTENT,
+		       PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'style' attribute "
 			 "on <span> tag, line %d; valid values are "
 			 "'normal', 'oblique', 'italic'"),
@@ -1446,8 +1482,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
 	{
 	  pb_set_error (error,
-		       G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_INVALID_CONTENT,
+		       PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'weight' "
 			 "attribute on <span> tag, line %d; valid "
 			 "values are for example 'light', 'ultrabold' or a number"),
@@ -1465,8 +1501,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
 	{
 	  pb_set_error (error,
-		       G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_INVALID_CONTENT,
+		       PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'variant' "
 			 "attribute on <span> tag, line %d; valid values are "
 			 "'normal', 'smallcaps'"),
@@ -1484,8 +1520,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
 	{
 	  pb_set_error (error,
-		       G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_INVALID_CONTENT,
+		       PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'stretch' "
 			 "attribute on <span> tag, line %d; valid "
 			 "values are for example 'condensed', "
@@ -1504,8 +1540,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
         {
           pb_set_error (error,
-                       G_MARKUP_ERROR,
-                       G_MARKUP_ERROR_INVALID_CONTENT,
+                       PANGO_ERROR_DOMAIN_MARKUP,
+                       PANGO_MARKUP_ERROR_INVALID_CONTENT,
                        _("'%s' is not a valid value for the 'width' "
                          "attribute on <span> tag, line %d; valid "
                          "values are for example 'ultra-condensed', 'semi-expanded' or a number"),
@@ -1610,8 +1646,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       if (gr == PANGO_GRAVITY_AUTO)
         {
 	  pb_set_error (error,
-		       G_MARKUP_ERROR,
-		       G_MARKUP_ERROR_INVALID_CONTENT,
+		       PANGO_ERROR_DOMAIN_MARKUP,
+		       PANGO_MARKUP_ERROR_INVALID_CONTENT,
 		       _("'%s' is not a valid value for the 'gravity' "
 			 "attribute on <span> tag, line %d; valid "
 			 "values are for example 'south', 'east', "
@@ -1690,8 +1726,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       if (!parse_length (rise, &n))
         {
           pb_set_error (error,
-                       G_MARKUP_ERROR,
-                       G_MARKUP_ERROR_INVALID_CONTENT,
+                       PANGO_ERROR_DOMAIN_MARKUP,
+                       PANGO_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of 'rise' attribute on <span> tag on line %d "
                          "could not be parsed; should be an integer, or a "
                          "string such as '5.5pt', not '%s'"),
@@ -1713,8 +1749,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
         {
           pb_set_error (error,
-                       G_MARKUP_ERROR,
-                       G_MARKUP_ERROR_INVALID_CONTENT,
+                       PANGO_ERROR_DOMAIN_MARKUP,
+                       PANGO_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of 'baseline_shift' attribute on <span> tag on line %d "
                          "could not be parsed; should be 'superscript' or 'subscript' or "
                          "an integer, or a string such as '5.5pt', not '%s'"),
@@ -1797,8 +1833,8 @@ span_parse_func     (MarkupData            *md PB_UNUSED,
       else
         {
           pb_set_error (error,
-                       G_MARKUP_ERROR,
-                       G_MARKUP_ERROR_INVALID_CONTENT,
+                       PANGO_ERROR_DOMAIN_MARKUP,
+                       PANGO_MARKUP_ERROR_INVALID_CONTENT,
                        _("Value of 'segment' attribute on <span> tag on line %d "
                          "could not be parsed; should be one of 'word' or "
                          "'sentence', not '%s'"),
@@ -1819,7 +1855,7 @@ i_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("i");
@@ -1833,7 +1869,7 @@ markup_parse_func (MarkupData            *md PB_UNUSED,
 		   OpenTag               *tag PB_UNUSED,
 		   const gchar          **names PB_UNUSED,
 		   const gchar          **values PB_UNUSED,
-		   GMarkupParseContext   *context PB_UNUSED,
+		   PangoMarkupParser   *context PB_UNUSED,
 		   PangoError               **error PB_UNUSED)
 {
   /* We don't do anything with this tag at the moment. */
@@ -1847,7 +1883,7 @@ s_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("s");
@@ -1861,7 +1897,7 @@ sub_parse_func      (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("sub");
@@ -1877,7 +1913,7 @@ sup_parse_func      (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("sup");
@@ -1893,7 +1929,7 @@ small_parse_func    (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("small");
@@ -1913,7 +1949,7 @@ tt_parse_func       (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("tt");
@@ -1928,7 +1964,7 @@ u_parse_func        (MarkupData            *md PB_UNUSED,
 		     OpenTag               *tag,
 		     const gchar          **names,
 		     const gchar          **values PB_UNUSED,
-		     GMarkupParseContext   *context,
+		     PangoMarkupParser   *context,
 		     PangoError               **error)
 {
   CHECK_NO_ATTRS("u");

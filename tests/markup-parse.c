@@ -164,7 +164,7 @@ test_file_incrementally (const gchar *filename, GString *string)
   char *str;
   int start, end;
   gunichar accel = 0;
-  GMarkupParseContext *ctx;
+  PangoMarkupParser *ctx;
 
   g_file_get_contents (filename, &contents, &length, &error);
   g_assert_no_error (error);
@@ -174,7 +174,7 @@ test_file_incrementally (const gchar *filename, GString *string)
   ret = TRUE;
   for (int i = 0; i < length; i++)
     {
-      ret = g_markup_parse_context_parse (ctx, &contents[i], 1, &error);
+      ret = pango_markup_parser_feed (ctx, &contents[i], 1, &error);
       if (!ret)
         break;
     }
@@ -216,7 +216,7 @@ test_file_incrementally (const gchar *filename, GString *string)
       g_error_free (error);
     }
 
-  g_markup_parse_context_free (ctx);
+  pango_markup_parser_free (ctx);
 }
 
 static void
