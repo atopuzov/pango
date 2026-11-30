@@ -148,9 +148,11 @@ def main():
     w('typedef struct\n{\n  const char        *name;\n  unsigned int       n_values;\n  const PbEnumValue *values;\n} PbEnumTable;\n\n')
     w('PB_PRIVATE const PbEnumValue *pb_enum_get_value         (const PbEnumTable *table, int value);\n')
     w('PB_PRIVATE const PbEnumValue *pb_enum_get_value_by_nick (const PbEnumTable *table, const char *nick);\n\n')
-    w('#define PB_ENUM_TABLE(Type) (&pb_enum_table_##Type)\n\n')
+    w('/* A function gives the table. A data symbol that is exported from a DLL needs dllimport\n'
+      ' * in the users on Windows (MSVC). */\n')
+    w('#define PB_ENUM_TABLE(Type) (pb_enum_table_get_##Type ())\n\n')
     for _, name, _ in enums:
-        w('extern PB_PRIVATE const PbEnumTable pb_enum_table_%s;\n' % name)
+        w('PB_PRIVATE const PbEnumTable *pb_enum_table_get_%s (void);\n' % name)
     w('\n#ifdef PB_ENUM_TABLES_DEFINE\n\n')
     for header, name, values in enums:
         w('/* from %s */\n' % header)
@@ -158,7 +160,8 @@ def main():
         for n, nick in values:
             w('  { %s, "%s", "%s" },\n' % (n, n, nick))
         w('};\n\n')
-        w('const PbEnumTable pb_enum_table_%s = {\n  "%s", %d, pb_enum_values_%s\n};\n\n' % (name, name, len(values), name))
+        w('static const PbEnumTable pb_enum_table_%s = {\n  "%s", %d, pb_enum_values_%s\n};\n\n' % (name, name, len(values), name))
+        w('const PbEnumTable *\npb_enum_table_get_%s (void)\n{\n  return &pb_enum_table_%s;\n}\n\n' % (name, name))
     w('#endif /* PB_ENUM_TABLES_DEFINE */\n')
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write(''.join(o))
