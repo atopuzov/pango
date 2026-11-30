@@ -118,3 +118,30 @@ foreach t: tests
     protocol: 'tap',
   )
 endforeach
+
+# Golden renders (Phase 0.4). Baseline PNGs live in tests/golden/<backend>/.
+golden_inputs = meson.project_source_root() / 'utils'
+golden_cflags = []
+golden_backends = []
+if host_system == 'darwin'
+  golden_backends += 'coretext'
+endif
+if build_pangoft2
+  golden_cflags += '-DGOLDEN_HAVE_FC'
+  golden_backends += 'fc'
+endif
+
+golden_render = executable('golden-render', 'golden-render.c',
+                           dependencies: [ libpangocairo_dep ] + (build_pangoft2 ? [ libpangoft2_dep ] : []),
+                           include_directories: root_inc,
+                           c_args: common_cflags + golden_cflags)
+
+foreach backend : golden_backends
+  test('golden-render-' + backend, find_program('python3'),
+       args: [ files('golden-compare.py'), golden_render,
+               backend, meson.current_source_dir() / 'fonts',
+               meson.current_source_dir() / 'golden' / backend,
+               golden_inputs ],
+       env: test_env,
+       suite: 'pango')
+endforeach

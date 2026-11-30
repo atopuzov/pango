@@ -26,8 +26,14 @@ cairo 1.18.6, fontconfig 2.18.4, freetype 26.7.20, pixman 0.46.4, libpng 1.6.59.
 - Phase 0.2 — done
 - Phase 0.3 — done (test-fonts is a known failure) — 5b2450aa
 
+- Phase 0.4 — done (golden renders: `tests/golden/{fc,coretext}`, 23 PNGs each;
+  tests `golden-render-fc` and `golden-render-coretext`; config B runs only
+  the coretext test; PNGs made from unmodified library code)
+- Phase 0.5 — done
+
 ## Known issues / deviations
 - test-fonts fails on unmodified code (fontconfig version differences, see above).
+- `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
 ## Unverified changes
 (none yet)
