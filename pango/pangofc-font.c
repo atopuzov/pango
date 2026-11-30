@@ -127,8 +127,7 @@ pango_fc_font_finalize (PangoObject *object)
   PangoFcFontPrivate *priv = fcfont->priv;
   PangoFontMap *fontmap;
 
-  pb_slist_foreach (fcfont->metrics_by_lang, (PbFunc)free_metrics_info, NULL);
-  pb_slist_free (fcfont->metrics_by_lang);
+  pb_slist_free_full (fcfont->metrics_by_lang, (PbDestroyNotify)free_metrics_info);
 
   fontmap = fcfont->fontmap;
   if (fontmap)

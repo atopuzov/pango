@@ -596,7 +596,8 @@ pango_win32_font_map_init (PangoWin32FontMap *win32fontmap)
 static void
 pango_win32_font_map_fini (PangoWin32FontMap *win32fontmap)
 {
-  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)pango_object_unref, NULL);
+  pb_list_free_full (win32fontmap->freed_fonts->head, (PbDestroyNotify)pango_object_unref);
+  win32fontmap->freed_fonts->head = NULL;
   pb_queue_free (win32fontmap->freed_fonts);
 
   pango_win32_font_cache_free (win32fontmap->font_cache);
@@ -1452,7 +1453,8 @@ _pango_win32_fontmap_cache_remove (PangoFontMap   *fontmap,
 static void
 pango_win32_fontmap_cache_clear (PangoWin32FontMap *win32fontmap)
 {
-  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)pango_object_unref, NULL);
+  pb_list_free_full (win32fontmap->freed_fonts->head, (PbDestroyNotify)pango_object_unref);
+  win32fontmap->freed_fonts->head = NULL;
   pb_queue_free (win32fontmap->freed_fonts);
   win32fontmap->freed_fonts = pb_queue_new ();
 }

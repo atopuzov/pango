@@ -2030,7 +2030,11 @@ pb_slist_free_1 (PangoSList *list)
 void
 pb_slist_free_full (PangoSList *list, PbDestroyNotify free_func)
 {
-  pb_slist_foreach (list, (PbFunc) (void (*) (void)) free_func, NULL);
+  PangoSList *l;
+
+  /* free_func takes one argument: call it with the right type. */
+  for (l = list; l; l = l->next)
+    free_func (l->data);
   pb_slist_free (list);
 }
 
@@ -2242,7 +2246,10 @@ pb_list_free_1 (PangoList *list)
 void
 pb_list_free_full (PangoList *list, PbDestroyNotify free_func)
 {
-  pb_list_foreach (list, (PbFunc) (void (*) (void)) free_func, NULL);
+  PangoList *l;
+
+  for (l = list; l; l = l->next)
+    free_func (l->data);
   pb_list_free (list);
 }
 

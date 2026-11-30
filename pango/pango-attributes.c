@@ -1963,6 +1963,12 @@ pango_attr_list_unref (PangoAttrList *list)
     }
 }
 
+static void *
+copy_attribute_func (const void *attr, void *data)
+{
+  return pango_attribute_copy ((const PangoAttribute *) attr);
+}
+
 /**
  * pango_attr_list_copy:
  * @list: (nullable): a `PangoAttrList`
@@ -1986,7 +1992,7 @@ pango_attr_list_copy (PangoAttrList *list)
   if (!list->attributes || list->attributes->len == 0)
     return new;
 
-  new->attributes = pb_ptr_array_copy (list->attributes, (PbCopyFunc)pango_attribute_copy, NULL);
+  new->attributes = pb_ptr_array_copy (list->attributes, copy_attribute_func, NULL);
 
   return new;
 }

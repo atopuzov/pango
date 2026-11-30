@@ -1131,8 +1131,7 @@ _pango_cairo_font_private_finalize (PangoCairoFontPrivate *cf_priv)
     pb_free (cf_priv->glyph_extents_cache);
   cf_priv->glyph_extents_cache = NULL;
 
-  pb_slist_foreach (cf_priv->metrics_by_lang, (PbFunc)free_metrics_info, NULL);
-  pb_slist_free (cf_priv->metrics_by_lang);
+  pb_slist_free_full (cf_priv->metrics_by_lang, (PbDestroyNotify)free_metrics_info);
   cf_priv->metrics_by_lang = NULL;
 }
 

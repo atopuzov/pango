@@ -195,8 +195,7 @@ scale_factor (int scale_level, double base)
 static void
 open_tag_free (OpenTag *ot)
 {
-  pb_slist_foreach (ot->attrs, (PbFunc) pango_attribute_destroy, NULL);
-  pb_slist_free (ot->attrs);
+  pb_slist_free_full (ot->attrs, (PbDestroyNotify) pango_attribute_destroy);
   pb_free (ot);
 }
 

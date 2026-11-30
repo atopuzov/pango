@@ -723,8 +723,7 @@ pango_context_get_metrics (PangoContext               *context,
 
   update_metrics_from_items (metrics, language, sample_str, text_len, items);
 
-  pb_list_foreach (items, (PbFunc)pango_item_free, NULL);
-  pb_list_free (items);
+  pb_list_free_full (items, (PbDestroyNotify)pango_item_free);
 
   pango_object_unref (current_fonts);
 

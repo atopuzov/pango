@@ -879,8 +879,7 @@ pango_win32_font_finalize (PangoObject *object)
   if (cache != NULL && win32font->hfont != NULL)
     pango_win32_font_cache_unload (cache, win32font->hfont);
 
-  pb_slist_foreach (win32font->metrics_by_lang, (PbFunc)free_metrics_info, NULL);
-  pb_slist_free (win32font->metrics_by_lang);
+  pb_slist_free_full (win32font->metrics_by_lang, (PbDestroyNotify)free_metrics_info);
 
   pango_win32_font_entry_remove (win32font->win32face, PANGO_FONT (win32font));
   pango_object_unref (win32font->win32face);

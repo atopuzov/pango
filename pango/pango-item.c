@@ -102,8 +102,7 @@ pango_item_free (PangoItem *item)
 
   if (item->analysis.extra_attrs)
     {
-      pb_slist_foreach (item->analysis.extra_attrs, (PbFunc)pango_attribute_destroy, NULL);
-      pb_slist_free (item->analysis.extra_attrs);
+      pb_slist_free_full (item->analysis.extra_attrs, (PbDestroyNotify)pango_attribute_destroy);
     }
 
   if (item->analysis.size_font)
