@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <string.h>
 #include <math.h>
@@ -45,9 +46,9 @@ acquire_buffer (gboolean *free_buffer)
 {
   hb_buffer_t *buffer;
 
-  if (G_LIKELY (G_TRYLOCK (cached_buffer)))
+  if (PB_LIKELY (G_TRYLOCK (cached_buffer)))
     {
-      if (G_UNLIKELY (!cached_buffer))
+      if (PB_UNLIKELY (!cached_buffer))
         cached_buffer = hb_buffer_create ();
 
       buffer = cached_buffer;
@@ -66,7 +67,7 @@ static void
 release_buffer (hb_buffer_t *buffer,
                 gboolean     free_buffer)
 {
-  if (G_LIKELY (!free_buffer))
+  if (PB_LIKELY (!free_buffer))
     {
       hb_buffer_reset (buffer);
       G_UNLOCK (cached_buffer);
@@ -90,7 +91,7 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
                                  void           *font_data,
                                  hb_codepoint_t  unicode,
                                  hb_codepoint_t *glyph,
-                                 void           *user_data G_GNUC_UNUSED)
+                                 void           *user_data PB_UNUSED)
 {
   PangoHbShapeContext *context = (PangoHbShapeContext *) font_data;
 
@@ -209,7 +210,7 @@ static hb_position_t
 pango_hb_font_get_glyph_h_advance (hb_font_t      *font,
                                    void           *font_data,
                                    hb_codepoint_t  glyph,
-                                   void           *user_data G_GNUC_UNUSED)
+                                   void           *user_data PB_UNUSED)
 {
   PangoHbShapeContext *context = (PangoHbShapeContext *) font_data;
 
@@ -266,7 +267,7 @@ static hb_position_t
 pango_hb_font_get_glyph_v_advance (hb_font_t      *font,
                                    void           *font_data,
                                    hb_codepoint_t  glyph,
-                                   void           *user_data G_GNUC_UNUSED)
+                                   void           *user_data PB_UNUSED)
 {
   PangoHbShapeContext *context = (PangoHbShapeContext *) font_data;
 
@@ -286,7 +287,7 @@ pango_hb_font_get_glyph_extents (hb_font_t          *font,
                                  void               *font_data,
                                  hb_codepoint_t      glyph,
                                  hb_glyph_extents_t *extents,
-                                 void               *user_data G_GNUC_UNUSED)
+                                 void               *user_data PB_UNUSED)
 {
   PangoHbShapeContext *context = (PangoHbShapeContext *) font_data;
 
@@ -316,7 +317,7 @@ pango_font_get_hb_font_for_context (PangoFont           *font,
 
   hb_font = pango_font_get_hb_font (font);
 
-  if (G_UNLIKELY (g_once_init_enter (&funcs)))
+  if (PB_UNLIKELY (g_once_init_enter (&funcs)))
     {
       hb_font_funcs_t *f = hb_font_funcs_create ();
 
@@ -346,7 +347,7 @@ pango_font_get_hb_font_for_context (PangoFont           *font,
 static PangoShowFlags
 find_show_flags (const PangoAnalysis *analysis)
 {
-  GSList *l;
+  PangoSList *l;
   PangoShowFlags flags = 0;
 
   for (l = analysis->extra_attrs; l; l = l->next)
@@ -363,7 +364,7 @@ find_show_flags (const PangoAnalysis *analysis)
 static PangoTextTransform
 find_text_transform (const PangoAnalysis *analysis)
 {
-  GSList *l;
+  PangoSList *l;
   PangoTextTransform transform = PANGO_TEXT_TRANSFORM_NONE;
 
   for (l = analysis->extra_attrs; l; l = l->next)
@@ -469,8 +470,8 @@ pango_hb_shape (const char          *item_text,
   int hyphen_index;
   gboolean font_is_color;
 
-  g_return_if_fail (analysis != NULL);
-  g_return_if_fail (analysis->font != NULL);
+  pb_return_if_fail (analysis != NULL);
+  pb_return_if_fail (analysis->font != NULL);
 
   context.show_flags = find_show_flags (analysis);
   hb_font = pango_font_get_hb_font_for_context (analysis->font, &context);
@@ -508,7 +509,7 @@ pango_hb_shape (const char          *item_text,
   if (analysis->flags & PANGO_ANALYSIS_FLAG_NEED_HYPHEN)
     {
       const char *p = paragraph_text + item_offset + item_length;
-      int last_char_len = p - g_utf8_prev_char (p);
+      int last_char_len = p - pb_utf8_prev_char (p);
 
       hyphen_index = item_offset + item_length - last_char_len;
 
@@ -533,22 +534,22 @@ pango_hb_shape (const char          *item_text,
        */
       for (p = paragraph_text + item_offset, i = 0;
            p < paragraph_text + item_offset + item_length;
-           p = g_utf8_next_char (p), i++)
+           p = pb_utf8_next_char (p), i++)
         {
           int index = p - paragraph_text;
-          gunichar ch = g_utf8_get_char (p);
+          gunichar ch = pb_utf8_get_char (p);
           char *str = NULL;
 
           switch (transform)
             {
             case PANGO_TEXT_TRANSFORM_LOWERCASE:
               if (pb_unichar_isalnum (ch))
-                str = pb_utf8_strdown (p, g_utf8_next_char (p) - p);
+                str = pb_utf8_strdown (p, pb_utf8_next_char (p) - p);
               break;
 
             case PANGO_TEXT_TRANSFORM_UPPERCASE:
               if (pb_unichar_isalnum (ch))
-                str = pb_utf8_strup (p, g_utf8_next_char (p) - p);
+                str = pb_utf8_strup (p, pb_utf8_next_char (p) - p);
               break;
 
             case PANGO_TEXT_TRANSFORM_CAPITALIZE:
@@ -558,17 +559,17 @@ pango_hb_shape (const char          *item_text,
 
             case PANGO_TEXT_TRANSFORM_NONE:
             default:
-              g_assert_not_reached ();
+              pb_assert_not_reached ();
             }
 
           if (str)
             {
-              for (const char *q = str; *q; q = g_utf8_next_char (q))
+              for (const char *q = str; *q; q = pb_utf8_next_char (q))
                 {
-                  ch = g_utf8_get_char (q);
+                  ch = pb_utf8_get_char (q);
                   hb_buffer_add (hb_buffer, ch, index);
                 }
-              g_free (str);
+              pb_free (str);
             }
           else
             hb_buffer_add (hb_buffer, ch, index);
@@ -592,7 +593,7 @@ pango_hb_shape (const char          *item_text,
         hb_buffer_add (hb_buffer, '-', hyphen_index);
     }
 
-  pango_analysis_collect_features (analysis, features, G_N_ELEMENTS (features), &num_features);
+  pango_analysis_collect_features (analysis, features, PB_N_ELEMENTS (features), &num_features);
 
   hb_shape (hb_font, hb_buffer, features, num_features);
 
@@ -671,7 +672,7 @@ fallback_shape (const char          *text,
       PangoGlyph glyph;
       PangoRectangle logical_rect;
 
-      wc = g_utf8_get_char (p);
+      wc = pb_utf8_get_char (p);
 
       if (pb_unichar_type (wc) != PB_UNICODE_NON_SPACING_MARK)
         cluster = p - text;
@@ -692,7 +693,7 @@ fallback_shape (const char          *text,
 
       glyphs->log_clusters[i] = cluster;
 
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
     }
 
   if (analysis->level & 1)
@@ -729,8 +730,8 @@ pango_shape_internal (const char          *item_text,
   if (paragraph_length == -1)
     paragraph_length = strlen (paragraph_text);
 
-  g_return_if_fail (paragraph_text <= item_text);
-  g_return_if_fail (paragraph_text + paragraph_length >= item_text + item_length);
+  pb_return_if_fail (paragraph_text <= item_text);
+  pb_return_if_fail (paragraph_text + paragraph_length >= item_text + item_length);
 
   if (analysis->font)
     {
@@ -740,7 +741,7 @@ pango_shape_internal (const char          *item_text,
                       log_attrs, num_chars,
                       glyphs, flags);
 
-      if (G_UNLIKELY (glyphs->num_glyphs == 0))
+      if (PB_UNLIKELY (glyphs->num_glyphs == 0))
         {
           /* If a font has been correctly chosen, but no glyphs are output,
            * there's probably something wrong with the font.
@@ -750,7 +751,7 @@ pango_shape_internal (const char          *item_text,
            * zillions of the message, we set a flag to only err once per
            * font.
            */
-          GQuark warned_quark = g_quark_from_static_string ("pango-shape-fail-warned");
+          PbQuark warned_quark = pb_quark_from_static_string ("pango-shape-fail-warned");
 
           if (!g_object_get_qdata (G_OBJECT (analysis->font), warned_quark))
             {
@@ -761,23 +762,23 @@ pango_shape_internal (const char          *item_text,
               font_name = pango_font_description_to_string (desc);
               pango_font_description_free (desc);
 
-              g_warning ("shaping failure, expect ugly output. font='%s', text='%.*s'",
+              pb_warning ("shaping failure, expect ugly output. font='%s', text='%.*s'",
                          font_name, item_length, item_text);
 
-              g_free (font_name);
+              pb_free (font_name);
 
               g_object_set_qdata (G_OBJECT (analysis->font), warned_quark,
-                                  GINT_TO_POINTER (1));
+                                  PB_INT_TO_PTR (1));
             }
         }
     }
   else
     glyphs->num_glyphs = 0;
 
-  if (G_UNLIKELY (!glyphs->num_glyphs))
+  if (PB_UNLIKELY (!glyphs->num_glyphs))
     {
       fallback_shape (item_text, item_length, analysis, glyphs);
-      if (G_UNLIKELY (!glyphs->num_glyphs))
+      if (PB_UNLIKELY (!glyphs->num_glyphs))
         return;
     }
 
@@ -807,10 +808,10 @@ pango_shape_internal (const char          *item_text,
     }
 
   /* Make sure glyphstring direction conforms to analysis->level */
-  if (G_UNLIKELY ((analysis->level & 1) &&
+  if (PB_UNLIKELY ((analysis->level & 1) &&
                   glyphs->log_clusters[0] < glyphs->log_clusters[glyphs->num_glyphs - 1]))
     {
-      g_warning ("Expected RTL run but got LTR. Fixing.");
+      pb_warning ("Expected RTL run but got LTR. Fixing.");
 
       /* *Fix* it so we don't crash later */
       pango_glyph_string_reverse_range (glyphs, 0, glyphs->num_glyphs);
