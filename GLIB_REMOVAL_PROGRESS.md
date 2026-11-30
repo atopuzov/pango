@@ -14,17 +14,20 @@ cairo 1.18.6, fontconfig 2.18.4, freetype 26.7.20, pixman 0.46.4, libpng 1.6.59.
 - Config A: 24 OK, 1 fail, 4 skip.
 - New passing tests: test-layout, test-layout2, test-no-fonts.
 - Baseline-failing: test-fonts (/fontsets/cantarell, /fontsets/mono,
-  /fontsets/mono2). The test sets `FONTCONFIG_FILE=/etc/fonts/fonts.conf`.
-  That file does not exist on this host (Homebrew uses
-  `/opt/homebrew/etc/fonts/fonts.conf`).
+  /fontsets/mono2). Cause (checked): fontconfig 2.18.4 gives a different
+  font order and adds `@wght=400` to some descriptions, so the output
+  differs from the golden files. Changing `FONTCONFIG_FILE` to the Homebrew
+  path does not fix it (the test loads its own fonts.conf), so the path
+  was NOT changed. The golden files must not be regenerated without your
+  approval.
 
 ## Steps
 - Phase 0.1 — done
 - Phase 0.2 — done
-- Phase 0.3 — done (test-fonts is a known failure)
+- Phase 0.3 — done (test-fonts is a known failure) — 5b2450aa
 
 ## Known issues / deviations
-- test-fonts fails on unmodified code (see above).
+- test-fonts fails on unmodified code (fontconfig version differences, see above).
 
 ## Unverified changes
 (none yet)
