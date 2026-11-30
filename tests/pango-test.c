@@ -20,6 +20,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <time.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 typedef struct
@@ -310,8 +311,10 @@ pango_test_run (void)
           failed++;
           printf ("not ok %d %s\n", number, c->path);
         }
+      else if (current_skip && current_todo)
+        printf ("not ok %d %s # TODO %s\n", number, c->path, current_skip);
       else if (current_skip)
-        printf ("ok %d %s # %s %s\n", number, c->path, current_todo ? "TODO" : "SKIP", current_skip);
+        printf ("ok %d %s # SKIP %s\n", number, c->path, current_skip);
       else
         printf ("ok %d %s\n", number, c->path);
       fflush (stdout);
@@ -414,7 +417,7 @@ pango_test_list_dir (const char *path, PangoError **error)
 
   if (!d)
     {
-      PangoError *err = make_error (PANGO_FILE_ERROR_FAILED, "Failed to open directory '%s': %s", path);
+      PangoError *err = make_error (errno == ENOENT ? PANGO_FILE_ERROR_NOENT : PANGO_FILE_ERROR_FAILED, "Failed to open directory '%s': %s", path);
 
       if (error)
         *error = err;
@@ -446,6 +449,7 @@ pango_test_run_command (const char *const *argv, PangoError **error)
   FILE *p;
   char buf[4096];
   size_t n;
+  int status;
 
   for (int i = 0; argv[i]; i++)
     {
@@ -478,7 +482,22 @@ pango_test_run_command (const char *const *argv, PangoError **error)
 
   while ((n = fread (buf, 1, sizeof buf, p)) > 0)
     pb_string_append_len (out, buf, (ptrdiff_t) n);
-  pclose (p);
+  status = pclose (p);
+
+  /* The shell uses the exit status 127 for a command that it does not find. */
+  if (status != -1 && WIFEXITED (status) && WEXITSTATUS (status) == 127)
+    {
+      PangoError *e = NULL;
+
+      pb_set_error (&e, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOENT,
+                    "Command '%s' not found", argv[0]);
+      if (error)
+        *error = e;
+      else
+        pango_error_free (e);
+      pb_string_free (out, true);
+      return NULL;
+    }
 
   return pb_string_free (out, false);
 }

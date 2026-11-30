@@ -179,3 +179,37 @@ void  pango_test_parse_options (int *argc, char ***argv, const PangoTestOption *
 #ifdef __cplusplus
 }
 #endif
+
+/* Character classes with the rules of GLib's g_unichar_isprint(), etc. */
+static inline bool
+pango_test_unichar_isprint (uint32_t c)
+{
+  PbUnicodeType t = pb_unichar_type (c);
+
+  return !(t == PB_UNICODE_CONTROL || t == PB_UNICODE_FORMAT ||
+           t == PB_UNICODE_UNASSIGNED || t == PB_UNICODE_SURROGATE);
+}
+
+static inline bool
+pango_test_unichar_isspace (uint32_t c)
+{
+  PbUnicodeType t;
+
+  switch (c)
+    {
+    case '\t': case '\n': case '\r': case '\f': case '\v':
+      return true;
+    default:
+      break;
+    }
+
+  t = pb_unichar_type (c);
+  return t == PB_UNICODE_SPACE_SEPARATOR || t == PB_UNICODE_LINE_SEPARATOR ||
+         t == PB_UNICODE_PARAGRAPH_SEPARATOR;
+}
+
+static inline bool
+pango_test_unichar_isgraph (uint32_t c)
+{
+  return pango_test_unichar_isprint (c) && !pango_test_unichar_isspace (c);
+}
