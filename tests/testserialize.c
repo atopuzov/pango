@@ -22,6 +22,7 @@
 
 #include <glib.h>
 #include <pango/pangocairo.h>
+#include "test-error.h"
 #include <pango/pangocairo-fc.h>
 
 static PangoFontMap *generate_font_map (void);
@@ -159,7 +160,7 @@ test_serialize_font (void)
   PangoFont *font2;
   hb_blob_t *bytes;
   hb_blob_t *bytes2;
-  GError *error = NULL;
+  PangoError *error = NULL;
   const char *expected =
     "{\n"
     "  \"description\" : \"Cantarell 20 @wght=600\",\n"
@@ -186,7 +187,7 @@ test_serialize_font (void)
   g_assert_cmpstr (hb_blob_get_data (bytes, NULL), ==, expected);
 
   font2 = pango_font_deserialize (context, bytes, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   g_assert_nonnull (font2);
 
   bytes2 = pango_font_serialize (font2);
@@ -221,7 +222,7 @@ test_serialize_layout_minimal (void)
   PangoContext *context;
   hb_blob_t *bytes;
   PangoLayout *layout;
-  GError *error = NULL;
+  PangoError *error = NULL;
   hb_blob_t *out_bytes;
   const char *str;
 
@@ -231,7 +232,7 @@ test_serialize_layout_minimal (void)
   bytes = hb_blob_create (test, strlen (test) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   g_assert_true (PANGO_IS_LAYOUT (layout));
   g_assert_cmpstr (pango_layout_get_text (layout), ==, "Almost nothing");
   g_assert_null (pango_layout_get_attributes (layout));
@@ -308,7 +309,7 @@ test_serialize_layout_valid (void)
   hb_blob_t *bytes;
   PangoLayout *layout;
   PangoTabArray *tabs;
-  GError *error = NULL;
+  PangoError *error = NULL;
   hb_blob_t *out_bytes;
   char *s;
 
@@ -318,7 +319,7 @@ test_serialize_layout_valid (void)
   bytes = hb_blob_create (test, strlen (test) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   g_assert_true (PANGO_IS_LAYOUT (layout));
   g_assert_cmpstr (pango_layout_get_text (layout), ==, "Some fun with layouts!");
   g_assert_nonnull (pango_layout_get_attributes (layout));
@@ -368,7 +369,7 @@ test_serialize_layout_context (void)
   PangoContext *context;
   hb_blob_t *bytes;
   PangoLayout *layout;
-  GError *error = NULL;
+  PangoError *error = NULL;
 
   fontmap = generate_font_map ();
   context = pango_font_map_create_context (fontmap);
@@ -376,7 +377,7 @@ test_serialize_layout_context (void)
   bytes = hb_blob_create (test, strlen (test) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
 
   layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   g_assert_true (PANGO_IS_LAYOUT (layout));
   g_assert_cmpstr (pango_layout_get_text (layout), ==, "Some fun with layouts!");
 
@@ -454,17 +455,17 @@ test_serialize_layout_invalid (void)
     {
       hb_blob_t *bytes;
       PangoLayout *layout;
-      GError *error = NULL;
+      PangoError *error = NULL;
 
        bytes = hb_blob_create (test[i].json, strlen (test[i].json) + 1, HB_MEMORY_MODE_READONLY, NULL, NULL);
        layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_DEFAULT, &error);
        g_assert_null (layout);
        if (test[i].expected_error)
-         g_assert_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, test[i].expected_error);
+         pango_assert_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, test[i].expected_error);
        else
          g_assert_nonnull (error);
        hb_blob_destroy (bytes);
-       g_clear_error (&error);
+       pango_clear_error (&error);
     }
 
   pango_object_unref (context);
@@ -509,7 +510,7 @@ generate_font_map (void)
   FcConfig *config;
   PangoFontMap *map;
   char *path;
-  gsize len;
+  size_t len;
   char *conf;
 
   dir = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
@@ -519,9 +520,9 @@ generate_font_map (void)
   config = FcConfigCreate ();
 
   path = g_test_build_filename (G_TEST_DIST, "fonts/fonts.conf", NULL);
-  g_file_get_contents (path, &conf, &len, NULL);
+  test_get_file_contents (path, &conf, &len, NULL);
 
-  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, TRUE))
+  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
     g_error ("Failed to parse fontconfig configuration");
 
   g_free (conf);

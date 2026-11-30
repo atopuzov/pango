@@ -23,11 +23,13 @@
 #ifndef __PANGOCAIRO_CORETEXT_H__
 #define __PANGOCAIRO_CORETEXT_H__
 
+#include <pango/pango-version-macros.h>
+
 #include "pangocoretext-private.h"
 #include <pango/pangocairo.h>
 #include <cairo-quartz.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_CAIRO_CORE_TEXT_FONT_MAP       (pango_cairo_core_text_font_map_get_type ())
 #define PANGO_CAIRO_CORE_TEXT_FONT_MAP(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_CORE_TEXT_FONT_MAP, PangoCairoCoreTextFontMap))
@@ -39,8 +41,8 @@ struct _PangoCairoCoreTextFontMap
 {
   PangoCoreTextFontMap parent_instance;
 
-  guint serial;
-  gdouble dpi;
+  unsigned int serial;
+  double dpi;
 };
 
 _PANGO_EXTERN
@@ -50,6 +52,6 @@ PangoCoreTextFont *
 _pango_cairo_core_text_font_new (PangoCairoCoreTextFontMap  *cafontmap,
                                  PangoCoreTextFontKey       *key);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCAIRO_CORETEXT_H__ */

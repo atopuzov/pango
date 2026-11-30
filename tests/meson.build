@@ -173,7 +173,7 @@ test('test-unicode-equiv', test_unicode_equiv,
 foreach t: tests
   name = t[0]
   src = t.get(1, [ '@0@.c'.format(name) ])
-  deps = t.get(2, [ libpango_dep ])
+  deps = t.get(2, [ libpango_dep ]) + [ glib_dep, gobject_dep ]
 
   bin = executable(name, src,
                    dependencies: deps,

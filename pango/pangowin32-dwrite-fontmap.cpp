@@ -61,9 +61,9 @@ pango_win32_init_direct_write (void)
   IDWriteFactory5 *factory5 = NULL;
   IDWriteFactory3 *factory3 = NULL;
   IDWriteFactory *factory = NULL;
-  gboolean failed = FALSE;
-  gboolean have_idwritefactory3 = FALSE;
-  gboolean have_idwritefactory5 = FALSE;
+  bool failed = false;
+  bool have_idwritefactory3 = false;
+  bool have_idwritefactory5 = false;
 
   /* Try to create a IDWriteFactory3 first, which is available on Windows 10+ */
   hr = DWriteCreateFactory (DWRITE_FACTORY_TYPE_SHARED,
@@ -75,11 +75,11 @@ pango_win32_init_direct_write (void)
        * Try to acquire a IDWriteFactory5 object from the IDWriteFactory3 object,
        * which is only available on or after Windows 10 Creators' Update
        */
-      have_idwritefactory3 = TRUE;
+      have_idwritefactory3 = true;
       hr = factory3->QueryInterface (UUID_OF_IDWriteFactory5,
                                      reinterpret_cast<void**> (&factory5));
       if (SUCCEEDED (hr))
-        have_idwritefactory5 = TRUE;
+        have_idwritefactory5 = true;
 
       hr = factory3->QueryInterface (UUID_OF_IDWriteFactory,
                                      reinterpret_cast<void**> (&factory));
@@ -105,7 +105,7 @@ pango_win32_init_direct_write (void)
           if (have_idwritefactory3)
             factory3->Release ();
 
-          failed = TRUE;
+          failed = true;
         }
 
       if (have_idwritefactory3)
@@ -121,7 +121,7 @@ pango_win32_init_direct_write (void)
   else
     {
       pb_error ("DWriteCreateFactory failed with error code %x", (unsigned)hr);
-      failed = TRUE;
+      failed = true;
     }
 
   if (failed)
@@ -221,7 +221,7 @@ pango_win32_dwrite_font_map_add_collection (PangoWin32FontMap     *map,
 
               hr = dwrite_items->gdi_interop->ConvertFontToLOGFONT (font, &lfw, &is_sys_font);
               if (SUCCEEDED (hr))
-                pango_win32_insert_font (map, &lfw, font, FALSE);
+                pango_win32_insert_font (map, &lfw, font, false);
               else
                 {
                   pb_warning ("GDIInterop::ConvertFontToLOGFONT failed with error code %x\n",
@@ -289,7 +289,7 @@ pango_win32_dwrite_font_map_populate (PangoWin32FontMap *map)
       fontset->Release ();
     }
 
-  hr = dwrite_items->dwrite_factory->GetSystemFontCollection (&sys_collection, FALSE);
+  hr = dwrite_items->dwrite_factory->GetSystemFontCollection (&sys_collection, false);
   if (FAILED (hr) || sys_collection == NULL)
     {
       pb_error ("IDWriteFactory::GetSystemFontCollection failed with error code %x\n", (unsigned)hr);
@@ -301,7 +301,7 @@ pango_win32_dwrite_font_map_populate (PangoWin32FontMap *map)
   sys_collection->Release ();
 }
 
-gpointer
+void *
 pango_win32_logfontw_get_dwrite_font (LOGFONTW *logfontw)
 {
   PangoWin32DWriteItems *dwrite_items = pango_win32_get_direct_write_items ();
@@ -317,23 +317,23 @@ pango_win32_logfontw_get_dwrite_font (LOGFONTW *logfontw)
   return font;
 }
 
-gboolean
-pango_win32_dwrite_font_is_monospace (gpointer  dwrite_font,
-                                      gboolean *is_monospace)
+bool
+pango_win32_dwrite_font_is_monospace (void *  dwrite_font,
+                                      bool *is_monospace)
 {
   IDWriteFont *font = static_cast<IDWriteFont *>(dwrite_font);
   IDWriteFont1 *font1 = NULL;
-  gboolean result = FALSE;
+  bool result = false;
 
   if (SUCCEEDED (font->QueryInterface(UUID_OF_IDWriteFont1,
                                       reinterpret_cast<void**>(&font1))))
     {
       *is_monospace = font1->IsMonospacedFont ();
       font1->Release ();
-      result = TRUE;
+      result = true;
     }
   else
-    *is_monospace = FALSE;
+    *is_monospace = false;
 
   return result;
 }
@@ -456,7 +456,7 @@ util_free_to_string (IDWriteLocalizedStrings *strings)
   if (strings->GetCount() > 0)
     {
       UINT32 index = 0;
-      BOOL exists = FALSE;
+      BOOL exists = false;
       UINT32 length = 0;
 
       hr = strings->FindLocaleName (L"en-us", &index, &exists);
@@ -466,7 +466,7 @@ util_free_to_string (IDWriteLocalizedStrings *strings)
       hr = strings->GetStringLength (index, &length);
       if (SUCCEEDED (hr) && length > 0)
         {
-          gunichar2 *string_utf16 = pb_new (gunichar2, length + 1);
+          uint16_t *string_utf16 = pb_new (uint16_t, length + 1);
 
           hr = strings->GetString (index, (wchar_t*) string_utf16, length + 1);
           if (SUCCEEDED (hr))
@@ -558,11 +558,11 @@ pango_win32_font_description_from_logfontw_dwrite (const LOGFONTW *logfontw)
 #define GASP_GRIDFIT 0x0001
 #define GASP_SYMMETRIC_GRIDFIT 0x0004
 
-gboolean
+bool
 pango_win32_dwrite_font_check_is_hinted (PangoWin32Font *font)
 {
   IDWriteFontFace *dwrite_font_face = NULL;
-  gboolean result = FALSE;
+  bool result = false;
 
   dwrite_font_face = (IDWriteFontFace *)pango_win32_font_get_dwrite_font_face (font);
 
@@ -572,7 +572,7 @@ pango_win32_dwrite_font_check_is_hinted (PangoWin32Font *font)
       UINT32 table_size;
       const unsigned char *table_data;
       void *table_ctx;
-      gboolean exists;
+      bool exists;
 
       /* The 'gasp' table may not exist for the font, so no 'gasp' == no hinting */
       if (SUCCEEDED (dwrite_font_face->TryGetFontTable (gasp_tag,
@@ -583,13 +583,13 @@ pango_win32_dwrite_font_check_is_hinted (PangoWin32Font *font)
         {
           if (exists && table_size > 4)
             {
-              guint16 version = DWRITE_NEXT_USHORT (table_data);
+              uint16_t version = DWRITE_NEXT_USHORT (table_data);
 
               if (version == 0 || version == 1)
                 {
-                  guint16 num_ranges = DWRITE_NEXT_USHORT (table_data);
-                  UINT32 max_ranges = (table_size - 4) / (sizeof (guint16) * 2);
-                  guint16 i = 0;
+                  uint16_t num_ranges = DWRITE_NEXT_USHORT (table_data);
+                  UINT32 max_ranges = (table_size - 4) / (sizeof (uint16_t) * 2);
+                  uint16_t i = 0;
 
                   if (num_ranges > max_ranges)
                     num_ranges = max_ranges;
@@ -597,12 +597,12 @@ pango_win32_dwrite_font_check_is_hinted (PangoWin32Font *font)
                   for (i = 0; i < num_ranges; i++)
                     {
                       PB_UNUSED
-                      guint16 ppem = DWRITE_NEXT_USHORT (table_data);
-                      guint16 behavior = DWRITE_NEXT_USHORT (table_data);
+                      uint16_t ppem = DWRITE_NEXT_USHORT (table_data);
+                      uint16_t behavior = DWRITE_NEXT_USHORT (table_data);
 
                       if (behavior & (GASP_GRIDFIT | GASP_SYMMETRIC_GRIDFIT))
                         {
-                          result = TRUE;
+                          result = true;
                           break;
                         }
                     }
@@ -641,7 +641,7 @@ pango_win32_font_create_hb_face_dwrite (PangoWin32Font *font)
                             &key,
                              face,
                              (hb_destroy_func_t) pango_win32_dwrite_font_face_release,
-                             TRUE);
+                             true);
     }
 
   return hb_face;
@@ -649,7 +649,7 @@ pango_win32_font_create_hb_face_dwrite (PangoWin32Font *font)
 #endif
 
 /* the following items require items from dwrite_3.h */
-static gboolean
+static bool
 add_custom_font_factory5 (PangoFontMap     *font_map,
                           IDWriteFactory5  *factory5,
                           const char       *filepath,
@@ -665,7 +665,7 @@ add_custom_font_factory5 (PangoFontMap     *font_map,
     {
       pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Failed to convert file path %s to UTF-16", filepath);
-      return FALSE;
+      return false;
     }
 
   if (font_set_builder == NULL)
@@ -722,7 +722,7 @@ out:
   return SUCCEEDED (hr);
 }
 
-static gboolean
+static bool
 add_custom_font_factory3 (PangoFontMap     *font_map,
                           IDWriteFactory3  *factory3,
                           const char       *filepath,
@@ -732,7 +732,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
   IDWriteFontFile *font_file = NULL;
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (font_map);
   wchar_t *filepath_w = reinterpret_cast<wchar_t*> (pb_utf8_to_utf16 (filepath, -1, NULL, NULL, error));
-  gboolean supported;
+  bool supported;
   DWRITE_FONT_FILE_TYPE file_type;
   UINT32 num_fonts;
   IDWriteFontSetBuilder *font_set_builder = (IDWriteFontSetBuilder *) win32fontmap->font_set_builder;
@@ -741,7 +741,7 @@ add_custom_font_factory3 (PangoFontMap     *font_map,
     {
       pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Failed to convert file path %s to UTF-16", filepath);
-      return FALSE;
+      return false;
     }
 
   if (font_set_builder == NULL)
@@ -823,15 +823,15 @@ out:
   return *error == NULL;
 }
 
-gboolean
+bool
 pango_win32_dwrite_add_font_file (PangoFontMap *font_map,
                                   const char   *font_file_path,
                                   PangoError      **error)
 {
-  gboolean succeeded = FALSE;
+  bool succeeded = false;
   PangoWin32DWriteItems *dwrite_items;
 
-  pb_return_val_if_fail (font_file_path != NULL, FALSE);
+  pb_return_val_if_fail (font_file_path != NULL, false);
 
   if (!pb_file_exists (font_file_path))
     {
@@ -841,7 +841,7 @@ pango_win32_dwrite_add_font_file (PangoFontMap *font_map,
                    "Specified font file '%s' does not exist",
                    font_file_path);
 
-      return FALSE;
+      return false;
     }
 
   dwrite_items = pango_win32_get_direct_write_items ();
@@ -872,7 +872,7 @@ pango_win32_dwrite_add_font_file (PangoFontMap *font_map,
 }
 
 void
-pango_win32_dwrite_font_face_release (gpointer dwrite_font_face)
+pango_win32_dwrite_font_face_release (void * dwrite_font_face)
 {
   IDWriteFontFace *face = static_cast<IDWriteFontFace *>(dwrite_font_face);
 

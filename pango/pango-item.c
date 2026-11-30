@@ -195,7 +195,7 @@ pango_item_unsplit (PangoItem *orig,
 }
 
 static int
-compare_attr (gconstpointer p1, gconstpointer p2)
+compare_attr (const void * p1, const void * p2)
 {
   const PangoAttribute *a1 = p1;
   const PangoAttribute *a2 = p2;
@@ -265,8 +265,8 @@ pango_item_apply_attrs (PangoItem         *item,
 void
 pango_analysis_collect_features (const PangoAnalysis *analysis,
                                  hb_feature_t        *features,
-                                 guint                length,
-                                 guint               *num_features)
+                                 unsigned int                length,
+                                 unsigned int               *num_features)
 {
   PangoSList *l;
 
@@ -278,8 +278,8 @@ pango_analysis_collect_features (const PangoAnalysis *analysis,
       if (attr->klass->type == PANGO_ATTR_FONT_FEATURES)
         {
           PangoAttrFontFeatures *fattr = (PangoAttrFontFeatures *) attr;
-          const gchar *feat;
-          const gchar *end;
+          const char *feat;
+          const char *end;
           int len;
 
           feat = fattr->features;

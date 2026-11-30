@@ -579,3 +579,37 @@ pango_object_set_data (PangoObject *object, const char *key, void *data)
 {
   pango_object_set_data_full (object, key, data, NULL);
 }
+
+/* ------------------------------------------------------------------ */
+/* Lists and errors                                                    */
+/* ------------------------------------------------------------------ */
+
+void
+pango_slist_free (PangoSList *list)
+{
+  pb_slist_free (list);
+}
+
+void
+pango_slist_free_full (PangoSList *list, PangoDestroyNotify free_func)
+{
+  pb_slist_free_full (list, free_func);
+}
+
+void
+pango_list_free (PangoList *list)
+{
+  pb_list_free (list);
+}
+
+void
+pango_list_free_full (PangoList *list, PangoDestroyNotify free_func)
+{
+  pb_list_free_full (list, free_func);
+}
+
+void
+pango_error_free (PangoError *error)
+{
+  pb_error_free (error);
+}

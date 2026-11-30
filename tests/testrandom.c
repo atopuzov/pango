@@ -19,6 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
+#include <glib.h>
 #include "config.h"
 
 #include <locale.h>
@@ -27,9 +28,9 @@
 #define N_SENTENCES 20
 
 static char **ltr_words;
-static gsize n_ltr_words;
+static size_t n_ltr_words;
 static char **rtl_words;
-static gsize n_rtl_words;
+static size_t n_rtl_words;
 
 static const char *
 random_word (PangoDirection dir)
@@ -54,7 +55,7 @@ static char *
 create_random_sentence (PangoDirection dir)
 {
   GString *string = g_string_new (NULL);
-  gsize i, n_words;
+  size_t i, n_words;
 
   n_words = g_test_rand_int_range (0, 15);
   for (i = 0; i < n_words; i++)
@@ -72,7 +73,7 @@ create_random_sentence (PangoDirection dir)
   if (i > 0)
     g_string_append_c (string, "!.?"[i - 1]);
 
-  return g_string_free (string, FALSE);
+  return g_string_free (string, false);
 }
 
 typedef struct
@@ -83,9 +84,9 @@ typedef struct
 } Size;
 
 static int
-compare_size (gconstpointer a,
-              gconstpointer b,
-              gpointer      unused)
+compare_size (const void * a,
+              const void * b,
+              void *      unused)
 {
   return ((const Size *) a)->set_width - ((const Size *) b)->set_width;
 }
@@ -101,7 +102,7 @@ layout_check_size (PangoLayout *layout,
 }
 
 static void
-test_wrap_char (gconstpointer data)
+test_wrap_char (const void * data)
 {
   PangoDirection dir = GPOINTER_TO_UINT (data);
   PangoFontDescription *desc;
@@ -111,7 +112,7 @@ test_wrap_char (gconstpointer data)
   char *sentence;
   Size min, max;
   Size sizes[100];
-  gsize i, j;
+  size_t i, j;
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
@@ -175,7 +176,7 @@ test_wrap_char (gconstpointer data)
 
 #if 0
 static void
-test_wrap_char_min_width (gconstpointer data)
+test_wrap_char_min_width (const void * data)
 {
   PangoDirection dir = GPOINTER_TO_UINT (data);
   PangoFontDescription *desc;
@@ -184,7 +185,7 @@ test_wrap_char_min_width (gconstpointer data)
   PangoLayout *test_layout, *ref_layout;
   char *sentence, *s;
   GString *ref_string;
-  gsize j;
+  size_t j;
   int test_width, ref_width;
 
   fontmap = pango_cairo_font_map_new ();
@@ -211,7 +212,7 @@ test_wrap_char_min_width (gconstpointer data)
           g_string_append_c (ref_string, '\n');
         }
       pango_layout_set_text (ref_layout, ref_string->str, ref_string->len);
-      g_string_free (ref_string, TRUE);
+      g_string_free (ref_string, true);
       g_free (sentence);
 
       pango_layout_get_size (test_layout, &test_width, NULL);
@@ -234,7 +235,7 @@ load_hunspell_words (const char  *language)
   GBytes *bytes;
   GFile *file;
   char **words;
-  gsize i;
+  size_t i;
 
   path = g_strdup_printf ("/usr/share/myspell/%s.dic", language);
   file = g_file_new_for_path (path);

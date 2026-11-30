@@ -22,12 +22,13 @@
 #ifndef __PANGO_FONTSET_H__
 #define __PANGO_FONTSET_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-coverage.h>
 #include <pango/pango-types.h>
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /*
  * PangoFontset
@@ -57,13 +58,13 @@ typedef struct _PangoFontsetClass   PangoFontsetClass;
  *
  * See [method@Pango.Fontset.foreach].
  *
- * Returns: if %TRUE, stop iteration and return immediately.
+ * Returns: if %true, stop iteration and return immediately.
  *
  * Since: 1.4
  */
-typedef gboolean (*PangoFontsetForeachFunc) (PangoFontset  *fontset,
+typedef bool (*PangoFontsetForeachFunc) (PangoFontset  *fontset,
                                              PangoFont     *font,
-                                             gpointer       user_data);
+                                             void *       user_data);
 
 /**
  * PangoFontset:
@@ -101,13 +102,13 @@ struct _PangoFontsetClass
   /*< public >*/
 
   PangoFont *       (*get_font)     (PangoFontset     *fontset,
-                                     guint             wc);
+                                     unsigned int             wc);
 
   PangoFontMetrics *(*get_metrics)  (PangoFontset     *fontset);
   PangoLanguage *   (*get_language) (PangoFontset     *fontset);
   void              (*foreach)      (PangoFontset           *fontset,
                                      PangoFontsetForeachFunc func,
-                                     gpointer                data);
+                                     void *                data);
 
   /*< private >*/
 
@@ -120,15 +121,15 @@ struct _PangoFontsetClass
 
 PANGO_AVAILABLE_IN_ALL
 PangoFont *             pango_fontset_get_font          (PangoFontset                   *fontset,
-                                                         guint                           wc);
+                                                         unsigned int                           wc);
 PANGO_AVAILABLE_IN_ALL
 PangoFontMetrics *      pango_fontset_get_metrics       (PangoFontset                   *fontset);
 PANGO_AVAILABLE_IN_1_4
 void                    pango_fontset_foreach           (PangoFontset                   *fontset,
                                                          PangoFontsetForeachFunc         func,
-                                                         gpointer                        data);
+                                                         void *                        data);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONTSET_H__ */

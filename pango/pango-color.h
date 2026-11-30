@@ -22,10 +22,11 @@
 #ifndef __PANGO_COLOR_H__
 #define __PANGO_COLOR_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-types.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 typedef struct _PangoColor PangoColor;
@@ -41,9 +42,9 @@ typedef struct _PangoColor PangoColor;
  */
 struct _PangoColor
 {
-  guint16 red;
-  guint16 green;
-  guint16 blue;
+  uint16_t red;
+  uint16_t green;
+  uint16_t blue;
 };
 
 
@@ -54,18 +55,18 @@ PANGO_AVAILABLE_IN_ALL
 void        pango_color_free             (PangoColor       *color);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean    pango_color_parse            (PangoColor       *color,
+bool    pango_color_parse            (PangoColor       *color,
                                           const char       *spec);
 
 PANGO_AVAILABLE_IN_1_46
-gboolean    pango_color_parse_with_alpha (PangoColor       *color,
-                                          guint16          *alpha,
+bool    pango_color_parse_with_alpha (PangoColor       *color,
+                                          uint16_t          *alpha,
                                           const char       *spec);
 
 PANGO_AVAILABLE_IN_1_16
 char       *pango_color_to_string        (const PangoColor *color);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_COLOR_H__ */

@@ -69,7 +69,7 @@ test_itemize_utf8 (void)
 {
   PangoFontMap *fontmap;
   PangoContext *context;
-  GList *result = NULL;
+  PangoList *result = NULL;
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
@@ -77,7 +77,7 @@ test_itemize_utf8 (void)
   result = pango_itemize_with_base_dir (context, PANGO_DIRECTION_LTR, "\xc3\xa1\na", 3, 1, NULL, NULL);
   g_assert_nonnull (result);
 
-  g_list_free_full (result, (PangoDestroyNotify)pango_item_free);
+  pango_list_free_full (result, (PangoDestroyNotify)pango_item_free);
   pango_object_unref (context);
   pango_object_unref (fontmap);
 }
@@ -415,9 +415,9 @@ test_gravity_for_script (void)
     {
       g_assert_true (pango_gravity_get_for_script (tests[i].script, PANGO_GRAVITY_AUTO, PANGO_GRAVITY_HINT_STRONG) == tests[i].gravity);
 
-      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, FALSE, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_NATURAL) == tests[i].gravity_natural);
-      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, FALSE, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_STRONG) == PANGO_GRAVITY_EAST);
-      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, FALSE, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_LINE) == tests[i].gravity_line);
+      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_NATURAL) == tests[i].gravity_natural);
+      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_STRONG) == PANGO_GRAVITY_EAST);
+      g_assert_true (pango_gravity_get_for_script_and_width (tests[i].script, false, PANGO_GRAVITY_EAST, PANGO_GRAVITY_HINT_LINE) == tests[i].gravity_line);
     }
 }
 
@@ -427,7 +427,7 @@ test_fallback_shape (void)
   PangoFontMap *fontmap;
   PangoContext *context;
   const char *text;
-  GList *items, *l;
+  PangoList *items, *l;
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
@@ -465,7 +465,7 @@ test_fallback_shape (void)
       pango_glyph_string_free (glyphs);
     }
 
-  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
+  pango_list_free_full (items, (PangoDestroyNotify)pango_item_free);
 
   pango_object_unref (context);
   pango_object_unref (fontmap);
@@ -571,11 +571,11 @@ test_index_to_x (void)
           PangoLayoutLine *line;
           int x;
           int index2, trailing;
-          gunichar ch;
+          uint32_t ch;
 
           ch = g_utf8_get_char (p);
 
-          pango_layout_index_to_line_x (layout, index, FALSE, &l, NULL);
+          pango_layout_index_to_line_x (layout, index, false, &l, NULL);
           line = pango_layout_get_line (layout, l);
           g_assert_nonnull (line);
 
@@ -592,7 +592,7 @@ test_index_to_x (void)
   pango_object_unref (fontmap);
 }
 
-static gboolean
+static bool
 pango_rectangle_contains (const PangoRectangle *r1,
                           const PangoRectangle *r2)
 {
@@ -873,28 +873,28 @@ test_shape_fragment_flags (void)
   const char *texts[] = { "سلامسلام", "\u0301" };
   PangoFontMap *fontmap;
   PangoContext *context;
-  gboolean saw_break = FALSE;
-  gboolean saw_concat = FALSE;
+  bool saw_break = false;
+  bool saw_concat = false;
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  for (guint t = 0; t < G_N_ELEMENTS (texts); t++)
+  for (unsigned int t = 0; t < G_N_ELEMENTS (texts); t++)
     {
       const char *text = texts[t];
-      GList *items = pango_itemize (context, text, 0, strlen (text), NULL, NULL);
+      PangoList *items = pango_itemize (context, text, 0, strlen (text), NULL, NULL);
       PangoItem *item = items->data;
       PangoGlyphString *glyphs = pango_glyph_string_new ();
       hb_buffer_t *buffer = hb_buffer_create ();
 
       g_assert_null (items->next);
-      for (guint flags = 0; flags < 4; flags++)
+      for (unsigned int flags = 0; flags < 4; flags++)
         {
           PangoShapeFlags shape_flags = PANGO_SHAPE_NONE;
           hb_buffer_flags_t buffer_flags = HB_BUFFER_FLAG_PRODUCE_UNSAFE_TO_CONCAT;
           hb_glyph_info_t *infos;
           hb_glyph_position_t *positions;
-          guint n_glyphs;
+          unsigned int n_glyphs;
 
           if (flags & 1)
             shape_flags |= PANGO_SHAPE_NOT_START_OF_PARAGRAPH;
@@ -917,7 +917,7 @@ test_shape_fragment_flags (void)
           pango_shape_with_flags (text, strlen (text), text, strlen (text),
                                   &item->analysis, glyphs, shape_flags);
           g_assert_cmpint (glyphs->num_glyphs, ==, n_glyphs);
-          for (guint i = 0; i < n_glyphs; i++)
+          for (unsigned int i = 0; i < n_glyphs; i++)
             {
               hb_glyph_flags_t expected = hb_glyph_info_get_glyph_flags (&infos[i]);
               PangoGlyphInfo *glyph = &glyphs->glyphs[i];
@@ -933,7 +933,7 @@ test_shape_fragment_flags (void)
         }
       pango_glyph_string_free (glyphs);
       hb_buffer_destroy (buffer);
-      g_list_free_full (items, (PangoDestroyNotify) pango_item_free);
+      pango_list_free_full (items, (PangoDestroyNotify) pango_item_free);
     }
 
   g_assert_true (saw_break);

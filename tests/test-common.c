@@ -46,11 +46,11 @@
 #include <glib-object.h>
 
 
-char *
-diff_with_file (const char  *file,
-                char        *text,
-                gssize       len,
-                GError     **error)
+static char *
+diff_with_file_glib (const char  *file,
+                     char        *text,
+                     ptrdiff_t    len,
+                     GError     **error)
 {
 #ifdef G_OS_WIN32
   const char *command[] = { "diff", "-u", "-i", "--strip-trailing-cr", file, NULL, NULL };
@@ -101,10 +101,10 @@ done:
   return diff;
 }
 
-char *
-diff_bytes (hb_blob_t  *b1,
-            hb_blob_t  *b2,
-            GError **error)
+static char *
+diff_bytes_glib (hb_blob_t  *b1,
+                 hb_blob_t  *b2,
+                 GError    **error)
 {
   const char *command[] = { "diff", "-u", "-i", NULL, NULL, NULL };
   char *diff = NULL, *tmpfile = NULL, *tmpfile2 = NULL;
@@ -165,17 +165,55 @@ done:
   return diff;
 }
 
-gboolean
+char *
+diff_with_file (const char  *file,
+                char        *text,
+                ptrdiff_t    len,
+                PangoError **error)
+{
+  GError *gerror = NULL;
+  char *diff = diff_with_file_glib (file, text, len, &gerror);
+
+  set_pango_error (error, gerror);
+
+  return diff;
+}
+
+char *
+diff_bytes (hb_blob_t   *b1,
+            hb_blob_t   *b2,
+            PangoError **error)
+{
+  GError *gerror = NULL;
+  char *diff = diff_bytes_glib (b1, b2, &gerror);
+
+  set_pango_error (error, gerror);
+
+  return diff;
+}
+
+GDir *
+test_dir_open (const char *path, PangoError **error)
+{
+  GError *gerror = NULL;
+  GDir *dir = g_dir_open (path, 0, &gerror);
+
+  set_pango_error (error, gerror);
+
+  return dir;
+}
+
+bool
 file_has_prefix (const char  *filename,
                  const char  *str,
-                 GError     **error)
+                 PangoError     **error)
 {
   char *contents;
-  gsize len;
-  gboolean ret;
+  size_t len;
+  bool ret;
 
-  if (!g_file_get_contents (filename, &contents, &len, error))
-    return FALSE;
+  if (!test_get_file_contents (filename, &contents, &len, error))
+    return false;
 
   ret = g_str_has_prefix (contents, str);
 
@@ -207,8 +245,8 @@ print_attr_list (PangoAttrList *attrs, GString *string)
 
   iter = pango_attr_list_get_iterator (attrs);
   do {
-    gint start, end;
-    GSList *list, *l;
+    int start, end;
+    PangoSList *list, *l;
 
     pango_attr_iterator_range (iter, &start, &end);
     g_string_append_printf (string, "range %d %d\n", start, end);
@@ -219,16 +257,16 @@ print_attr_list (PangoAttrList *attrs, GString *string)
         print_attribute (attr, string);
         g_string_append (string, "\n");
       }
-    g_slist_free_full (list, (PangoDestroyNotify)pango_attribute_destroy);
+    pango_slist_free_full (list, (PangoDestroyNotify)pango_attribute_destroy);
   } while (pango_attr_iterator_next (iter));
 
   pango_attr_iterator_destroy (iter);
 }
 
 void
-print_attributes (GSList *attrs, GString *string)
+print_attributes (PangoSList *attrs, GString *string)
 {
-  GSList *l;
+  PangoSList *l;
 
   for (l = attrs; l; l = l->next)
     {
@@ -262,7 +300,7 @@ PangoFontMap *
 get_font_map_with_cantarell (void)
 {
   PangoFontMap *fontmap;
-  GError *error = NULL;
+  PangoError *error = NULL;
   char *path;
 
   fontmap = pango_cairo_font_map_new ();
@@ -274,7 +312,7 @@ get_font_map_with_cantarell (void)
       if (g_test_verbose ())
         g_test_message ("adding %s to font map", path);
       pango_font_map_add_font_file (fontmap, path, &error);
-      g_assert_no_error (error);
+      pango_assert_no_error (error);
       g_free (path);
     }
 

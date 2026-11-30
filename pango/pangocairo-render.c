@@ -41,13 +41,13 @@ struct _PangoCairoRenderer
   PangoRenderer parent_instance;
 
   cairo_t *cr;
-  gboolean do_path;
-  gboolean has_show_text_glyphs;
+  bool do_path;
+  bool has_show_text_glyphs;
   double x_offset, y_offset;
 
   /* house-keeping options */
-  gboolean is_cached_renderer;
-  gboolean cr_had_current_point;
+  bool is_cached_renderer;
+  bool cr_had_current_point;
 };
 
 struct _PangoCairoRendererClass
@@ -62,8 +62,8 @@ set_color (PangoCairoRenderer *crenderer,
 	   PangoRenderPart     part)
 {
   PangoColor *color = pango_renderer_get_color ((PangoRenderer *) (crenderer), part);
-  guint16 a = pango_renderer_get_alpha ((PangoRenderer *) (crenderer), part);
-  gdouble red, green, blue, alpha;
+  uint16_t a = pango_renderer_get_alpha ((PangoRenderer *) (crenderer), part);
+  double red, green, blue, alpha;
 
   if (!a && !color)
     return;
@@ -104,7 +104,7 @@ _pango_cairo_renderer_draw_frame (PangoCairoRenderer *crenderer,
 				  double              width,
 				  double              height,
 				  double              line_width,
-				  gboolean            invalid)
+				  bool            invalid)
 {
   cairo_t *cr = crenderer->cr;
 
@@ -212,7 +212,7 @@ _pango_cairo_renderer_draw_box_glyph (PangoCairoRenderer *crenderer,
 				      PangoGlyphInfo     *gi,
 				      double              cx,
 				      double              cy,
-				      gboolean            invalid)
+				      bool            invalid)
 {
   cairo_save (crenderer->cr);
 
@@ -241,8 +241,8 @@ _pango_cairo_renderer_draw_unknown_glyph (PangoCairoRenderer *crenderer,
   double width, lsb;
   char hexbox_string[2] = { 0, 0 };
   PangoCairoFontHexBoxInfo *hbi;
-  gunichar ch;
-  gboolean invalid_input;
+  uint32_t ch;
+  bool invalid_input;
   const char *p;
   const char *name;
 
@@ -397,7 +397,7 @@ done:
   cairo_restore (crenderer->cr);
 }
 
-static gboolean
+static bool
 pango_cairo_glyph_string_has_unknown_glyphs (PangoGlyphString *glyphs)
 {
   int i;
@@ -405,13 +405,13 @@ pango_cairo_glyph_string_has_unknown_glyphs (PangoGlyphString *glyphs)
   for (i = 0; i < glyphs->num_glyphs; i++)
     {
       if (glyphs->glyphs[i].glyph & PANGO_GLYPH_UNKNOWN_FLAG)
-        return TRUE;
+        return true;
     }
 
-  return FALSE;
+  return false;
 }
 
-static gboolean
+static bool
 pango_cairo_glyph_range_has_unknown_glyphs (PangoGlyphString *glyphs,
                                             int               glyph_start,
                                             int               glyph_end)
@@ -422,17 +422,17 @@ pango_cairo_glyph_range_has_unknown_glyphs (PangoGlyphString *glyphs,
   for (i = glyph_start; i != glyph_end; i += dir)
     {
       if (glyphs->glyphs[i].glyph & PANGO_GLYPH_UNKNOWN_FLAG)
-        return TRUE;
+        return true;
     }
 
-  return FALSE;
+  return false;
 }
 
 static int
 pango_cairo_renderer_count_glyphs (PangoGlyphString *glyphs,
                                    int               glyph_start,
                                    int               glyph_end,
-                                   gboolean          use_hex_box_scaled_font)
+                                   bool          use_hex_box_scaled_font)
 {
   int count = 0;
   int i;
@@ -472,7 +472,7 @@ pango_cairo_renderer_get_glyph_range (int  glyph_start,
     }
 }
 
-static gboolean
+static bool
 pango_cairo_renderer_has_hex_box_scaled_font (PangoCairoRenderer *crenderer,
                                               PangoFont          *font,
                                               PangoGlyphString   *glyphs)
@@ -498,11 +498,11 @@ pango_cairo_renderer_show_text_glyphs_range (PangoRenderer        *renderer,
 					     int                   glyph_end,
 					     cairo_text_cluster_t *clusters,
 					     int                   num_clusters,
-					     gboolean              backward,
+					     bool              backward,
 					     PangoFont            *font,
 					     int                   x,
 					     int                   y,
-					     gboolean              use_hex_box_scaled_font)
+					     bool              use_hex_box_scaled_font)
 {
   PangoCairoRenderer *crenderer = (PangoCairoRenderer *) (renderer);
 
@@ -615,7 +615,7 @@ pango_cairo_renderer_show_text_glyphs (PangoRenderer        *renderer,
 				       PangoGlyphString     *glyphs,
 				       cairo_text_cluster_t *clusters,
 				       int                   num_clusters,
-				       gboolean              backward,
+				       bool              backward,
 				       PangoFont            *font,
 				       int                   x,
 				       int                   y)
@@ -632,7 +632,7 @@ pango_cairo_renderer_show_text_glyphs (PangoRenderer        *renderer,
 					       font,
 					       x,
 					       y,
-					       FALSE);
+					       false);
 }
 
 static void
@@ -645,11 +645,11 @@ pango_cairo_renderer_show_text_glyphs_segment (PangoRenderer        *renderer,
 					       int                   glyph_end,
 					       cairo_text_cluster_t *clusters,
 					       int                   num_clusters,
-					       gboolean              backward,
+					       bool              backward,
 					       PangoFont            *font,
 					       int                   x,
 					       int                   y,
-					       gboolean              use_hex_box_scaled_font)
+					       bool              use_hex_box_scaled_font)
 {
   int range_start, range_end;
 
@@ -682,7 +682,7 @@ pango_cairo_renderer_draw_glyphs (PangoRenderer     *renderer,
 					 NULL, 0,
 					 glyphs,
 					 NULL, 0,
-					 FALSE,
+					 false,
 					 font,
 					 x, y);
 }
@@ -698,12 +698,12 @@ pango_cairo_renderer_draw_glyph_item (PangoRenderer     *renderer,
   PangoFont          *font      = glyph_item->item->analysis.font;
   PangoGlyphString   *glyphs    = glyph_item->glyphs;
   PangoItem          *item      = glyph_item->item;
-  gboolean            backward  = (item->analysis.level & 1) != 0;
+  bool            backward  = (item->analysis.level & 1) != 0;
 
   PangoGlyphItemIter   iter;
   cairo_text_cluster_t *cairo_clusters;
   cairo_text_cluster_t stack_clusters[STACK_ARRAY_LENGTH (cairo_text_cluster_t)];
-  gboolean              use_hex_box_scaled_font;
+  bool              use_hex_box_scaled_font;
   int num_clusters;
 
   if (!crenderer->has_show_text_glyphs || crenderer->do_path)
@@ -712,7 +712,7 @@ pango_cairo_renderer_draw_glyph_item (PangoRenderer     *renderer,
 					     NULL, 0,
 					     glyphs,
 					     NULL, 0,
-					     FALSE,
+					     false,
 					     font,
 					     x, y);
       return;
@@ -728,8 +728,8 @@ pango_cairo_renderer_draw_glyph_item (PangoRenderer     *renderer,
     cairo_clusters = stack_clusters;
 
   {
-    gboolean have_segment = FALSE;
-    gboolean segment_use_hex_box = FALSE;
+    bool have_segment = false;
+    bool segment_use_hex_box = false;
     int segment_start_index = 0;
     int segment_end_index = 0;
     int segment_start_glyph = 0;
@@ -739,7 +739,7 @@ pango_cairo_renderer_draw_glyph_item (PangoRenderer     *renderer,
     if (pango_glyph_item_iter_init_start (&iter, glyph_item, text))
       {
 	do {
-	  gboolean cluster_use_hex_box;
+	  bool cluster_use_hex_box;
 	  int num_bytes, num_glyphs;
 
 	  num_bytes = iter.end_index - iter.start_index;
@@ -773,7 +773,7 @@ pango_cairo_renderer_draw_glyph_item (PangoRenderer     *renderer,
 							     font,
 							     x, y,
 							     segment_use_hex_box);
-	      have_segment = FALSE;
+	      have_segment = false;
 	      num_clusters = 0;
 	    }
 
@@ -782,7 +782,7 @@ pango_cairo_renderer_draw_glyph_item (PangoRenderer     *renderer,
 	      segment_use_hex_box = cluster_use_hex_box;
 	      segment_start_index = iter.start_index;
 	      segment_start_glyph = iter.start_glyph;
-	      have_segment = TRUE;
+	      have_segment = true;
 	    }
 
 	  segment_end_index = iter.end_index;
@@ -997,7 +997,7 @@ pango_cairo_renderer_draw_shape (PangoRenderer  *renderer,
   cairo_t *cr = crenderer->cr;
   PangoLayout *layout;
   PangoCairoShapeRendererFunc shape_renderer;
-  gpointer                    shape_renderer_data;
+  void *                    shape_renderer_data;
   double base_x, base_y;
 
   layout = pango_renderer_get_layout (renderer);
@@ -1056,7 +1056,7 @@ acquire_renderer (void)
       if (PB_UNLIKELY (!cached_renderer))
         {
 	  cached_renderer = pango_object_new (PANGO_TYPE_CAIRO_RENDERER);
-	  cached_renderer->is_cached_renderer = TRUE;
+	  cached_renderer->is_cached_renderer = true;
 	}
 
       renderer = cached_renderer;
@@ -1077,8 +1077,8 @@ release_renderer (PangoCairoRenderer *renderer)
   if (PB_LIKELY (renderer->is_cached_renderer))
     {
       renderer->cr = NULL;
-      renderer->do_path = FALSE;
-      renderer->has_show_text_glyphs = FALSE;
+      renderer->do_path = false;
+      renderer->has_show_text_glyphs = false;
       renderer->x_offset = 0.;
       renderer->y_offset = 0.;
 
@@ -1116,7 +1116,7 @@ static void
 _pango_cairo_do_glyph_string (cairo_t          *cr,
 			      PangoFont        *font,
 			      PangoGlyphString *glyphs,
-			      gboolean          do_path)
+			      bool          do_path)
 {
   PangoCairoRenderer *crenderer = acquire_renderer ();
   PangoRenderer *renderer = (PangoRenderer *) crenderer;
@@ -1162,7 +1162,7 @@ static void
 _pango_cairo_do_glyph_item (cairo_t          *cr,
 			    const char       *text,
 			    PangoGlyphItem   *glyph_item,
-			    gboolean          do_path)
+			    bool          do_path)
 {
   PangoCairoRenderer *crenderer = acquire_renderer ();
   PangoRenderer *renderer = (PangoRenderer *) crenderer;
@@ -1207,7 +1207,7 @@ _pango_cairo_do_glyph_item (cairo_t          *cr,
 static void
 _pango_cairo_do_layout_line (cairo_t          *cr,
 			     PangoLayoutLine  *line,
-			     gboolean          do_path)
+			     bool          do_path)
 {
   PangoCairoRenderer *crenderer = acquire_renderer ();
   PangoRenderer *renderer = (PangoRenderer *) crenderer;
@@ -1226,7 +1226,7 @@ _pango_cairo_do_layout_line (cairo_t          *cr,
 static void
 _pango_cairo_do_layout (cairo_t              *cr,
                         PangoLayout          *layout,
-                        gboolean              do_path,
+                        bool              do_path,
                         PangoRenderComponent  components)
 {
   PangoCairoRenderer *crenderer = acquire_renderer ();
@@ -1251,7 +1251,7 @@ _pango_cairo_do_error_underline (cairo_t *cr,
 				 double   y,
 				 double   width,
 				 double   height,
-				 gboolean do_path)
+				 bool do_path)
 {
   /* We don't use a renderer here, for a simple reason:
    * the only renderer we can get is the default renderer, that
@@ -1293,7 +1293,7 @@ pango_cairo_show_glyph_string (cairo_t          *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (glyphs != NULL);
 
-  _pango_cairo_do_glyph_string (cr, font, glyphs, FALSE);
+  _pango_cairo_do_glyph_string (cr, font, glyphs, false);
 }
 
 
@@ -1326,7 +1326,7 @@ pango_cairo_show_glyph_item (cairo_t          *cr,
   pb_return_if_fail (text != NULL);
   pb_return_if_fail (glyph_item != NULL);
 
-  _pango_cairo_do_glyph_item (cr, text, glyph_item, FALSE);
+  _pango_cairo_do_glyph_item (cr, text, glyph_item, false);
 }
 
 /**
@@ -1348,7 +1348,7 @@ pango_cairo_show_layout_line (cairo_t          *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (line != NULL);
 
-  _pango_cairo_do_layout_line (cr, line, FALSE);
+  _pango_cairo_do_layout_line (cr, line, false);
 }
 
 /**
@@ -1370,7 +1370,7 @@ pango_cairo_show_layout (cairo_t     *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
-  _pango_cairo_do_layout (cr, layout, FALSE, PANGO_RENDER_COMPONENT_ALL);
+  _pango_cairo_do_layout (cr, layout, false, PANGO_RENDER_COMPONENT_ALL);
 }
 
 /**
@@ -1401,7 +1401,7 @@ pango_cairo_show_error_underline (cairo_t *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail ((width >= 0) && (height >= 0));
 
-  _pango_cairo_do_error_underline (cr, x, y, width, height, FALSE);
+  _pango_cairo_do_error_underline (cr, x, y, width, height, false);
 }
 
 /**
@@ -1426,7 +1426,7 @@ pango_cairo_glyph_string_path (cairo_t          *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (glyphs != NULL);
 
-  _pango_cairo_do_glyph_string (cr, font, glyphs, TRUE);
+  _pango_cairo_do_glyph_string (cr, font, glyphs, true);
 }
 
 /**
@@ -1449,7 +1449,7 @@ pango_cairo_layout_line_path (cairo_t          *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (line != NULL);
 
-  _pango_cairo_do_layout_line (cr, line, TRUE);
+  _pango_cairo_do_layout_line (cr, line, true);
 }
 
 /**
@@ -1472,7 +1472,7 @@ pango_cairo_layout_path (cairo_t     *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
-  _pango_cairo_do_layout (cr, layout, TRUE, PANGO_RENDER_COMPONENT_ALL);
+  _pango_cairo_do_layout (cr, layout, true, PANGO_RENDER_COMPONENT_ALL);
 }
 
 /**
@@ -1497,7 +1497,7 @@ pango_cairo_layout_path_for_components (cairo_t              *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
-  _pango_cairo_do_layout (cr, layout, TRUE, components);
+  _pango_cairo_do_layout (cr, layout, true, components);
 }
 /**
  * pango_cairo_error_underline_path:
@@ -1526,5 +1526,5 @@ pango_cairo_error_underline_path (cairo_t *cr,
   pb_return_if_fail (cr != NULL);
   pb_return_if_fail ((width >= 0) && (height >= 0));
 
-  _pango_cairo_do_error_underline (cr, x, y, width, height, TRUE);
+  _pango_cairo_do_error_underline (cr, x, y, width, height, true);
 }

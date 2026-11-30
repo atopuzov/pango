@@ -22,15 +22,17 @@
 #ifndef __PANGO_CONTEXT_PRIVATE_H__
 #define __PANGO_CONTEXT_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-context.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 struct _PangoContext
 {
   PangoObject parent_instance;
-  guint serial;
-  guint fontmap_serial;
+  unsigned int serial;
+  unsigned int fontmap_serial;
 
   PangoLanguage *set_language;
   PangoLanguage *language;
@@ -47,10 +49,10 @@ struct _PangoContext
 
   PangoFontMetrics *metrics;
 
-  gboolean round_glyph_positions;
+  bool round_glyph_positions;
 };
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_CONTEXT_PRIVATE_H__ */
 

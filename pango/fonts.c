@@ -47,11 +47,11 @@ struct _PangoFontDescription
   char *variations;
   char *features;
 
-  guint16 mask;
-  guint static_family : 1;
-  guint static_variations : 1;
-  guint static_features : 1;
-  guint size_is_absolute : 1;
+  uint16_t mask;
+  unsigned int static_family : 1;
+  unsigned int static_variations : 1;
+  unsigned int static_features : 1;
+  unsigned int size_is_absolute : 1;
 
   int size;
 };
@@ -118,7 +118,7 @@ pango_font_description_set_family (PangoFontDescription *desc,
 
   pango_font_description_set_family_static (desc, family ? pb_strdup (family) : NULL);
   if (family)
-    desc->static_family = FALSE;
+    desc->static_family = false;
 }
 
 /**
@@ -149,7 +149,7 @@ pango_font_description_set_family_static (PangoFontDescription *desc,
   if (family)
     {
       desc->family_name = (char *)family;
-      desc->static_family = TRUE;
+      desc->static_family = true;
       desc->mask |= PANGO_FONT_MASK_FAMILY;
     }
   else
@@ -456,13 +456,13 @@ pango_font_description_get_width (const PangoFontDescription *desc)
  */
 void
 pango_font_description_set_size (PangoFontDescription *desc,
-                                 gint                  size)
+                                 int                  size)
 {
   pb_return_if_fail (desc != NULL);
   pb_return_if_fail (size >= 0);
 
   desc->size = size;
-  desc->size_is_absolute = FALSE;
+  desc->size_is_absolute = false;
   desc->mask |= PANGO_FONT_MASK_SIZE;
 }
 
@@ -482,7 +482,7 @@ pango_font_description_set_size (PangoFontDescription *desc,
  *   Use [method@Pango.FontDescription.get_set_fields] to find out
  *   if the field was explicitly set or not.
  */
-gint
+int
 pango_font_description_get_size (const PangoFontDescription *desc)
 {
   pb_return_val_if_fail (desc != NULL, pfd_defaults.size);
@@ -512,7 +512,7 @@ pango_font_description_set_absolute_size (PangoFontDescription *desc,
   pb_return_if_fail (size >= 0);
 
   desc->size = size;
-  desc->size_is_absolute = TRUE;
+  desc->size_is_absolute = true;
   desc->mask |= PANGO_FONT_MASK_SIZE;
 }
 
@@ -533,7 +533,7 @@ pango_font_description_set_absolute_size (PangoFontDescription *desc,
  *
  * Since: 1.8
  */
-gboolean
+bool
 pango_font_description_get_size_is_absolute (const PangoFontDescription *desc)
 {
   pb_return_val_if_fail (desc != NULL, pfd_defaults.size_is_absolute);
@@ -627,7 +627,7 @@ pango_font_description_set_variations_static (PangoFontDescription *desc,
   if (variations)
     {
       desc->variations = (char *)variations;
-      desc->static_variations = TRUE;
+      desc->static_variations = true;
       desc->mask |= PANGO_FONT_MASK_VARIATIONS;
     }
   else
@@ -670,7 +670,7 @@ pango_font_description_set_variations (PangoFontDescription *desc,
 
   pango_font_description_set_variations_static (desc, pb_strdup (variations));
   if (variations)
-    desc->static_variations = FALSE;
+    desc->static_variations = false;
 }
 
 /**
@@ -726,7 +726,7 @@ pango_font_description_set_features_static (PangoFontDescription *desc,
   if (features)
     {
       desc->features = (char *) features;
-      desc->static_features = TRUE;
+      desc->static_features = true;
       desc->mask |= PANGO_FONT_MASK_FEATURES;
     }
   else
@@ -777,7 +777,7 @@ pango_font_description_set_features (PangoFontDescription *desc,
 
   pango_font_description_set_features_static (desc, pb_strdup (features));
   if (features)
-    desc->static_features = FALSE;
+    desc->static_features = false;
 }
 
 /**
@@ -884,7 +884,7 @@ pango_font_description_unset_fields (PangoFontDescription *desc,
   unset_desc = pfd_defaults;
   unset_desc.mask = to_unset;
 
-  pango_font_description_merge_static (desc, &unset_desc, TRUE);
+  pango_font_description_merge_static (desc, &unset_desc, true);
 
   desc->mask &= ~to_unset;
 }
@@ -894,15 +894,15 @@ pango_font_description_unset_fields (PangoFontDescription *desc,
  * @desc: a `PangoFontDescription`
  * @desc_to_merge: (nullable): the `PangoFontDescription` to merge from,
  *   or %NULL
- * @replace_existing: if %TRUE, replace fields in @desc with the
+ * @replace_existing: if %true, replace fields in @desc with the
  *   corresponding values from @desc_to_merge, even if they
  *   are already exist.
  *
  * Merges the fields that are set in @desc_to_merge into the fields in
  * @desc.
  *
- * If @replace_existing is %FALSE, only fields in @desc that
- * are not already set are affected. If %TRUE, then fields that are
+ * If @replace_existing is %false, only fields in @desc that
+ * are not already set are affected. If %true, then fields that are
  * already set will be replaced as well.
  *
  * If @desc_to_merge is %NULL, this function performs nothing.
@@ -910,11 +910,11 @@ pango_font_description_unset_fields (PangoFontDescription *desc,
 void
 pango_font_description_merge (PangoFontDescription       *desc,
                               const PangoFontDescription *desc_to_merge,
-                              gboolean                    replace_existing)
+                              bool                    replace_existing)
 {
-  gboolean family_merged;
-  gboolean variations_merged;
-  gboolean features_merged;
+  bool family_merged;
+  bool variations_merged;
+  bool features_merged;
 
   pb_return_if_fail (desc != NULL);
 
@@ -930,19 +930,19 @@ pango_font_description_merge (PangoFontDescription       *desc,
   if (family_merged)
     {
       desc->family_name = pb_strdup (desc->family_name);
-      desc->static_family = FALSE;
+      desc->static_family = false;
     }
 
   if (variations_merged)
     {
       desc->variations = pb_strdup (desc->variations);
-      desc->static_variations = FALSE;
+      desc->static_variations = false;
     }
 
   if (features_merged)
     {
       desc->features = pb_strdup (desc->features);
-      desc->static_features = FALSE;
+      desc->static_features = false;
     }
 }
 
@@ -950,7 +950,7 @@ pango_font_description_merge (PangoFontDescription       *desc,
  * pango_font_description_merge_static:
  * @desc: a `PangoFontDescription`
  * @desc_to_merge: the `PangoFontDescription` to merge from
- * @replace_existing: if %TRUE, replace fields in @desc with the
+ * @replace_existing: if %true, replace fields in @desc with the
  *   corresponding values from @desc_to_merge, even if they
  *   are already exist.
  *
@@ -965,7 +965,7 @@ pango_font_description_merge (PangoFontDescription       *desc,
 void
 pango_font_description_merge_static (PangoFontDescription       *desc,
                                      const PangoFontDescription *desc_to_merge,
-                                     gboolean                    replace_existing)
+                                     bool                    replace_existing)
 {
   PangoFontMask new_mask;
 
@@ -1004,7 +1004,7 @@ pango_font_description_merge_static (PangoFontDescription       *desc,
   desc->mask |= new_mask;
 }
 
-static gint
+static int
 compute_distance (const PangoFontDescription *a,
                   const PangoFontDescription *b)
 {
@@ -1043,9 +1043,9 @@ compute_distance (const PangoFontDescription *a,
  *
  * Note that @old_match must match @desc.
  *
- * Returns: %TRUE if @new_match is a better match
+ * Returns: %true if @new_match is a better match
  */
-gboolean
+bool
 pango_font_description_better_match (const PangoFontDescription *desc,
                                      const PangoFontDescription *old_match,
                                      const PangoFontDescription *new_match)
@@ -1062,10 +1062,10 @@ pango_font_description_better_match (const PangoFontDescription *desc,
       int new_distance = compute_distance (desc, new_match);
 
       if (new_distance < old_distance)
-        return TRUE;
+        return true;
     }
 
-  return FALSE;
+  return false;
 }
 
 /**
@@ -1093,14 +1093,14 @@ pango_font_description_copy (const PangoFontDescription *desc)
   if (result->family_name)
     {
       result->family_name = pb_strdup (result->family_name);
-      result->static_family = FALSE;
+      result->static_family = false;
     }
 
   result->variations = pb_strdup (result->variations);
-  result->static_variations = FALSE;
+  result->static_variations = false;
 
   result->features = pb_strdup (result->features);
-  result->static_features = FALSE;
+  result->static_features = false;
 
   return result;
 }
@@ -1133,14 +1133,14 @@ pango_font_description_copy_static (const PangoFontDescription *desc)
 
   *result = *desc;
   if (result->family_name)
-    result->static_family = TRUE;
+    result->static_family = true;
 
 
   if (result->variations)
-    result->static_variations = TRUE;
+    result->static_variations = true;
 
   if (result->features)
-    result->static_features = TRUE;
+    result->static_features = true;
 
   return result;
 }
@@ -1155,17 +1155,17 @@ pango_font_description_copy_static (const PangoFontDescription *desc)
  * Two font descriptions are considered equal if the fonts they describe
  * are provably identical. This means that their masks do not have to match,
  * as long as other fields are all the same. (Two font descriptions may
- * result in identical fonts being loaded, but still compare %FALSE.)
+ * result in identical fonts being loaded, but still compare %false.)
  *
- * Returns: %TRUE if the two font descriptions are identical,
- *   %FALSE otherwise.
+ * Returns: %true if the two font descriptions are identical,
+ *   %false otherwise.
  */
-gboolean
+bool
 pango_font_description_equal (const PangoFontDescription *desc1,
                               const PangoFontDescription *desc2)
 {
-  pb_return_val_if_fail (desc1 != NULL, FALSE);
-  pb_return_val_if_fail (desc2 != NULL, FALSE);
+  pb_return_val_if_fail (desc1 != NULL, false);
+  pb_return_val_if_fail (desc2 != NULL, false);
 
   return desc1->style == desc2->style &&
          desc1->variant == desc2->variant &&
@@ -1184,11 +1184,11 @@ pango_font_description_equal (const PangoFontDescription *desc1,
 #define TOLOWER(c) \
   (((c) >= 'A' && (c) <= 'Z') ? (c) - 'A' + 'a' : (c))
 
-static guint
+static unsigned int
 case_insensitive_hash (const char *key)
 {
   const char *p = key;
-  guint h = TOLOWER (*p);
+  unsigned int h = TOLOWER (*p);
 
   if (h)
     {
@@ -1210,10 +1210,10 @@ case_insensitive_hash (const char *key)
  *
  * Returns: the hash value.
  */
-guint
+unsigned int
 pango_font_description_hash (const PangoFontDescription *desc)
 {
-  guint hash = 0;
+  unsigned int hash = 0;
 
   pb_return_val_if_fail (desc != NULL, 0);
 
@@ -1358,26 +1358,26 @@ static const FieldMap color_map[] = {
   { PANGO_FONT_COLOR_FORBIDDEN, "Without-Color" },
 };
 
-static gboolean
-field_matches (const gchar *s1,
-               const gchar *s2,
-               gsize n)
+static bool
+field_matches (const char *s1,
+               const char *s2,
+               size_t n)
 {
-  gint c1, c2;
+  int c1, c2;
 
   pb_return_val_if_fail (s1 != NULL, 0);
   pb_return_val_if_fail (s2 != NULL, 0);
 
   while (n && *s1 && *s2)
     {
-      c1 = (gint)(guchar) TOLOWER (*s1);
-      c2 = (gint)(guchar) TOLOWER (*s2);
+      c1 = (int)(unsigned char) TOLOWER (*s1);
+      c2 = (int)(unsigned char) TOLOWER (*s2);
       if (c1 != c2) {
         if (c1 == '-') {
           s1++;
           continue;
         }
-        return FALSE;
+        return false;
       }
       s1++; s2++;
       n--;
@@ -1386,7 +1386,7 @@ field_matches (const gchar *s1,
   return n == 0 && *s1 == '\0';
 }
 
-static gboolean
+static bool
 parse_int (const char *word,
            size_t      wordlen,
            int        *out)
@@ -1400,13 +1400,13 @@ parse_int (const char *word,
       if (out)
         *out = i;
 
-      return TRUE;
+      return true;
     }
 
-  return FALSE;
+  return false;
 }
 
-static gboolean
+static bool
 find_field (const char *what,
             const FieldMap *map,
             int n_elements,
@@ -1415,7 +1415,7 @@ find_field (const char *what,
             int *val)
 {
   int i;
-  gboolean had_prefix = FALSE;
+  bool had_prefix = false;
 
   if (what)
     {
@@ -1424,7 +1424,7 @@ find_field (const char *what,
         {
           str += i + 1;
           len -= i + 1;
-          had_prefix = TRUE;
+          had_prefix = true;
         }
     }
 
@@ -1434,21 +1434,21 @@ find_field (const char *what,
         {
           if (val)
             *val = map[i].value;
-          return TRUE;
+          return true;
         }
     }
 
   if (!what || had_prefix)
     return parse_int (str, len, val);
 
-  return FALSE;
+  return false;
 }
 
-static gboolean
+static bool
 find_field_any (const char *str, int len, PangoFontDescription *desc)
 {
   if (field_matches ("Normal", str, len))
-    return TRUE;
+    return true;
 
 #define FIELD(NAME, MASK) \
   PB_STMT_START { \
@@ -1457,7 +1457,7 @@ find_field_any (const char *str, int len, PangoFontDescription *desc)
     { \
       if (desc) \
         desc->mask |= MASK; \
-      return TRUE; \
+      return true; \
     } \
   } PB_STMT_END
 
@@ -1470,7 +1470,7 @@ find_field_any (const char *str, int len, PangoFontDescription *desc)
 
 #undef FIELD
 
-  return FALSE;
+  return false;
 }
 
 static const char *
@@ -1490,11 +1490,11 @@ getword (const char *str, const char *last, size_t *wordlen, const char *stop)
   return result;
 }
 
-static gboolean
+static bool
 parse_size (const char *word,
             size_t      wordlen,
             int        *pango_size,
-            gboolean   *size_is_absolute)
+            bool   *size_is_absolute)
 {
   char *end;
   double size = pb_ascii_strtod (word, &end);
@@ -1510,13 +1510,13 @@ parse_size (const char *word,
       if (size_is_absolute)
         *size_is_absolute = end < word + wordlen;
 
-      return TRUE;
+      return true;
     }
 
-  return FALSE;
+  return false;
 }
 
-static gboolean
+static bool
 parse_variations (const char  *word,
                   size_t       wordlen,
                   char       **variations)
@@ -1525,14 +1525,14 @@ parse_variations (const char  *word,
     {
       /* XXX: actually validate here */
       *variations = pb_strndup (word + 1, wordlen - 1);
-      return TRUE;
+      return true;
     }
 
   *variations = NULL;
-  return FALSE;
+  return false;
 }
 
-static gboolean
+static bool
 parse_features (const char  *word,
                 size_t       wordlen,
                 char       **features)
@@ -1541,11 +1541,11 @@ parse_features (const char  *word,
     {
       /* XXX: actually validate here */
       *features = pb_strndup (word + 1, wordlen - 1);
-      return TRUE;
+      return true;
     }
 
   *features = NULL;
-  return FALSE;
+  return false;
 }
 
 /**
@@ -1663,7 +1663,7 @@ pango_font_description_from_string (const char *str)
   /* Look for a size */
   if (wordlen != 0)
     {
-      gboolean size_is_absolute;
+      bool size_is_absolute;
       if (parse_size (p, wordlen, &desc->size, &size_is_absolute))
         {
           desc->size_is_absolute = size_is_absolute;
@@ -1751,7 +1751,7 @@ append_field (PbString *str, const char *what, const FieldMap *map, int n_elemen
 
 static void
 pango_ascii_format_nearest_multiple (char   *buf,
-                                 gsize   len,
+                                 size_t   len,
                                  double  value,
                                  double  factor)
 {
@@ -1955,7 +1955,7 @@ pango_font_description_to_string (const PangoFontDescription *desc)
       append_features (result, desc->features);
     }
 
-  return pb_string_free (result, FALSE);
+  return pb_string_free (result, false);
 }
 
 /**
@@ -1984,7 +1984,7 @@ pango_font_description_to_filename (const PangoFontDescription *desc)
   p = result;
   while (*p)
     {
-      if (PB_UNLIKELY ((guchar) *p >= 128))
+      if (PB_UNLIKELY ((unsigned char) *p >= 128))
         /* skip over non-ASCII chars */;
       else if (strchr ("-+_.", *p) == NULL && !pb_ascii_isalnum (*p))
         *p = '_';
@@ -1996,19 +1996,19 @@ pango_font_description_to_filename (const PangoFontDescription *desc)
   return result;
 }
 
-static gboolean
+static bool
 parse_field (const char *what,
              const FieldMap *map,
              int n_elements,
              const char *str,
              int *val,
-             gboolean warn)
+             bool warn)
 {
-  gboolean found;
+  bool found;
   int len = strlen (str);
 
   if (PB_UNLIKELY (*str == '\0'))
-    return FALSE;
+    return false;
 
   if (field_matches ("Normal", str, len))
     {
@@ -2019,11 +2019,11 @@ parse_field (const char *what,
         if (map[i].str[0] == '\0')
           {
             *val = map[i].value;
-            return TRUE;
+            return true;
           }
 
       *val = 0;
-      return TRUE;
+      return true;
     }
 
   found = find_field (NULL, map, n_elements, str, len, val);
@@ -2044,7 +2044,7 @@ parse_field (const char *what,
                    what,
                    s->str);
 
-        pb_string_free (s, TRUE);
+        pb_string_free (s, true);
     }
 
   return found;
@@ -2057,7 +2057,7 @@ parse_field (const char *what,
  * pango_parse_style:
  * @str: a string to parse.
  * @style: (out): a `PangoStyle` to store the result in.
- * @warn: if %TRUE, issue a pb_warning() on bad input.
+ * @warn: if %true, issue a pb_warning() on bad input.
  *
  * Parses a font style.
  *
@@ -2065,12 +2065,12 @@ parse_field (const char *what,
  * variations being
  * ignored.
  *
- * Returns: %TRUE if @str was successfully parsed.
+ * Returns: %true if @str was successfully parsed.
  */
-gboolean
+bool
 pango_parse_style (const char *str,
                    PangoStyle *style,
-                   gboolean    warn)
+                   bool    warn)
 {
   return FIELD (style,   PANGO_FONT_MASK_STYLE);
 }
@@ -2079,7 +2079,7 @@ pango_parse_style (const char *str,
  * pango_parse_variant:
  * @str: a string to parse.
  * @variant: (out): a `PangoVariant` to store the result in.
- * @warn: if %TRUE, issue a pb_warning() on bad input.
+ * @warn: if %true, issue a pb_warning() on bad input.
  *
  * Parses a font variant.
  *
@@ -2087,12 +2087,12 @@ pango_parse_style (const char *str,
  * "petite-caps", "all-petite-caps", "unicase" and "title-caps",
  * case variations being ignored.
  *
- * Returns: %TRUE if @str was successfully parsed.
+ * Returns: %true if @str was successfully parsed.
  */
-gboolean
+bool
 pango_parse_variant (const char   *str,
                      PangoVariant *variant,
-                     gboolean      warn)
+                     bool      warn)
 {
   return FIELD (variant, PANGO_FONT_MASK_VARIANT);
 }
@@ -2101,7 +2101,7 @@ pango_parse_variant (const char   *str,
  * pango_parse_weight:
  * @str: a string to parse.
  * @weight: (out): a `PangoWeight` to store the result in.
- * @warn: if %TRUE, issue a pb_warning() on bad input.
+ * @warn: if %true, issue a pb_warning() on bad input.
  *
  * Parses a font weight.
  *
@@ -2109,20 +2109,20 @@ pango_parse_variant (const char   *str,
  * "ultrabold", "bold", "normal", "light", "ultraleight"
  * and integers. Case variations are ignored.
  *
- * Returns: %TRUE if @str was successfully parsed.
+ * Returns: %true if @str was successfully parsed.
  */
-gboolean
+bool
 pango_parse_weight (const char  *str,
                     PangoWeight *weight,
-                    gboolean     warn)
+                    bool     warn)
 {
   return FIELD (weight,  PANGO_FONT_MASK_WEIGHT);
 }
 
-gboolean
+bool
 pango_parse_width (const char *str,
                    PangoWidth *width,
-                   gboolean    warn)
+                   bool    warn)
 {
   return FIELD (width, PANGO_FONT_MASK_WIDTH);
 }
@@ -2131,7 +2131,7 @@ pango_parse_width (const char *str,
  * pango_parse_stretch:
  * @str: a string to parse.
  * @stretch: (out): a `PangoStretch` to store the result in.
- * @warn: if %TRUE, issue a pb_warning() on bad input.
+ * @warn: if %true, issue a pb_warning() on bad input.
  *
  * Parses a font stretch.
  *
@@ -2141,15 +2141,15 @@ pango_parse_width (const char *str,
  * "extra_expanded" and "ultra_expanded". Case variations are
  * ignored and the '_' characters may be omitted.
  *
- * Returns: %TRUE if @str was successfully parsed.
+ * Returns: %true if @str was successfully parsed.
  */
-gboolean
+bool
 pango_parse_stretch (const char   *str,
                      PangoStretch *stretch,
-                     gboolean      warn)
+                     bool      warn)
 {
   PangoWidth width = PANGO_WIDTH_NORMAL;
-  gboolean ret;
+  bool ret;
 
   ret = pango_parse_width (str, &width, warn);
   if (ret)
@@ -2186,10 +2186,10 @@ pango_font_default_get_languages (PangoFont *font)
   return NULL;
 }
 
-static gboolean
+static bool
 pango_font_default_is_hinted (PangoFont *font)
 {
-  return FALSE;
+  return false;
 }
 
 static void
@@ -2200,9 +2200,9 @@ pango_font_default_get_scale_factors (PangoFont *font,
   *x_scale = *y_scale = 1.0;
 }
 
-static gboolean
+static bool
 pango_font_default_has_char (PangoFont *font,
-                             gunichar   wc)
+                             uint32_t   wc)
 {
   PangoCoverage *coverage = pango_font_get_coverage (font, pango_language_get_default ());
   PangoCoverageLevel result = pango_coverage_get (coverage, wc);
@@ -2762,16 +2762,16 @@ PANGO_DEFINE_ABSTRACT_TYPE (PangoFontFamily, pango_font_family, PANGO_TYPE_OBJEC
 static PangoFontFace *pango_font_family_real_get_face (PangoFontFamily *family,
                                                        const char      *name);
 
-static gboolean
+static bool
 pango_font_family_default_is_monospace (PangoFontFamily *family)
 {
-  return FALSE;
+  return false;
 }
 
-static gboolean
+static bool
 pango_font_family_default_is_variable (PangoFontFamily *family)
 {
-  return FALSE;
+  return false;
 }
 
 static void
@@ -2926,14 +2926,14 @@ pango_font_family_get_face (PangoFontFamily *family,
  * results of [method@Pango.FontMetrics.get_approximate_char_width] may
  * be affected by double-width characters.
  *
- * Returns: %TRUE if the family is monospace.
+ * Returns: %true if the family is monospace.
  *
  * Since: 1.4
  */
-gboolean
+bool
 pango_font_family_is_monospace (PangoFontFamily  *family)
 {
-  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), false);
 
   return PANGO_FONT_FAMILY_GET_CLASS (family)->is_monospace (family);
 }
@@ -2948,14 +2948,14 @@ pango_font_family_is_monospace (PangoFontFamily  *family)
  * Such axes are also known as _variations_; see
  * [method@Pango.FontDescription.set_variations] for more information.
  *
- * Returns: %TRUE if the family is variable
+ * Returns: %true if the family is variable
  *
  * Since: 1.44
  */
-gboolean
+bool
 pango_font_family_is_variable (PangoFontFamily  *family)
 {
-  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_FAMILY (family), false);
 
   return PANGO_FONT_FAMILY_GET_CLASS (family)->is_variable (family);
 }
@@ -3012,15 +3012,15 @@ pango_font_face_describe (PangoFontFace *face)
  *
  * Since: 1.18
  */
-gboolean
+bool
 pango_font_face_is_synthesized (PangoFontFace  *face)
 {
-  pb_return_val_if_fail (PANGO_IS_FONT_FACE (face), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_FACE (face), false);
 
   if (PANGO_FONT_FACE_GET_CLASS (face)->is_synthesized != NULL)
     return PANGO_FONT_FACE_GET_CLASS (face)->is_synthesized (face);
   else
-    return FALSE;
+    return false;
 }
 
 /**
@@ -3107,13 +3107,13 @@ pango_font_face_get_family (PangoFontFace *face)
  *
  * Returns whether the font provides a glyph for this character.
  *
- * Returns: `TRUE` if @font can render @wc
+ * Returns: `true` if @font can render @wc
  *
  * Since: 1.44
  */
-gboolean
+bool
 pango_font_has_char (PangoFont *font,
-                     gunichar   wc)
+                     uint32_t   wc)
 {
   PangoFontClass *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
 
@@ -3140,8 +3140,8 @@ pango_font_has_char (PangoFont *font,
 void
 pango_font_get_features (PangoFont    *font,
                          hb_feature_t *features,
-                         guint         len,
-                         guint        *num_features)
+                         unsigned int         len,
+                         unsigned int        *num_features)
 {
   if (PANGO_FONT_GET_CLASS (font)->get_features)
     PANGO_FONT_GET_CLASS (font)->get_features (font, features, len, num_features);
@@ -3193,9 +3193,9 @@ pango_font_get_matrix (PangoFont   *font,
  *
  * Gets whether this font is hinted.
  *
- * Returns: %TRUE if @font is hinted
+ * Returns: %true if @font is hinted
  */
-gboolean
+bool
 pango_font_is_hinted (PangoFont *font)
 {
   return PANGO_FONT_GET_CLASS_PRIVATE (font)->is_hinted (font);

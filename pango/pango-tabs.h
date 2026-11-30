@@ -22,9 +22,10 @@
 #ifndef __PANGO_TABS_H__
 #define __PANGO_TABS_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-types.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoTabArray PangoTabArray;
 
@@ -52,44 +53,44 @@ typedef enum
 
 
 PANGO_AVAILABLE_IN_ALL
-PangoTabArray  *pango_tab_array_new                 (gint           initial_size,
-						     gboolean       positions_in_pixels);
+PangoTabArray  *pango_tab_array_new                 (int           initial_size,
+						     bool       positions_in_pixels);
 PANGO_AVAILABLE_IN_ALL
-PangoTabArray  *pango_tab_array_new_with_positions  (gint           size,
-						     gboolean       positions_in_pixels,
+PangoTabArray  *pango_tab_array_new_with_positions  (int           size,
+						     bool       positions_in_pixels,
 						     PangoTabAlign  first_alignment,
-						     gint           first_position,
+						     int           first_position,
 						     ...);
 PANGO_AVAILABLE_IN_ALL
 PangoTabArray  *pango_tab_array_copy                (PangoTabArray *src);
 PANGO_AVAILABLE_IN_ALL
 void            pango_tab_array_free                (PangoTabArray *tab_array);
 PANGO_AVAILABLE_IN_ALL
-gint            pango_tab_array_get_size            (PangoTabArray *tab_array);
+int            pango_tab_array_get_size            (PangoTabArray *tab_array);
 PANGO_AVAILABLE_IN_ALL
 void            pango_tab_array_resize              (PangoTabArray *tab_array,
-						     gint           new_size);
+						     int           new_size);
 PANGO_AVAILABLE_IN_ALL
 void            pango_tab_array_set_tab             (PangoTabArray *tab_array,
-						     gint           tab_index,
+						     int           tab_index,
 						     PangoTabAlign  alignment,
-						     gint           location);
+						     int           location);
 PANGO_AVAILABLE_IN_ALL
 void            pango_tab_array_get_tab             (PangoTabArray *tab_array,
-						     gint           tab_index,
+						     int           tab_index,
 						     PangoTabAlign *alignment,
-						     gint          *location);
+						     int          *location);
 PANGO_AVAILABLE_IN_ALL
 void            pango_tab_array_get_tabs            (PangoTabArray *tab_array,
 						     PangoTabAlign **alignments,
-						     gint          **locations);
+						     int          **locations);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean        pango_tab_array_get_positions_in_pixels (PangoTabArray *tab_array);
+bool        pango_tab_array_get_positions_in_pixels (PangoTabArray *tab_array);
 
 PANGO_AVAILABLE_IN_1_50
 void            pango_tab_array_set_positions_in_pixels (PangoTabArray *tab_array,
-                                                         gboolean       positions_in_pixels);
+                                                         bool       positions_in_pixels);
 
 PANGO_AVAILABLE_IN_1_50
 char *          pango_tab_array_to_string           (PangoTabArray *tab_array);
@@ -99,15 +100,15 @@ PangoTabArray * pango_tab_array_from_string         (const char    *text);
 PANGO_AVAILABLE_IN_1_50
 void            pango_tab_array_set_decimal_point   (PangoTabArray *tab_array,
                                                      int            tab_index,
-                                                     gunichar       decimal_point);
+                                                     uint32_t       decimal_point);
 PANGO_AVAILABLE_IN_1_50
-gunichar        pango_tab_array_get_decimal_point   (PangoTabArray *tab_array,
+uint32_t        pango_tab_array_get_decimal_point   (PangoTabArray *tab_array,
                                                      int            tab_index);
 
 PANGO_AVAILABLE_IN_1_50
 void            pango_tab_array_sort                (PangoTabArray *tab_array);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_TABS_H__ */

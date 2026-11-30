@@ -21,10 +21,14 @@
 #ifndef __GTK_JSON_PARSER_H__
 #define __GTK_JSON_PARSER_H__
 
-#include <glib.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <pango/pango-error.h>
+#include <pango/pango-object.h>
 #include <hb.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef enum {
   GTK_JSON_NONE,
@@ -46,55 +50,54 @@ typedef enum {
 
 typedef struct _GtkJsonParser GtkJsonParser;
 
-#define GTK_JSON_ERROR (gtk_json_error_quark ())
-GQuark                  gtk_json_error_quark                    (void);
+#define GTK_JSON_ERROR PANGO_ERROR_DOMAIN_JSON
 
 GtkJsonParser *         gtk_json_parser_new_for_bytes           (hb_blob_t              *bytes);
 GtkJsonParser *         gtk_json_parser_new_for_string          (const char             *string,
-                                                                 gssize                  size);
+                                                                 ptrdiff_t                  size);
 
 void                    gtk_json_parser_free                    (GtkJsonParser          *self);
 
-gboolean                gtk_json_parser_next                    (GtkJsonParser          *self);
+bool                gtk_json_parser_next                    (GtkJsonParser          *self);
 void                    gtk_json_parser_rewind                  (GtkJsonParser          *self);
-gsize                   gtk_json_parser_get_depth               (GtkJsonParser          *self);
+size_t                   gtk_json_parser_get_depth               (GtkJsonParser          *self);
 GtkJsonNode             gtk_json_parser_get_node                (GtkJsonParser          *self);
 char *                  gtk_json_parser_get_member_name         (GtkJsonParser          *self);
-gboolean                gtk_json_parser_has_member              (GtkJsonParser          *self,
+bool                gtk_json_parser_has_member              (GtkJsonParser          *self,
                                                                  const char             *name);
-gboolean                gtk_json_parser_find_member             (GtkJsonParser          *self,
+bool                gtk_json_parser_find_member             (GtkJsonParser          *self,
                                                                  const char             *name);
-gssize                  gtk_json_parser_select_member           (GtkJsonParser          *self,
+ptrdiff_t                  gtk_json_parser_select_member           (GtkJsonParser          *self,
                                                                  const char * const     *options);
 
-gboolean                gtk_json_parser_get_boolean             (GtkJsonParser          *self);
+bool                gtk_json_parser_get_boolean             (GtkJsonParser          *self);
 double                  gtk_json_parser_get_number              (GtkJsonParser          *self);
 int                     gtk_json_parser_get_int                 (GtkJsonParser          *self);
-guint                   gtk_json_parser_get_uint                (GtkJsonParser          *self);
+unsigned int                   gtk_json_parser_get_uint                (GtkJsonParser          *self);
 char *                  gtk_json_parser_get_string              (GtkJsonParser          *self);
-gssize                  gtk_json_parser_select_string           (GtkJsonParser          *self,
+ptrdiff_t                  gtk_json_parser_select_string           (GtkJsonParser          *self,
                                                                  const char * const     *options);
 
-gboolean                gtk_json_parser_start_object            (GtkJsonParser          *self);
-gboolean                gtk_json_parser_start_array             (GtkJsonParser          *self);
-gboolean                gtk_json_parser_end                     (GtkJsonParser          *self);
+bool                gtk_json_parser_start_object            (GtkJsonParser          *self);
+bool                gtk_json_parser_start_array             (GtkJsonParser          *self);
+bool                gtk_json_parser_end                     (GtkJsonParser          *self);
 
-const GError *          gtk_json_parser_get_error               (GtkJsonParser          *self) G_GNUC_PURE;
+const PangoError *      gtk_json_parser_get_error               (GtkJsonParser          *self) PANGO_GNUC_PURE;
 void                    gtk_json_parser_get_error_offset        (GtkJsonParser          *self,
-                                                                 gsize                  *start,
-                                                                 gsize                  *end);
+                                                                 size_t                  *start,
+                                                                 size_t                  *end);
 void                    gtk_json_parser_get_error_location      (GtkJsonParser          *self,
-                                                                 gsize                  *start_line,
-                                                                 gsize                  *start_line_bytes,
-                                                                 gsize                  *end_line,
-                                                                 gsize                  *end_line_bytes);
+                                                                 size_t                  *start_line,
+                                                                 size_t                  *start_line_bytes,
+                                                                 size_t                  *end_line,
+                                                                 size_t                  *end_line_bytes);
 void                    gtk_json_parser_value_error             (GtkJsonParser          *self,
                                                                  const char             *format,
-                                                                 ...) G_GNUC_PRINTF(2, 3);
+                                                                 ...) PANGO_GNUC_PRINTF(2, 3);
 void                    gtk_json_parser_schema_error            (GtkJsonParser          *self,
                                                                  const char             *format,
-                                                                 ...) G_GNUC_PRINTF(2, 3);
+                                                                 ...) PANGO_GNUC_PRINTF(2, 3);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __GTK_JSON_PARSER_H__ */

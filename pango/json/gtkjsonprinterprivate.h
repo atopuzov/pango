@@ -21,9 +21,11 @@
 #ifndef __GTK_JSON_PRINTER_H__
 #define __GTK_JSON_PRINTER_H__
 
-#include <glib.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _GtkJsonPrinter GtkJsonPrinter;
 
@@ -34,27 +36,27 @@ typedef enum {
 
 typedef void            (* GtkJsonPrinterWriteFunc)             (GtkJsonPrinter         *printer,
                                                                  const char             *s,
-                                                                 gpointer                user_data);
+                                                                 void *                user_data);
              
 
 GtkJsonPrinter *        gtk_json_printer_new                    (GtkJsonPrinterWriteFunc write_func,
-                                                                 gpointer                data,
-                                                                 GDestroyNotify          destroy);
+                                                                 void *                data,
+                                                                 PangoDestroyNotify          destroy);
 void                    gtk_json_printer_free                   (GtkJsonPrinter         *self);
 
 void                    gtk_json_printer_set_flags              (GtkJsonPrinter         *self,
                                                                  GtkJsonPrinterFlags     flags);
 GtkJsonPrinterFlags     gtk_json_printer_get_flags              (GtkJsonPrinter         *self);
 void                    gtk_json_printer_set_indentation        (GtkJsonPrinter         *self,
-                                                                 gsize                   amount);
-gsize                   gtk_json_printer_get_indentation        (GtkJsonPrinter         *self);
+                                                                 size_t                   amount);
+size_t                   gtk_json_printer_get_indentation        (GtkJsonPrinter         *self);
 
-gsize                   gtk_json_printer_get_depth              (GtkJsonPrinter         *self);
-gsize                   gtk_json_printer_get_n_elements         (GtkJsonPrinter         *self);
+size_t                   gtk_json_printer_get_depth              (GtkJsonPrinter         *self);
+size_t                   gtk_json_printer_get_n_elements         (GtkJsonPrinter         *self);
 
 void                    gtk_json_printer_add_boolean            (GtkJsonPrinter         *self,
                                                                  const char             *name,
-                                                                 gboolean                value);
+                                                                 bool                value);
 void                    gtk_json_printer_add_number             (GtkJsonPrinter         *self,
                                                                  const char             *name,
                                                                  double                  value);
@@ -74,6 +76,6 @@ void                    gtk_json_printer_start_array            (GtkJsonPrinter 
 void                    gtk_json_printer_end                    (GtkJsonPrinter         *self);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __GTK_JSON_PRINTER_H__ */

@@ -29,7 +29,7 @@ test_tabs_basic (void)
   PangoTabAlign align;
   int location;
 
-  tabs = pango_tab_array_new (1, TRUE);
+  tabs = pango_tab_array_new (1, true);
 
   g_assert_true (pango_tab_array_get_positions_in_pixels (tabs));
   g_assert_true (pango_tab_array_get_size (tabs) == 1);
@@ -49,7 +49,7 @@ test_tabs_copy (void)
   PangoTabAlign *alignments;
   int *locations;
 
-  tabs = pango_tab_array_new_with_positions (2, TRUE,
+  tabs = pango_tab_array_new_with_positions (2, true,
                                              PANGO_TAB_LEFT, 10,
                                              PANGO_TAB_LEFT, 20);
 
@@ -74,7 +74,7 @@ test_tabs_resize (void)
   PangoTabAlign *alignments;
   int *locations;
 
-  tabs = pango_tab_array_new (1, TRUE);
+  tabs = pango_tab_array_new (1, true);
 
   pango_tab_array_set_tab (tabs, 0, PANGO_TAB_LEFT, 10);
 

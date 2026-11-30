@@ -27,16 +27,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-/* TEMPORARY (until Phase 8): the public headers still use these types
- * from GLib.  PangoSList, PangoList and PangoError are the GLib types now.
- * Phase 8 gives them their own definitions and removes this include.
- */
-#include <glib.h>
+#include "pango-object.h"
 
 #include "pango-error.h"
 #include "pango-log.h"
@@ -44,10 +41,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-
-typedef GSList PangoSList;
-typedef GList PangoList;
-typedef GError PangoError;
 
 /* Exported from libpango because libpangoft2 and libpangocairo use them.
  * No installed header declares them.
@@ -435,7 +428,7 @@ PB_PRIVATE const char *pb_intern_string            (const char *string);
 PB_PRIVATE const char *pb_intern_static_string     (const char *string);
 
 /* ------------------------------------------------------------------ */
-/* Errors.  TEMPORARY: these use the GError of GLib until Phase 8.      */
+/* Errors                                                              */
 /* ------------------------------------------------------------------ */
 
 PB_PRIVATE void pb_set_error     (PangoError **err, uint32_t domain, int code, const char *format, ...) PB_PRINTF (4, 5);

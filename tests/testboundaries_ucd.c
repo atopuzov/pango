@@ -20,6 +20,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
+#include <glib.h>
 #include "config.h"
 #include <pango/pango.h>
 #include <stdlib.h>

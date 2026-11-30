@@ -152,7 +152,7 @@ init_state (EllipsizeState  *state,
     }
 
   state->ellipsis_run = NULL;
-  state->ellipsis_is_cjk = FALSE;
+  state->ellipsis_is_cjk = false;
   state->line_start_attr = NULL;
   state->gap_start_attr = NULL;
 }
@@ -194,16 +194,16 @@ get_cluster_width (LineIter *iter)
   return width;
 }
 
-/* Move forward one cluster. Returns %FALSE if we were already at the end
+/* Move forward one cluster. Returns %false if we were already at the end
  */
-static gboolean
+static bool
 line_iter_next_cluster (EllipsizeState *state,
 			LineIter       *iter)
 {
   if (!pango_glyph_item_iter_next_cluster (&iter->run_iter))
     {
       if (iter->run_index == state->n_runs - 1)
-	return FALSE;
+	return false;
       else
 	{
 	  iter->run_index++;
@@ -213,19 +213,19 @@ line_iter_next_cluster (EllipsizeState *state,
 	}
     }
 
-  return TRUE;
+  return true;
 }
 
-/* Move backward one cluster. Returns %FALSE if we were already at the end
+/* Move backward one cluster. Returns %false if we were already at the end
  */
-static gboolean
+static bool
 line_iter_prev_cluster (EllipsizeState *state,
 			LineIter       *iter)
 {
   if (!pango_glyph_item_iter_prev_cluster (&iter->run_iter))
     {
       if (iter->run_index == 0)
-	return FALSE;
+	return false;
       else
 	{
 	  iter->run_index--;
@@ -235,7 +235,7 @@ line_iter_prev_cluster (EllipsizeState *state,
 	}
     }
 
-  return TRUE;
+  return true;
 }
 
 /*
@@ -251,28 +251,28 @@ line_iter_prev_cluster (EllipsizeState *state,
 
 /* Checks if there is a ellipsization boundary before the cluster @iter points to
  */
-static gboolean
+static bool
 starts_at_ellipsization_boundary (EllipsizeState *state,
 				  LineIter       *iter)
 {
   RunInfo *run_info = &state->run_info[iter->run_index];
 
   if (iter->run_iter.start_char == 0 && iter->run_index == 0)
-    return TRUE;
+    return true;
 
   return state->layout->log_attrs[run_info->start_offset + iter->run_iter.start_char].is_cursor_position;
 }
 
 /* Checks if there is a ellipsization boundary after the cluster @iter points to
  */
-static gboolean
+static bool
 ends_at_ellipsization_boundary (EllipsizeState *state,
 				LineIter       *iter)
 {
   RunInfo *run_info = &state->run_info[iter->run_index];
 
   if (iter->run_iter.end_char == run_info->run->item->num_chars && iter->run_index == state->n_runs - 1)
-    return TRUE;
+    return true;
 
   return state->layout->log_attrs[run_info->start_offset + iter->run_iter.end_char + 1].is_cursor_position;
 }
@@ -337,7 +337,7 @@ shape_ellipsis (EllipsizeState *state)
     {
       PangoAttribute *attr = l->data;
 
-      switch ((guint) attr->klass->type)
+      switch ((unsigned int) attr->klass->type)
         {
         case PANGO_ATTR_LANGUAGE:
         case PANGO_ATTR_FAMILY:
@@ -363,7 +363,7 @@ shape_ellipsis (EllipsizeState *state)
 
   pb_slist_free (run_attrs);
 
-  fallback = pango_attr_fallback_new (FALSE);
+  fallback = pango_attr_fallback_new (false);
   fallback->start_index = 0;
   fallback->end_index = INT_MAX;
   pango_attr_list_insert (&attrs, fallback);
@@ -387,7 +387,7 @@ shape_ellipsis (EllipsizeState *state)
 
       /* Modify the fallback iter while it is inside the PangoAttrList; Don't try this at home
        */
-      ((PangoAttrInt *)fallback)->value = TRUE;
+      ((PangoAttrInt *)fallback)->value = true;
 
       ellipsis_text = "...";
       item = itemize_text (state, ellipsis_text, &attrs);
@@ -444,9 +444,9 @@ advance_iterator_to (PangoAttrIterator *iter,
 static void
 update_ellipsis_shape (EllipsizeState *state)
 {
-  gboolean recompute = FALSE;
-  gunichar start_wc;
-  gboolean is_cjk;
+  bool recompute = false;
+  uint32_t start_wc;
+  bool is_cjk;
 
   /* Unfortunately, we can only advance PangoAttrIterator forward; so each
    * time we back up we need to go forward to find the new position. To make
@@ -481,7 +481,7 @@ update_ellipsis_shape (EllipsizeState *state)
       advance_iterator_to (state->gap_start_attr,
 			   state->run_info[state->gap_start_iter.run_index].run->item->offset);
 
-      recompute = TRUE;
+      recompute = true;
     }
 
   /* Check whether we need to recompute the ellipsis because we switch from CJK to not
@@ -493,7 +493,7 @@ update_ellipsis_shape (EllipsizeState *state)
   if (is_cjk != state->ellipsis_is_cjk)
     {
       state->ellipsis_is_cjk = is_cjk;
-      recompute = TRUE;
+      recompute = true;
     }
 
   if (recompute)
@@ -507,7 +507,7 @@ find_initial_span (EllipsizeState *state)
 {
   PangoGlyphItem *glyph_item;
   PangoGlyphItemIter *run_iter;
-  gboolean have_cluster;
+  bool have_cluster;
   int i;
   int x;
   int cluster_width;
@@ -589,10 +589,10 @@ find_initial_span (EllipsizeState *state)
   update_ellipsis_shape (state);
 }
 
-/* Removes one run from the start or end of the gap. Returns FALSE
+/* Removes one run from the start or end of the gap. Returns false
  * if there's nothing left to remove in either direction.
  */
-static gboolean
+static bool
 remove_one_span (EllipsizeState *state)
 {
   LineIter new_gap_start_iter;
@@ -628,7 +628,7 @@ remove_one_span (EllipsizeState *state)
 	 width == 0);
 
   if (state->gap_end_x == new_gap_end_x && state->gap_start_x == new_gap_start_x)
-    return FALSE;
+    return false;
 
   /* In the case where we could remove a span from either end of the
    * gap, we look at which causes the smaller increase in the
@@ -649,7 +649,7 @@ remove_one_span (EllipsizeState *state)
       state->gap_end_x = new_gap_end_x;
     }
 
-  return TRUE;
+  return true;
 }
 
 /* Fixes up the properties of the ellipsis run once we've determined the final extents
@@ -668,10 +668,10 @@ fixup_ellipsis_run (EllipsizeState *state,
   for (i = 0; i < glyphs->num_glyphs; i++)
     {
       glyphs->log_clusters[i] = 0;
-      glyphs->glyphs[i].attr.is_cluster_start = FALSE;
+      glyphs->glyphs[i].attr.is_cluster_start = false;
     }
 
-  glyphs->glyphs[0].attr.is_cluster_start = TRUE;
+  glyphs->glyphs[0].attr.is_cluster_start = true;
 
   glyphs->glyphs[glyphs->num_glyphs - 1].geometry.width += extra_width;
 
@@ -766,14 +766,14 @@ current_width (EllipsizeState *state)
  *
  * Return value: whether the line had to be ellipsized
  **/
-gboolean
+bool
 _pango_layout_line_ellipsize (PangoLayoutLine *line,
 			      PangoAttrList   *attrs,
                               PangoShapeFlags  shape_flags,
 			      int              goal_width)
 {
   EllipsizeState state;
-  gboolean is_ellipsized = FALSE;
+  bool is_ellipsized = false;
 
   pb_return_val_if_fail (line->layout->ellipsize != PANGO_ELLIPSIZE_NONE && goal_width >= 0, is_ellipsized);
 
@@ -794,7 +794,7 @@ _pango_layout_line_ellipsize (PangoLayoutLine *line,
 
   pb_slist_free (line->runs);
   line->runs = get_run_list (&state);
-  is_ellipsized = TRUE;
+  is_ellipsized = true;
 
  out:
   free_state (&state);

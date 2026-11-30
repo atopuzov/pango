@@ -22,13 +22,13 @@
 #ifndef __PANGO_TYPES_H__
 #define __PANGO_TYPES_H__
 
-#include <glib.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
+#include <pango/pango-version-macros.h>
 
 #include <pango/pango-version-macros.h>
 #include <pango/pango-object.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoLogAttr PangoLogAttr;
 
@@ -50,7 +50,7 @@ typedef struct _PangoLanguage PangoLanguage;
  *
  * A `PangoGlyph` represents a single glyph in the output form of a string.
  */
-typedef guint32 PangoGlyph;
+typedef uint32_t PangoGlyph;
 
 
 
@@ -146,9 +146,9 @@ typedef guint32 PangoGlyph;
 
 
 PANGO_AVAILABLE_IN_1_16
-int    pango_units_from_double (double d) G_GNUC_CONST;
+int    pango_units_from_double (double d) PANGO_GNUC_CONST;
 PANGO_AVAILABLE_IN_1_16
-double pango_units_to_double (int i) G_GNUC_CONST;
+double pango_units_to_double (int i) PANGO_GNUC_CONST;
 
 
 
@@ -238,6 +238,6 @@ void pango_extents_to_pixels (PangoRectangle *inclusive,
 #include <pango/pango-bidi-type.h>
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_TYPES_H__ */

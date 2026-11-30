@@ -30,7 +30,7 @@
 #define N_RENDER_PARTS 5
 
 #define PANGO_IS_RENDERER_FAST(renderer) (renderer != NULL)
-#define IS_VALID_PART(part) ((guint)part < N_RENDER_PARTS)
+#define IS_VALID_PART(part) ((unsigned int)part < N_RENDER_PARTS)
 
 typedef struct _LineState LineState;
 typedef struct _Point Point;
@@ -45,7 +45,7 @@ struct _LineState
   PangoUnderline underline;
   PangoRectangle underline_rect;
 
-  gboolean strikethrough;
+  bool strikethrough;
   PangoRectangle strikethrough_rect;
   int strikethrough_glyphs;
 
@@ -58,8 +58,8 @@ struct _LineState
 struct _PangoRendererPrivate
 {
   PangoColor color[N_RENDER_PARTS];
-  gboolean color_set[N_RENDER_PARTS];
-  guint16 alpha[N_RENDER_PARTS];
+  bool color_set[N_RENDER_PARTS];
+  uint16_t alpha[N_RENDER_PARTS];
 
   PangoLayoutLine *line;
   LineState *line_state;
@@ -299,7 +299,7 @@ draw_strikethrough (PangoRenderer *renderer,
                                    rect->width,
                                    rect->height / num_glyphs);
 
-  state->strikethrough = FALSE;
+  state->strikethrough = false;
   state->strikethrough_glyphs = 0;
   rect->x += rect->width;
   rect->width = 0;
@@ -498,7 +498,7 @@ add_strikethrough (PangoRenderer    *renderer,
   else
     {
       *current_rect = new_rect;
-      state->strikethrough = TRUE;
+      state->strikethrough = true;
       state->strikethrough_glyphs = num_glyphs;
     }
 }
@@ -580,7 +580,7 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
   int glyph_string_width;
   LineState state = { 0, };
   PangoSList *l;
-  gboolean got_overall = FALSE;
+  bool got_overall = false;
   PangoRectangle overall_rect;
   const char *text;
 
@@ -603,7 +603,7 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
 
   state.underline = PANGO_UNDERLINE_NONE;
   state.overline = PANGO_OVERLINE_NONE;
-  state.strikethrough = FALSE;
+  state.strikethrough = false;
 
   text = PB_LIKELY (line->layout) ? pango_layout_get_text (line->layout) : NULL;
 
@@ -658,7 +658,7 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
 
       if (run->item->analysis.flags & PANGO_ANALYSIS_FLAG_CENTERED_BASELINE)
         {
-          gboolean is_hinted = ((logical_rect.y | logical_rect.height) & (PANGO_SCALE - 1)) == 0;
+          bool is_hinted = ((logical_rect.y | logical_rect.height) & (PANGO_SCALE - 1)) == 0;
           int adjustment = logical_rect.y + logical_rect.height / 2;
 
           if (is_hinted)
@@ -673,7 +673,7 @@ pango_renderer_draw_layout_line (PangoRenderer   *renderer,
           if (!got_overall)
             {
               pango_layout_line_get_extents (line, NULL, &overall_rect);
-              got_overall = TRUE;
+              got_overall = true;
             }
 
           pango_renderer_draw_rectangle (renderer,
@@ -762,14 +762,14 @@ part_to_component (PangoRenderPart part)
     }
 }
 
-static gboolean
+static bool
 should_draw_component (PangoRenderer        *renderer,
                        PangoRenderComponent  components)
 {
   return (renderer->priv->components & components) != 0;
 }
 
-static gboolean
+static bool
 should_draw_part (PangoRenderer   *renderer,
                   PangoRenderPart  part)
 {
@@ -1126,7 +1126,7 @@ get_total_matrix (PangoMatrix       *total,
                   int                square)
 {
   PangoMatrix local;
-  gdouble scale = 0.5 * square;
+  double scale = 0.5 * square;
 
   /* The local matrix translates from the axis aligned coordinate system
    * to the original user space coordinate system.
@@ -1181,7 +1181,7 @@ pango_renderer_default_draw_error_underline (PangoRenderer *renderer,
   dy0 = (matrix->yx * dx) / PANGO_SCALE;
 
   i = (width_units - 1) / 2;
-  while (TRUE)
+  while (true)
     {
       draw_rectangle (renderer, &total, PANGO_RENDER_PART_UNDERLINE, /* A */
                       0,                      0,
@@ -1356,12 +1356,12 @@ pango_renderer_set_color (PangoRenderer    *renderer,
 
   if (color)
     {
-      renderer->priv->color_set[part] = TRUE;
+      renderer->priv->color_set[part] = true;
       renderer->priv->color[part] = *color;
     }
   else
     {
-      renderer->priv->color_set[part] = FALSE;
+      renderer->priv->color_set[part] = false;
     }
 }
 
@@ -1407,7 +1407,7 @@ pango_renderer_get_color (PangoRenderer   *renderer,
 void
 pango_renderer_set_alpha (PangoRenderer   *renderer,
                           PangoRenderPart  part,
-                          guint16          alpha)
+                          uint16_t          alpha)
 {
   pb_return_if_fail (PANGO_IS_RENDERER_FAST (renderer));
   pb_return_if_fail (IS_VALID_PART (part));
@@ -1435,7 +1435,7 @@ pango_renderer_set_alpha (PangoRenderer   *renderer,
  *
  * Since: 1.38
  */
-guint16
+uint16_t
 pango_renderer_get_alpha (PangoRenderer   *renderer,
                           PangoRenderPart  part)
 {
@@ -1509,13 +1509,13 @@ pango_renderer_default_prepare_run (PangoRenderer  *renderer,
   PangoColor *underline_color = NULL;
   PangoColor *overline_color = NULL;
   PangoColor *strikethrough_color = NULL;
-  guint16 fg_alpha = 0;
-  guint16 bg_alpha = 0;
+  uint16_t fg_alpha = 0;
+  uint16_t bg_alpha = 0;
   PangoSList *l;
 
   renderer->underline = PANGO_UNDERLINE_NONE;
   renderer->priv->overline = PANGO_OVERLINE_NONE;
-  renderer->strikethrough = FALSE;
+  renderer->strikethrough = false;
 
   for (l = run->item->analysis.extra_attrs; l; l = l->next)
     {

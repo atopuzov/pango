@@ -22,42 +22,44 @@
 #ifndef __PANGO_MARKUP_H__
 #define __PANGO_MARKUP_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-attributes.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 typedef struct _PangoMarkupParser PangoMarkupParser;
 
 PANGO_AVAILABLE_IN_1_32
-PangoMarkupParser * pango_markup_parser_new    (gunichar               accel_marker);
+PangoMarkupParser * pango_markup_parser_new    (uint32_t               accel_marker);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean            pango_markup_parser_feed   (PangoMarkupParser     *parser,
+bool            pango_markup_parser_feed   (PangoMarkupParser     *parser,
                                                 const char            *text,
-                                                gssize                 length,
-                                                GError               **error);
+                                                ptrdiff_t                 length,
+                                                PangoError               **error);
 
 PANGO_AVAILABLE_IN_1_32
-gboolean            pango_markup_parser_finish (PangoMarkupParser     *parser,
+bool            pango_markup_parser_finish (PangoMarkupParser     *parser,
                                                 PangoAttrList        **attr_list,
                                                 char                 **text,
-                                                gunichar              *accel_char,
-                                                GError               **error);
+                                                uint32_t              *accel_char,
+                                                PangoError               **error);
 
 PANGO_AVAILABLE_IN_ALL
 void                pango_markup_parser_free   (PangoMarkupParser     *parser);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean               pango_parse_markup        (const char            *markup_text,
+bool               pango_parse_markup        (const char            *markup_text,
                                                   int                    length,
-                                                  gunichar               accel_marker,
+                                                  uint32_t               accel_marker,
                                                   PangoAttrList        **attr_list,
                                                   char                 **text,
-                                                  gunichar              *accel_char,
-                                                  GError               **error);
+                                                  uint32_t              *accel_char,
+                                                  PangoError               **error);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_MARKUP_H__ */

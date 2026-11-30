@@ -22,9 +22,11 @@
 #ifndef __PANGO_BREAK_H__
 #define __PANGO_BREAK_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+#include <pango/pango-version-macros.h>
+
+PANGO_BEGIN_DECLS
 
 #include <pango/pango-item.h>
 
@@ -82,23 +84,23 @@ G_BEGIN_DECLS
  */
 struct _PangoLogAttr
 {
-  guint is_line_break               : 1;
-  guint is_mandatory_break          : 1;
-  guint is_char_break               : 1;
-  guint is_white                    : 1;
-  guint is_cursor_position          : 1;
-  guint is_word_start               : 1;
-  guint is_word_end                 : 1;
-  guint is_sentence_boundary        : 1;
-  guint is_sentence_start           : 1;
-  guint is_sentence_end             : 1;
-  guint backspace_deletes_character : 1;
-  guint is_expandable_space         : 1;
-  guint is_word_boundary            : 1;
-  guint break_inserts_hyphen        : 1;
-  guint break_removes_preceding     : 1;
+  unsigned int is_line_break               : 1;
+  unsigned int is_mandatory_break          : 1;
+  unsigned int is_char_break               : 1;
+  unsigned int is_white                    : 1;
+  unsigned int is_cursor_position          : 1;
+  unsigned int is_word_start               : 1;
+  unsigned int is_word_end                 : 1;
+  unsigned int is_sentence_boundary        : 1;
+  unsigned int is_sentence_start           : 1;
+  unsigned int is_sentence_end             : 1;
+  unsigned int backspace_deletes_character : 1;
+  unsigned int is_expandable_space         : 1;
+  unsigned int is_word_boundary            : 1;
+  unsigned int break_inserts_hyphen        : 1;
+  unsigned int break_removes_preceding     : 1;
 
-  guint reserved                    : 17;
+  unsigned int reserved                    : 17;
 };
 
 PANGO_DEPRECATED_IN_1_44
@@ -139,6 +141,6 @@ void                    pango_attr_break        (const char    *text,
                                                  PangoLogAttr  *attrs,
                                                  int            attrs_len);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_BREAK_H__ */

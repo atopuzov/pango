@@ -22,36 +22,38 @@
 #ifndef __PANGO_UTILS_INTERNAL_H__
 #define __PANGO_UTILS_INTERNAL_H__
 
+#include <pango/pango-version-macros.h>
+
 #include "pango-base-private.h"
 #include "pango-enum-tables-private.h"
 #include <stdio.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 #include <pango/pango-font.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
-gboolean _pango_scan_int                (const char **pos,
+bool _pango_scan_int                (const char **pos,
 	         	                 int         *out);
 
-gboolean _pango_parse_enum              (const PbEnumTable *table,
+bool _pango_parse_enum              (const PbEnumTable *table,
                                          const char *str,
                                          int        *value,
-                                         gboolean    warn,
+                                         bool    warn,
                                          char      **possible_values);
-gboolean pango_parse_flags              (const PbEnumTable *table,
+bool pango_parse_flags              (const PbEnumTable *table,
                                          const char *str,
                                          int        *value,
                                          char      **possible_values);
 
 char    *_pango_trim_string             (const char *str);
-gboolean _pango_skip_space              (const char **pos);
-gboolean _pango_scan_string             (const char **pos,
+bool _pango_skip_space              (const char **pos);
+bool _pango_scan_string             (const char **pos,
                                          PbString     *out);
 
-gboolean pango_parse_width (const char *str,
+bool pango_parse_width (const char *str,
                             PangoWidth *width,
-                            gboolean    warn);
+                            bool    warn);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_UTILS_H__ */

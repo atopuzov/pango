@@ -34,14 +34,14 @@ typedef struct _PangoCairoContextInfo PangoCairoContextInfo;
 struct _PangoCairoContextInfo
 {
   double dpi;
-  gboolean set_options_explicit;
+  bool set_options_explicit;
 
   cairo_font_options_t *set_options;
   cairo_font_options_t *surface_options;
   cairo_font_options_t *merged_options;
 
   PangoCairoShapeRendererFunc shape_renderer_func;
-  gpointer                    shape_renderer_data;
+  void *                    shape_renderer_data;
   PangoDestroyNotify              shape_renderer_notify;
 };
 
@@ -63,7 +63,7 @@ free_context_info (PangoCairoContextInfo *info)
 
 static PangoCairoContextInfo *
 get_context_info (PangoContext *context,
-		  gboolean      create)
+		  bool      create)
 {
   static PbQuark context_info_quark; /* MT-safe */
   PangoCairoContextInfo *info;
@@ -102,9 +102,9 @@ _pango_cairo_update_context (cairo_t      *cr,
   const PangoMatrix *current_matrix, identity_matrix = PANGO_MATRIX_INIT;
   const cairo_font_options_t *merged_options;
   cairo_font_options_t *old_merged_options;
-  gboolean changed = FALSE;
+  bool changed = false;
 
-  info = get_context_info (context, TRUE);
+  info = get_context_info (context, true);
 
   target = cairo_get_target (cr);
 
@@ -126,12 +126,12 @@ _pango_cairo_update_context (cairo_t      *cr,
   if (old_merged_options)
     {
       if (!cairo_font_options_equal (merged_options, old_merged_options))
-	changed = TRUE;
+	changed = true;
       cairo_font_options_destroy (old_merged_options);
       old_merged_options = NULL;
     }
   else
-    changed = TRUE;
+    changed = true;
 
   cairo_get_matrix (cr, &cairo_matrix);
   pango_matrix.xx = cairo_matrix.xx;
@@ -149,7 +149,7 @@ _pango_cairo_update_context (cairo_t      *cr,
    * also ignore matrix translation offsets */
   if ((cairo_font_options_get_hint_metrics (merged_options) != CAIRO_HINT_METRICS_OFF) &&
       (0 != memcmp (&pango_matrix, current_matrix, sizeof (PangoMatrix))))
-    changed = TRUE;
+    changed = true;
 
   pango_context_set_matrix (context, &pango_matrix);
 
@@ -200,7 +200,7 @@ void
 pango_cairo_context_set_resolution (PangoContext *context,
 				    double        dpi)
 {
-  PangoCairoContextInfo *info = get_context_info (context, TRUE);
+  PangoCairoContextInfo *info = get_context_info (context, true);
   info->dpi = dpi;
 }
 
@@ -220,7 +220,7 @@ pango_cairo_context_set_resolution (PangoContext *context,
 double
 pango_cairo_context_get_resolution (PangoContext *context)
 {
-  PangoCairoContextInfo *info = get_context_info (context, FALSE);
+  PangoCairoContextInfo *info = get_context_info (context, false);
 
   if (info)
     return info->dpi;
@@ -249,7 +249,7 @@ pango_cairo_context_set_font_options (PangoContext               *context,
 
   pb_return_if_fail (PANGO_IS_CONTEXT (context));
 
-  info = get_context_info (context, TRUE);
+  info = get_context_info (context, true);
 
   if (!info->set_options && !options)
     return;
@@ -268,12 +268,12 @@ pango_cairo_context_set_font_options (PangoContext               *context,
   if (options)
   {
     info->set_options = cairo_font_options_copy (options);
-    info->set_options_explicit = TRUE;
+    info->set_options_explicit = true;
   }
   else
   {
     info->set_options = NULL;
-    info->set_options_explicit = FALSE;
+    info->set_options_explicit = false;
   }
 
   if (info->merged_options)
@@ -306,7 +306,7 @@ pango_cairo_context_get_font_options (PangoContext *context)
 
   pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
-  info = get_context_info (context, FALSE);
+  info = get_context_info (context, false);
 
   if (info)
     return info->set_options;
@@ -328,7 +328,7 @@ pango_cairo_context_get_font_options (PangoContext *context)
 const cairo_font_options_t *
 _pango_cairo_context_get_merged_font_options (PangoContext *context)
 {
-  PangoCairoContextInfo *info = get_context_info (context, TRUE);
+  PangoCairoContextInfo *info = get_context_info (context, true);
 
   if (!info->merged_options)
     {
@@ -362,14 +362,14 @@ _pango_cairo_context_get_merged_font_options (PangoContext *context)
 void
 pango_cairo_context_set_shape_renderer (PangoContext                *context,
 					PangoCairoShapeRendererFunc  func,
-					gpointer                     data,
+					void *                     data,
 					PangoDestroyNotify               dnotify)
 {
   PangoCairoContextInfo *info;
 
   pb_return_if_fail (PANGO_IS_CONTEXT (context));
 
-  info  = get_context_info (context, TRUE);
+  info  = get_context_info (context, true);
 
   if (info->shape_renderer_notify)
     info->shape_renderer_notify (info->shape_renderer_data);
@@ -382,7 +382,7 @@ pango_cairo_context_set_shape_renderer (PangoContext                *context,
 /**
  * pango_cairo_context_get_shape_renderer: (skip)
  * @context: a `PangoContext`, from a pangocairo font map
- * @data: Pointer to `gpointer` to return user data
+ * @data: Pointer to `void *` to return user data
  *
  * Sets callback function for context to use for rendering attributes
  * of type %PANGO_ATTR_SHAPE.
@@ -401,13 +401,13 @@ pango_cairo_context_set_shape_renderer (PangoContext                *context,
  */
 PangoCairoShapeRendererFunc
 pango_cairo_context_get_shape_renderer (PangoContext *context,
-                                        gpointer     *data)
+                                        void *     *data)
 {
   PangoCairoContextInfo *info;
 
   pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
-  info = get_context_info (context, FALSE);
+  info = get_context_info (context, false);
 
   if (info)
     {

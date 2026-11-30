@@ -24,11 +24,13 @@
 #ifndef __PANGOWIN32_H__
 #define __PANGOWIN32_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
+
+#include <pango/pango-version-macros.h>
 #include <pango/pango-font.h>
 #include <pango/pango-layout.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #include <windows.h>
 
@@ -43,8 +45,8 @@ PANGO_AVAILABLE_IN_ALL
 void           pango_win32_render             (HDC               hdc,
 					       PangoFont        *font,
 					       PangoGlyphString *glyphs,
-					       gint              x,
-					       gint              y);
+					       int              x,
+					       int              y);
 PANGO_AVAILABLE_IN_ALL
 void           pango_win32_render_layout_line (HDC               hdc,
 					       PangoLayoutLine  *line,
@@ -71,19 +73,19 @@ void           pango_win32_render_transformed (HDC         hdc,
 
 PANGO_DEPRECATED_FOR(PANGO_GET_UNKNOWN_GLYPH)
 PangoGlyph     pango_win32_get_unknown_glyph  (PangoFont        *font,
-					       gunichar          wc);
+					       uint32_t          wc);
 PANGO_DEPRECATED
-gint	      pango_win32_font_get_glyph_index(PangoFont        *font,
-					       gunichar          wc);
+int	      pango_win32_font_get_glyph_index(PangoFont        *font,
+					       uint32_t          wc);
 
 PANGO_DEPRECATED
 HDC            pango_win32_get_dc             (void);
 
 PANGO_DEPRECATED
-gboolean       pango_win32_get_debug_flag     (void);
+bool       pango_win32_get_debug_flag     (void);
 
 PANGO_DEPRECATED
-gboolean pango_win32_font_select_font        (PangoFont *font,
+bool pango_win32_font_select_font        (PangoFont *font,
 					      HDC        hdc);
 PANGO_DEPRECATED
 void     pango_win32_font_done_font          (PangoFont *font);
@@ -131,10 +133,10 @@ PANGO_AVAILABLE_IN_1_16
 PangoFontDescription *pango_win32_font_description_from_logfontw (const LOGFONTW *lfp);
 
 PANGO_DEPRECATED_IN_1_56
-gboolean              pango_win32_font_map_add_font_file (PangoFontMap       *font_map,
+bool              pango_win32_font_map_add_font_file (PangoFontMap       *font_map,
                                                           const char         *font_file_path,
-                                                          GError            **error);
+                                                          PangoError            **error);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOWIN32_H__ */

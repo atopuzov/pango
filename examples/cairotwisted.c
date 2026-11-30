@@ -9,6 +9,7 @@
  * It is provided "as is" without express or implied warranty.
  */
 
+#include <glib.h>
 #include <math.h>
 #include <stdlib.h>
 #include <pango/pangocairo.h>

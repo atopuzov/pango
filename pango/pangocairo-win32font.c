@@ -187,7 +187,7 @@ pango_cairo_win32_font_get_glyph_extents (PangoFont        *font,
 					       logical_rect);
 }
 
-static gboolean
+static bool
 pango_cairo_win32_font_select_font (PangoFont *font,
 				    HDC        hdc)
 {
@@ -330,7 +330,7 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
   if (cwfontmap)
     {
       win32font->fontmap = (PangoFontMap *) cwfontmap;
-      pango_object_add_weak_pointer (PANGO_OBJECT (win32font->fontmap), (gpointer *) &win32font->fontmap);
+      pango_object_add_weak_pointer (PANGO_OBJECT (win32font->fontmap), (void * *) &win32font->fontmap);
     }
 
   win32font->win32face = pango_object_ref (face);

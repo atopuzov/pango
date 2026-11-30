@@ -22,9 +22,11 @@
 #ifndef __PANGO_LAYOUT_PRIVATE_H__
 #define __PANGO_LAYOUT_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-layout.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 struct _PangoLayout
 {
@@ -41,13 +43,13 @@ struct _PangoLayout
   PangoTabArray *tabs;
 
   /* Dupped */
-  gchar *text;
+  char *text;
 
   /* Value fields.  These will be memcpy'd in _copy() */
   int copy_begin;
 
-  guint serial;
-  guint context_serial;
+  unsigned int serial;
+  unsigned int context_serial;
 
   int length;			/* length of text in bytes */
   int n_chars;		        /* number of characters in layout */
@@ -57,32 +59,32 @@ struct _PangoLayout
   int spacing;			/* spacing between lines */
   float line_spacing;           /* factor to apply to line height */
 
-  guint justify : 1;
-  guint justify_last_line : 1;
-  guint alignment : 2;
-  guint single_paragraph : 1;
-  guint auto_dir : 1;
-  guint wrap : 2;		/* PangoWrapMode */
-  guint is_wrapped : 1;		/* Whether the layout has any wrapped lines */
-  guint ellipsize : 2;		/* PangoEllipsizeMode */
-  guint is_ellipsized : 1;	/* Whether the layout has any ellipsized lines */
+  unsigned int justify : 1;
+  unsigned int justify_last_line : 1;
+  unsigned int alignment : 2;
+  unsigned int single_paragraph : 1;
+  unsigned int auto_dir : 1;
+  unsigned int wrap : 2;		/* PangoWrapMode */
+  unsigned int is_wrapped : 1;		/* Whether the layout has any wrapped lines */
+  unsigned int ellipsize : 2;		/* PangoEllipsizeMode */
+  unsigned int is_ellipsized : 1;	/* Whether the layout has any ellipsized lines */
   int unknown_glyphs_count;	/* number of unknown glyphs */
 
   /* some caching */
-  guint logical_rect_cached : 1;
-  guint ink_rect_cached : 1;
+  unsigned int logical_rect_cached : 1;
+  unsigned int ink_rect_cached : 1;
   PangoRectangle logical_rect;
   PangoRectangle ink_rect;
   int tab_width;		/* Cached width of a tab. -1 == not yet calculated */
-  gunichar decimal;
+  uint32_t decimal;
 
   int copy_end;
 
   /* Not copied during _copy() */
 
   PangoLogAttr *log_attrs;	/* Logical attributes for layout's text */
-  GSList *lines;
-  guint line_count;		/* Number of lines in @lines. 0 if lines is %NULL */
+  PangoSList *lines;
+  unsigned int line_count;		/* Number of lines in @lines. 0 if lines is %NULL */
 };
 
 typedef struct _Extents Extents;
@@ -99,13 +101,13 @@ struct _Extents
 struct _PangoLayoutIter
 {
   PangoLayout *layout;
-  GSList *line_list_link;
+  PangoSList *line_list_link;
   PangoLayoutLine *line;
 
   /* If run is NULL, it means we're on a "virtual run"
    * at the end of the line with 0 width
    */
-  GSList *run_list_link;
+  PangoSList *run_list_link;
   PangoLayoutRun *run; /* FIXME nuke this, just keep the link */
   int index;
 
@@ -121,7 +123,7 @@ struct _PangoLayoutIter
   int end_x_offset;
 
   /* this run is left-to-right */
-  gboolean ltr;
+  bool ltr;
 
   /* X position of the left side of the current cluster */
   int cluster_x;
@@ -145,7 +147,7 @@ struct _PangoLayoutIter
   int layout_width;
 };
 
-gboolean _pango_layout_line_ellipsize (PangoLayoutLine *line,
+bool _pango_layout_line_ellipsize (PangoLayoutLine *line,
 				       PangoAttrList   *attrs,
                                        PangoShapeFlags  shape_flags,
 				       int              goal_width);
@@ -155,6 +157,6 @@ void     _pango_layout_get_iter (PangoLayout     *layout,
 
 void     _pango_layout_iter_destroy (PangoLayoutIter *iter);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_LAYOUT_PRIVATE_H__ */

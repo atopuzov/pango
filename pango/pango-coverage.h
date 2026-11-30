@@ -22,13 +22,13 @@
 #ifndef __PANGO_COVERAGE_H__
 #define __PANGO_COVERAGE_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 #include <pango/pango-object.h>
 
 #include <pango/pango-version-macros.h>
 #include <hb.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /**
  * PangoCoverage:
@@ -96,13 +96,13 @@ void               pango_coverage_max     (PangoCoverage      *coverage,
 
 PANGO_DEPRECATED_IN_1_44
 void           pango_coverage_to_bytes   (PangoCoverage  *coverage,
-					  guchar        **bytes,
+					  unsigned char        **bytes,
 					  int            *n_bytes);
 PANGO_DEPRECATED_IN_1_44
-PangoCoverage *pango_coverage_from_bytes (guchar         *bytes,
+PangoCoverage *pango_coverage_from_bytes (unsigned char         *bytes,
 					  int             n_bytes);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_COVERAGE_H__ */

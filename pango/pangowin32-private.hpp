@@ -31,8 +31,8 @@ struct _PangoWin32DWriteItems
   IDWriteFactory3   *dwrite_factory3;
   IDWriteFactory    *dwrite_factory;
   IDWriteGdiInterop *gdi_interop;
-  guint              have_idwritefactory5 : 1;
-  guint              have_idwritefactory3 : 1;
+  unsigned int       have_idwritefactory5 : 1;
+  unsigned int       have_idwritefactory3 : 1;
 };
 
 /* Releases a COM object and clears it */

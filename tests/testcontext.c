@@ -120,10 +120,10 @@ test_set_round_glyph_positions (void)
 
   context = pango_context_new ();
 
-  pango_context_set_round_glyph_positions (context, TRUE);
+  pango_context_set_round_glyph_positions (context, true);
   g_assert_true (pango_context_get_round_glyph_positions (context));
 
-  pango_context_set_round_glyph_positions (context, FALSE);
+  pango_context_set_round_glyph_positions (context, false);
   g_assert_false (pango_context_get_round_glyph_positions (context));
 
   pango_object_unref (context);

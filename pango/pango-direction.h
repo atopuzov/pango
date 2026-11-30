@@ -22,9 +22,11 @@
 #ifndef __PANGO_DIRECTION_H__
 #define __PANGO_DIRECTION_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+#include <pango/pango-version-macros.h>
+
+PANGO_BEGIN_DECLS
 
 /**
  * PangoDirection:
@@ -67,6 +69,6 @@ typedef enum {
   PANGO_DIRECTION_NEUTRAL
 } PangoDirection;
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_DIRECTION_H__ */

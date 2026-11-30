@@ -23,6 +23,8 @@
 #ifndef __PANGOFT2_H__
 #define __PANGOFT2_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <fontconfig/fontconfig.h>
 
 #include <ft2build.h>
@@ -32,7 +34,7 @@
 #include <pango/pango-layout.h>
 #include <pango/pangofc-font.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #ifndef __GI_SCANNER__
 
@@ -58,7 +60,7 @@ typedef struct _PangoFT2FontMap      PangoFT2FontMap;
  * Function type for doing final config tweaking on prepared FcPatterns.
  */
 typedef void (*PangoFT2SubstituteFunc) (FcPattern *pattern,
-				        gpointer   data);
+				        void *   data);
 
 /* Calls for applications */
 
@@ -66,8 +68,8 @@ PANGO_AVAILABLE_IN_ALL
 void pango_ft2_render             (FT_Bitmap         *bitmap,
 				   PangoFont         *font,
 				   PangoGlyphString  *glyphs,
-				   gint               x,
-				   gint               y);
+				   int               x,
+				   int               y);
 PANGO_AVAILABLE_IN_1_6
 void pango_ft2_render_transformed (FT_Bitmap         *bitmap,
 				   const PangoMatrix *matrix,
@@ -110,7 +112,7 @@ void          pango_ft2_font_map_set_resolution         (PangoFT2FontMap        
 PANGO_DEPRECATED_IN_1_48_FOR(pango_fc_font_map_set_default_substitute)
 void          pango_ft2_font_map_set_default_substitute (PangoFT2FontMap        *fontmap,
 							 PangoFT2SubstituteFunc  func,
-							 gpointer                data,
+							 void *                data,
 							 PangoDestroyNotify          notify);
 PANGO_DEPRECATED_IN_1_48_FOR(pango_fc_font_map_substitute_changed)
 void          pango_ft2_font_map_substitute_changed     (PangoFT2FontMap         *fontmap);
@@ -144,6 +146,6 @@ PangoCoverage *pango_ft2_font_get_coverage (PangoFont       *font,
 #endif /* PANGO_DISABLE_DEPRECATED */
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOFT2_H__ */

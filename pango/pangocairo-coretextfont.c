@@ -255,7 +255,7 @@ PangoCoreTextFont *
 _pango_cairo_core_text_font_new (PangoCairoCoreTextFontMap *cafontmap,
                                  PangoCoreTextFontKey      *key)
 {
-  gboolean synthesize_italic = FALSE;
+  bool synthesize_italic = false;
   PangoCairoCoreTextFont *cafont;
   PangoCoreTextFont *cfont;
   CTFontRef font_ref;
@@ -275,7 +275,7 @@ _pango_cairo_core_text_font_new (PangoCairoCoreTextFontMap *cafontmap,
   font_ref = CTFontCreateWithFontDescriptor (ctdescriptor, size, NULL);
 
   if (pango_core_text_font_key_get_synthetic_italic (key))
-    synthesize_italic = TRUE;
+    synthesize_italic = true;
 
   font_id = CTFontCopyGraphicsFont (font_ref, NULL);
   if (!font_id)

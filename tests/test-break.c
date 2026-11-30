@@ -33,14 +33,14 @@
 #include "validate-log-attrs.h"
 
 
-static gboolean opt_hex_chars;
+static bool opt_hex_chars;
 
-static gboolean
-test_file (const gchar *filename, GString *string)
+static bool
+test_file (const char *filename, GString *string)
 {
-  gchar *contents;
-  gsize  length;
-  GError *error = NULL;
+  char *contents;
+  size_t  length;
+  PangoError *error = NULL;
   PangoFontMap *fontmap;
   PangoContext *context;
   PangoLogAttr *attrs;
@@ -57,8 +57,8 @@ test_file (const gchar *filename, GString *string)
   PangoLayout *layout;
   PangoLayout *layout2;
 
-  g_file_get_contents (filename, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &contents, &length, &error);
+  pango_assert_no_error (error);
 
   test = contents;
 
@@ -70,7 +70,7 @@ test_file (const gchar *filename, GString *string)
   len = g_utf8_strlen (test, -1) + 1;
 
   pango_parse_markup (test, -1, 0, &attributes, &text, NULL, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
@@ -93,7 +93,7 @@ test_file (const gchar *filename, GString *string)
       g_free (text);
       pango_object_unref (context);
       pango_object_unref (fontmap);
-      return FALSE;
+      return false;
     }
 #endif
 
@@ -102,9 +102,15 @@ test_file (const gchar *filename, GString *string)
 
   g_assert_cmpint (len, ==, len2);
   g_assert_true (memcmp (attrs, attrs2, sizeof (PangoLogAttr) * len) == 0);
-  if (!pango_validate_log_attrs (text, length, attrs, len, &error))
+  {
+    GError *gerror = NULL;
+
+    if (!pango_validate_log_attrs (text, length, attrs, len, &gerror))
+      g_warning ("%s: Log attrs invalid: %s", filename, gerror->message);
+    g_clear_error (&gerror);
+  }
+  if (false)
     {
-      g_warning ("%s: Log attrs invalid: %s", filename, error->message);
 //      g_assert_not_reached ();
     }
 
@@ -233,7 +239,7 @@ test_file (const gchar *filename, GString *string)
 
       if (i < len - 1)
         {
-          gunichar ch = g_utf8_get_char (p);
+          uint32_t ch = g_utf8_get_char (p);
           if (ch == 0x20)
             {
               g_string_append (string, "[ ]");
@@ -287,12 +293,12 @@ test_file (const gchar *filename, GString *string)
   g_string_append_len (string, s6->str, s6->len);
   g_string_append (string, "\n");
 
-  g_string_free (s1, TRUE);
-  g_string_free (s2, TRUE);
-  g_string_free (s3, TRUE);
-  g_string_free (s4, TRUE);
-  g_string_free (s5, TRUE);
-  g_string_free (s6, TRUE);
+  g_string_free (s1, true);
+  g_string_free (s2, true);
+  g_string_free (s3, true);
+  g_string_free (s4, true);
+  g_string_free (s5, true);
+  g_string_free (s6, true);
 
   pango_object_unref (layout);
   g_free (attrs);
@@ -302,13 +308,13 @@ test_file (const gchar *filename, GString *string)
   pango_object_unref (context);
   pango_object_unref (fontmap);
 
-  return TRUE;
+  return true;
 }
 
-static gchar *
-get_expected_filename (const gchar *filename)
+static char *
+get_expected_filename (const char *filename)
 {
-  gchar *f, *p, *expected;
+  char *f, *p, *expected;
 
   f = g_strdup (filename);
   p = strstr (f, ".break");
@@ -322,13 +328,13 @@ get_expected_filename (const gchar *filename)
 }
 
 static void
-test_break (gconstpointer d)
+test_break (const void * d)
 {
-  const gchar *filename = d;
-  gchar *expected_file;
-  GError *error = NULL;
+  const char *filename = d;
+  char *expected_file;
+  PangoError *error = NULL;
   GString *dump;
-  gchar *diff;
+  char *diff;
 
   char *old_locale = g_strdup (setlocale (LC_ALL, NULL));
   setlocale (LC_ALL, "en_US.UTF-8");
@@ -346,14 +352,14 @@ test_break (gconstpointer d)
   if (!test_file (filename, dump))
     {
       g_free (old_locale);
-      g_string_free (dump, TRUE);
+      g_string_free (dump, true);
       return;
     }
 
   expected_file = get_expected_filename (filename);
 
   diff = diff_with_file (expected_file, dump->str, dump->len, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   setlocale (LC_ALL, old_locale);
   g_free (old_locale);
@@ -375,7 +381,7 @@ test_break (gconstpointer d)
     }
 
   g_free (diff);
-  g_string_free (dump, TRUE);
+  g_string_free (dump, true);
   g_free (expected_file);
 }
 
@@ -383,10 +389,10 @@ int
 main (int argc, char *argv[])
 {
   GDir *dir;
-  GError *error = NULL;
-  const gchar *name;
-  gchar *path;
-  gboolean opt_legend = 0;
+  PangoError *error = NULL;
+  const char *name;
+  char *path;
+  bool opt_legend = 0;
   GOptionContext *option_context;
   GOptionEntry entries[] = {
     { "hex-chars", 0, 0, G_OPTION_ARG_NONE, &opt_hex_chars, "Print all chars in hex", NULL },
@@ -396,12 +402,16 @@ main (int argc, char *argv[])
 
   option_context = g_option_context_new ("");
   g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, TRUE);
-  if (!g_option_context_parse (option_context, &argc, &argv, &error))
-    {
-      g_error ("failed to parse options: %s", error->message);
-      return 1;
-    }
+  g_option_context_set_ignore_unknown_options (option_context, true);
+  {
+    GError *gerror = NULL;
+
+    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
+      {
+        g_error ("failed to parse options: %s", gerror->message);
+        return 1;
+      }
+  }
   g_option_context_free (option_context);
 
   setlocale (LC_ALL, "");
@@ -429,7 +439,7 @@ main (int argc, char *argv[])
       test_file (argv[1], string);
       g_print ("%s", string->str);
 
-      g_string_free (string, TRUE);
+      g_string_free (string, true);
 
       return 0;
     }
@@ -437,9 +447,9 @@ main (int argc, char *argv[])
   g_test_init (&argc, &argv, NULL);
 
   path = g_test_build_filename (G_TEST_DIST, "breaks", NULL);
-  dir = g_dir_open (path, 0, &error);
+  dir = test_dir_open (path, &error);
   g_free (path);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   while ((name = g_dir_read_name (dir)) != NULL)
     {
       if (!strstr (name, "break"))

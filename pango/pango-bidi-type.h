@@ -22,12 +22,12 @@
 #ifndef __PANGO_BIDI_TYPE_H__
 #define __PANGO_BIDI_TYPE_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
 #include <pango/pango-version-macros.h>
 #include <pango/pango-direction.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #ifndef PANGO_DISABLE_DEPRECATED
 /**
@@ -99,19 +99,19 @@ typedef enum {
 } PangoBidiType;
 
 PANGO_DEPRECATED_IN_1_44
-PangoBidiType pango_bidi_type_for_unichar (gunichar ch) G_GNUC_CONST;
+PangoBidiType pango_bidi_type_for_unichar (uint32_t ch) PANGO_GNUC_CONST;
 
 PANGO_DEPRECATED_IN_1_44
-PangoDirection pango_unichar_direction      (gunichar     ch) G_GNUC_CONST;
+PangoDirection pango_unichar_direction      (uint32_t     ch) PANGO_GNUC_CONST;
 PANGO_DEPRECATED_IN_1_44
-PangoDirection pango_find_base_dir          (const gchar *text,
-					     gint         length);
+PangoDirection pango_find_base_dir          (const char *text,
+					     int         length);
 
 PANGO_DEPRECATED_IN_1_30_FOR(hb_unicode_mirroring)
-gboolean       pango_get_mirror_char        (gunichar     ch,
-					     gunichar    *mirrored_ch);
+bool       pango_get_mirror_char        (uint32_t     ch,
+					     uint32_t    *mirrored_ch);
 #endif
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_BIDI_TYPE_H__ */

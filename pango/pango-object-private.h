@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <pango/pango-version-macros.h>
 #include "pango-base-private.h"
 #include "pango-object.h"
 

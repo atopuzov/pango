@@ -24,6 +24,8 @@
 #ifndef __PANGOWIN32_PRIVATE_H__
 #define __PANGOWIN32_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 /* Define if you want the possibility to get copious debugging output.
  * (You still need to set the PANGO_WIN32_DEBUG environment variable
  * to get it.)
@@ -58,7 +60,7 @@
 #include "pango-fontset.h"
 #include "pango-fontmap-private.h"
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_WIN32_FONT_MAP             (pango_win32_font_map_get_type ())
 #define PANGO_WIN32_FONT_MAP(object)          (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_WIN32_FONT_MAP, PangoWin32FontMap))
@@ -90,11 +92,11 @@ struct _PangoWin32FontMap
 
   PangoWin32FontCache *font_cache;
   PbQueue *freed_fonts;
-  guint serial;
+  unsigned int serial;
 
   /* Map Pango family names to PangoWin32Family structs */
   PbHashTable *families;
-  gpointer *families_list;
+  void * *families_list;
 
   /* Map LOGFONTWs (taking into account only the lfFaceName, lfItalic
    * and lfWeight fields) corresponding to actual fonts to IDWriteFonts
@@ -108,8 +110,8 @@ struct _PangoWin32FontMap
   double dpi;		/* (points / pixel) * PANGO_SCALE */
 
   /* for loading custom fonts on Windows 10+ */
-  gpointer font_set_builder1; /* IDWriteFontSetBuilder1 */
-  gpointer font_set_builder; /* IDWriteFontSetBuilder */
+  void * font_set_builder1; /* IDWriteFontSetBuilder1 */
+  void * font_set_builder; /* IDWriteFontSetBuilder */
 };
 
 struct _PangoWin32FontMapClass
@@ -140,21 +142,21 @@ struct _PangoWin32Font
 
   PangoWin32Face *win32face;
 
-  /* If TRUE, font is in cache of recently unused fonts and not otherwise
+  /* If true, font is in cache of recently unused fonts and not otherwise
    * in use.
    */
-  gboolean in_cache;
+  bool in_cache;
   PbHashTable *glyph_info;
 
   /* whether the font supports hinting */
-  gboolean is_hinted;
+  bool is_hinted;
 };
 
 struct _PangoWin32FontClass
 {
   PangoFontClass parent_class;
 
-  gboolean (*select_font)        (PangoFont *font,
+  bool (*select_font)        (PangoFont *font,
 				  HDC        hdc);
   void     (*done_font)          (PangoFont *font);
   double   (*get_metrics_factor) (PangoFont *font);
@@ -164,13 +166,13 @@ struct _PangoWin32Face
 {
   PangoFontFace parent_instance;
 
-  gpointer family;
+  void * family;
   LOGFONTW logfontw;
-  gpointer dwrite_font;
+  void * dwrite_font;
   PangoFontDescription *description;
   PangoCoverage *coverage;
   char *face_name;
-  gboolean is_synthetic;
+  bool is_synthetic;
 
   PangoSList *cached_fonts;
 };
@@ -210,17 +212,17 @@ _PANGO_EXTERN
 HDC             _pango_win32_get_display_dc                 (void);
 
 _PANGO_EXTERN
-gboolean        pango_win32_dwrite_font_check_is_hinted       (PangoWin32Font    *font);
+bool        pango_win32_dwrite_font_check_is_hinted       (PangoWin32Font    *font);
 
 _PANGO_EXTERN
 void           *pango_win32_font_get_dwrite_font_face         (PangoWin32Font    *font);
 
-extern gboolean _pango_win32_debug;
+extern bool _pango_win32_debug;
 
 void                   pango_win32_insert_font                (PangoWin32FontMap     *win32fontmap,
                                                                LOGFONTW              *lfp,
-                                                               gpointer               dwrite_font,
-                                                               gboolean               is_synthetic);
+                                                               void *               dwrite_font,
+                                                               bool               is_synthetic);
 
 PangoWin32DWriteItems *pango_win32_init_direct_write          (void);
 
@@ -230,13 +232,13 @@ void                   pango_win32_dwrite_font_map_populate   (PangoWin32FontMap
 
 void                   pango_win32_dwrite_items_destroy       (PangoWin32DWriteItems *items);
 
-gboolean               pango_win32_dwrite_font_is_monospace   (gpointer               dwrite_font,
-                                                               gboolean              *is_monospace);
+bool               pango_win32_dwrite_font_is_monospace   (void *               dwrite_font,
+                                                               bool              *is_monospace);
 
 _PANGO_EXTERN
-void                   pango_win32_dwrite_font_face_release   (gpointer               dwrite_font_face);
+void                   pango_win32_dwrite_font_face_release   (void *               dwrite_font_face);
 
-gpointer               pango_win32_logfontw_get_dwrite_font   (LOGFONTW              *logfontw);
+void *               pango_win32_logfontw_get_dwrite_font   (LOGFONTW              *logfontw);
 
 PangoFontDescription *
 pango_win32_font_description_from_logfontw_dwrite             (const LOGFONTW        *logfontw);
@@ -251,10 +253,10 @@ pango_win32_font_description_from_dwrite_font                 (void             
 _PANGO_EXTERN
 void                  pango_win32_font_map_cache_clear        (PangoFontMap          *font_map);
 
-gboolean              pango_win32_dwrite_add_font_file        (PangoFontMap          *font_map,
+bool              pango_win32_dwrite_add_font_file        (PangoFontMap          *font_map,
                                                                const char            *font_file_path,
                                                                PangoError               **error);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOWIN32_PRIVATE_H__ */

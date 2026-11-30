@@ -45,7 +45,7 @@ struct _PangoWin32Family
   char *family_name;
   PangoSList *faces;
 
-  gboolean is_monospace;
+  bool is_monospace;
 };
 
 #define PANGO_WIN32_TYPE_FAMILY              (pango_win32_family_get_type ())
@@ -117,11 +117,11 @@ PANGO_DEFINE_TYPE (PangoWin32FontMap, pango_win32_font_map, PANGO_TYPE_FONT_MAP)
 #define TOLOWER(c) \
   (((c) >= 'A' && (c) <= 'Z') ? (c) - 'A' + 'a' : (c))
 
-static guint
+static unsigned int
 case_insensitive_str_hash (const char *key)
 {
   const char *p = key;
-  guint h = TOLOWER (*p);
+  unsigned int h = TOLOWER (*p);
 
   if (h)
     {
@@ -141,11 +141,11 @@ case_insensitive_str_equal (const char *key1,
   return (!*key1 && !*key2);
 }
 
-static guint
+static unsigned int
 case_insensitive_wcs_hash (const wchar_t *key)
 {
   const wchar_t *p = key;
-  guint h = TOLOWER (*p);
+  unsigned int h = TOLOWER (*p);
 
   if (h)
     {
@@ -169,7 +169,7 @@ case_insensitive_wcs_equal (const wchar_t *key1,
  * those fields that indicate a specific .ttf file is in use:
  * lfFaceName, lfItalic and lfWeight. Dunno how correct this is.
  */
-static guint
+static unsigned int
 logfontw_nosize_hash (const LOGFONTW *lfp)
 {
   return case_insensitive_wcs_hash (lfp->lfFaceName) + (lfp->lfItalic != 0) + lfp->lfWeight;
@@ -190,10 +190,10 @@ struct PangoAlias
   char *alias;
   int n_families;
   char **families;
-  gboolean visible; /* Do we want/need this? */
+  bool visible; /* Do we want/need this? */
 };
 
-static guint
+static unsigned int
 alias_hash (struct PangoAlias *alias)
 {
   return pb_str_hash (alias->alias);
@@ -231,7 +231,7 @@ handle_alias_line (PbString    *line_buffer,
   const char *pos;
   struct PangoAlias alias_key;
   struct PangoAlias *alias;
-  gboolean append = FALSE;
+  bool append = false;
   char **new_families;
   int n_new;
   int i;
@@ -252,7 +252,7 @@ handle_alias_line (PbString    *line_buffer,
 
   if (*pos == '+')
     {
-      append = TRUE;
+      append = true;
       pos++;
     }
 
@@ -315,8 +315,8 @@ handle_alias_line (PbString    *line_buffer,
 
  error:
   
-  pb_string_free (tmp_buffer1, TRUE);
-  pb_string_free (tmp_buffer2, TRUE);
+  pb_string_free (tmp_buffer1, true);
+  pb_string_free (tmp_buffer2, true);
 }
 
 #ifdef HAVE_CAIRO_WIN32
@@ -363,7 +363,7 @@ read_builtin_aliases (PbHashTable *ht_aliases)
       pb_free (errstring);
     }
 
-  pb_string_free (line_buffer, TRUE);
+  pb_string_free (line_buffer, true);
 }
 
 #define MAX_VALUE_NAME 16383
@@ -392,7 +392,7 @@ read_windows_fallbacks (PbHashTable *ht_aliases)
       wchar_t name[MAX_VALUE_NAME];
       DWORD name_length = MAX_VALUE_NAME, value_length = 0;
       char *errstring = NULL;
-      gchar *utf8_name;
+      char *utf8_name;
       wchar_t *value_data, *entry;
       size_t entry_len;
 
@@ -431,7 +431,7 @@ read_windows_fallbacks (PbHashTable *ht_aliases)
       while (entry_len > 0)
         {
           wchar_t *comma;
-          gchar *entry_utf8;
+          char *entry_utf8;
 
           comma = wcsstr (entry, L",");
           /* The value after the first comma, as long as it isn't followed
@@ -475,7 +475,7 @@ read_windows_fallbacks (PbHashTable *ht_aliases)
     }
 
   RegCloseKey (hkey);
-  pb_string_free (line_buffer, TRUE);
+  pb_string_free (line_buffer, true);
 }
 
 #endif
@@ -542,7 +542,7 @@ create_standard_family (PangoWin32FontMap *win32fontmap,
 
               new_face->face_name = NULL;
 
-              new_face->is_synthetic = TRUE;
+              new_face->is_synthetic = true;
 
               new_face->cached_fonts = NULL;
 
@@ -651,7 +651,7 @@ pango_win32_font_map_get_face (PangoFontMap *fontmap,
   return PANGO_FONT_FACE (win32font->win32face);
 }
 
-static guint
+static unsigned int
 pango_win32_font_map_get_serial (PangoFontMap *fontmap)
 {
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (fontmap);
@@ -718,8 +718,8 @@ pango_win32_font_map_class_init (PangoWin32FontMapClass *class)
 PangoFontMap *
 pango_win32_font_map_for_display (void)
 {
-  if (pb_once_init_enter ((gsize*)&default_fontmap))
-    pb_once_init_leave((gsize*)&default_fontmap, (gsize)pango_object_new (PANGO_TYPE_WIN32_FONT_MAP));
+  if (pb_once_init_enter ((size_t*)&default_fontmap))
+    pb_once_init_leave((size_t*)&default_fontmap, (size_t)pango_object_new (PANGO_TYPE_WIN32_FONT_MAP));
 
   return PANGO_FONT_MAP (default_fontmap);
 }
@@ -742,7 +742,7 @@ pango_win32_shutdown_display (void)
 }
 
 static inline void
-pangowin32_release_com_obj (gpointer object)
+pangowin32_release_com_obj (void * object)
 {
   IUnknown *This = object;
 
@@ -808,7 +808,7 @@ pango_win32_family_get_name (PangoFontFamily  *family)
   return win32family->family_name;
 }
 
-static gboolean
+static bool
 pango_win32_family_is_monospace (PangoFontFamily *family)
 {
   PangoWin32Family *win32family = PANGO_WIN32_FAMILY (family);
@@ -852,7 +852,7 @@ pango_win32_font_map_list_families (PangoFontMap      *fontmap,
                                     int               *n_families)
 {
   PangoWin32FontMap *self = (PangoWin32FontMap *) fontmap;
-  gsize n;
+  size_t n;
 
   n = pb_hash_table_size (self->families);
 
@@ -884,14 +884,14 @@ pango_win32_get_font_family (PangoWin32FontMap *win32fontmap,
   return win32family;
 }
 
-static gboolean
+static bool
 get_first_font (PangoFontset *fontset PB_UNUSED,
                 PangoFont    *font,
-                gpointer      data)
+                void *      data)
 {
   *(PangoFont **)data = font;
 
-  return TRUE;
+  return true;
 }
 
 static PangoFont *
@@ -1013,7 +1013,7 @@ pango_win32_font_neww (PangoFontMap   *fontmap,
   if (fontmap)
     {
       result->fontmap = fontmap;
-      pango_object_add_weak_pointer (PANGO_OBJECT (fontmap), (gpointer *) &result->fontmap);
+      pango_object_add_weak_pointer (PANGO_OBJECT (fontmap), (void * *) &result->fontmap);
     }
 
   result->size = size;
@@ -1091,7 +1091,7 @@ pango_win32_font_description_from_logfont (const LOGFONT *lfp)
 {
   LOGFONTW lfw;
   PangoFontDescription *desc = NULL;
-  gchar *facename_utf8 = pb_locale_to_utf8 (lfp->lfFaceName);
+  char *facename_utf8 = pb_locale_to_utf8 (lfp->lfFaceName);
   wchar_t *facename_utf16 = pb_utf8_to_utf16 (facename_utf8, -1, NULL, NULL, NULL);
 
   lfw.lfHeight = lfp->lfHeight;
@@ -1195,8 +1195,8 @@ ff_name (int ff, char* num)
 void
 pango_win32_insert_font (PangoWin32FontMap *win32fontmap,
                          LOGFONTW          *lfp,
-                         gpointer           dwrite_font,
-                         gboolean           is_synthetic)
+                         void *           dwrite_font,
+                         bool           is_synthetic)
 {
   PangoFontDescription *description;
   PangoWin32Family *win32family;
@@ -1279,7 +1279,7 @@ pango_win32_insert_font (PangoWin32FontMap *win32fontmap,
   if (!pango_win32_dwrite_font_is_monospace (dwrite_font, &win32family->is_monospace))
     {
       if ((lfp->lfPitchAndFamily & 0xF0) == FF_MODERN)
-        win32family->is_monospace = TRUE;
+        win32family->is_monospace = true;
     }
 
   win32family->faces = pb_slist_append (win32family->faces, win32face);
@@ -1300,7 +1300,7 @@ _pango_win32_make_matching_logfontw (PangoFontMap   *fontmap,
                                      LOGFONTW       *out)
 {
   PangoWin32FontMap *win32fontmap;
-  gpointer match;
+  void * match;
 
   PING (("lfp.face=%S,wt=%ld,ht=%ld,size:%d",
         lfp->lfFaceName, lfp->lfWeight, lfp->lfHeight, size));
@@ -1346,7 +1346,7 @@ pango_win32_face_get_face_name (PangoFontFace *face)
   return win32face->face_name;
 }
 
-static gboolean
+static bool
 pango_win32_face_is_synthesized (PangoFontFace *face)
 {
   PangoWin32Face *win32face = PANGO_WIN32_FACE (face);
@@ -1443,7 +1443,7 @@ _pango_win32_fontmap_cache_remove (PangoFontMap   *fontmap,
 
   if (link)
     pb_queue_delete_link (win32fontmap->freed_fonts, link);
-  win32font->in_cache = FALSE;
+  win32font->in_cache = false;
 
   pango_object_unref (win32font);
 }
@@ -1611,18 +1611,18 @@ pango_win32_font_map_cache_clear (PangoFontMap *font_map)
  * by the path. The font file must be in a format that is supported by the system's
  * DirectWrite APIs.
  *
- * Return value: TRUE if the font file is successfully loaded into the `PangoWin32FontMap`;
- *   otherwise FALSE.
+ * Return value: true if the font file is successfully loaded into the `PangoWin32FontMap`;
+ *   otherwise false.
  *
  * Since: 1.52
  * Deprecated: 1.56: Use pango_font_map_add_font_file instead
  */
-gboolean
+bool
 pango_win32_font_map_add_font_file (PangoFontMap  *font_map,
                                     const char    *font_file_path,
                                     PangoError       **error)
 {
-  pb_return_val_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map), FALSE);
+  pb_return_val_if_fail (PANGO_WIN32_IS_FONT_MAP (font_map), false);
 
   return pango_win32_dwrite_add_font_file (font_map, font_file_path, error);
 }

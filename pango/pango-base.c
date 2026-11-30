@@ -2420,16 +2420,17 @@ pb_intern_static_string (const char *string)
 }
 
 /* ------------------------------------------------------------------ */
-/* Errors (TEMPORARY: GLib's GError until Phase 8)                      */
+/* Errors                                                              */
 /* ------------------------------------------------------------------ */
 
 PangoError *
 pb_error_new_valist (uint32_t domain, int code, const char *format, va_list args)
 {
-  char *message = pb_strdup_vprintf (format, args);
-  PangoError *error = g_error_new_literal (domain, code, message);
+  PangoError *error = pb_new (PangoError, 1);
 
-  pb_free (message);
+  error->domain = domain;
+  error->code = code;
+  error->message = pb_strdup_vprintf (format, args);
 
   return error;
 }
@@ -2437,7 +2438,17 @@ pb_error_new_valist (uint32_t domain, int code, const char *format, va_list args
 void
 pb_set_error_literal (PangoError **err, uint32_t domain, int code, const char *message)
 {
-  g_set_error_literal (err, domain, code, message);
+  PangoError *new_error;
+
+  if (!err)
+    return;
+
+  new_error = pb_new (PangoError, 1);
+  new_error->domain = domain;
+  new_error->code = code;
+  new_error->message = pb_strdup (message);
+
+  pb_propagate_error (err, new_error);
 }
 
 void
@@ -2453,38 +2464,55 @@ pb_set_error (PangoError **err, uint32_t domain, int code, const char *format, .
   new_error = pb_error_new_valist (domain, code, format, args);
   va_end (args);
 
-  if (*err == NULL)
-    *err = new_error;
-  else
-    {
-      pb_warning ("PangoError set over the top of a previous PangoError or uninitialized memory: %s",
-                  new_error->message);
-      pb_error_free (new_error);
-    }
+  pb_propagate_error (err, new_error);
 }
 
 void
 pb_error_free (PangoError *error)
 {
-  g_error_free (error);
+  if (!error)
+    return;
+
+  pb_free (error->message);
+  pb_free (error);
 }
 
 bool
 pb_error_matches (const PangoError *error, uint32_t domain, int code)
 {
-  return g_error_matches (error, domain, code);
+  return error && error->domain == domain && error->code == code;
 }
 
 void
 pb_propagate_error (PangoError **dest, PangoError *src)
 {
-  g_propagate_error (dest, src);
+  pb_return_if_fail (src != NULL);
+
+  if (!dest)
+    {
+      pb_error_free (src);
+      return;
+    }
+
+  if (*dest)
+    {
+      pb_warning ("PangoError set over the top of a previous PangoError or uninitialized memory: %s",
+                  src->message);
+      pb_error_free (src);
+      return;
+    }
+
+  *dest = src;
 }
 
 void
 pb_clear_error (PangoError **err)
 {
-  g_clear_error (err);
+  if (err && *err)
+    {
+      pb_error_free (*err);
+      *err = NULL;
+    }
 }
 
 /* ------------------------------------------------------------------ */

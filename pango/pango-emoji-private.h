@@ -22,24 +22,24 @@
 #ifndef __PANGO_EMOJI_PRIVATE_H__
 #define __PANGO_EMOJI_PRIVATE_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-gboolean
-_pango_Is_Emoji_Base_Character (gunichar ch);
+bool
+_pango_Is_Emoji_Base_Character (uint32_t ch);
 
-gboolean
-_pango_Is_Emoji_Extended_Pictographic (gunichar ch);
+bool
+_pango_Is_Emoji_Extended_Pictographic (uint32_t ch);
 
 typedef struct _PangoEmojiIter PangoEmojiIter;
 
 struct _PangoEmojiIter
 {
-  const gchar *text_start;
-  const gchar *text_end;
-  const gchar *start;
-  const gchar *end;
-  gboolean is_emoji;
-  gboolean has_vs;
+  const char *text_start;
+  const char *text_end;
+  const char *start;
+  const char *end;
+  bool is_emoji;
+  bool has_vs;
 
   unsigned char *types;
   unsigned char types_[64];
@@ -53,7 +53,7 @@ _pango_emoji_iter_init (PangoEmojiIter *iter,
                         int             length,
                         unsigned int    n_chars);
 
-gboolean
+bool
 _pango_emoji_iter_next (PangoEmojiIter *iter);
 
 void

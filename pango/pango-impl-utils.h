@@ -23,14 +23,16 @@
 #ifndef __PANGO_IMPL_UTILS_H__
 #define __PANGO_IMPL_UTILS_H__
 
+#include <pango/pango-version-macros.h>
+
 #include "pango-base-private.h"
-#include <glib.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
+#include <pango/pango-version-macros.h>
 #include <pango/pango.h>
 #include <hb-ot.h>
 #include "pango-unicode-private.h"
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 /* String interning for static strings */
@@ -44,7 +46,7 @@ void _pango_shape_shape (const char       *text,
 			 PangoRectangle   *shape_logical,
 			 PangoGlyphString *glyphs);
 
-void _pango_shape_get_extents (gint              n_chars,
+void _pango_shape_get_extents (int              n_chars,
 			       PangoRectangle   *shape_ink,
 			       PangoRectangle   *shape_logical,
 			       PangoRectangle   *ink_rect,
@@ -62,16 +64,16 @@ PangoSList *_pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
  */
 
 static inline PB_UNUSED int
-pango_unichar_width (gunichar c)
+pango_unichar_width (uint32_t c)
 {
   return PB_UNLIKELY (pb_unichar_iszerowidth (c)) ? 0 :
 	   PB_UNLIKELY (pb_unichar_iswide (c)) ? 2 : 1;
 }
 
-static PB_UNUSED glong
-pango_utf8_strwidth (const gchar *p)
+static PB_UNUSED long
+pango_utf8_strwidth (const char *p)
 {
-  glong len = 0;
+  long len = 0;
   pb_return_val_if_fail (p != NULL, 0);
 
   while (*p)
@@ -85,11 +87,11 @@ pango_utf8_strwidth (const gchar *p)
 
 /* Glib's pb_utf8_strlen() is broken and stops at embedded NUL's.
  * Wrap it here. */
-static PB_UNUSED glong
-pango_utf8_strlen (const gchar *p, gssize max)
+static PB_UNUSED long
+pango_utf8_strlen (const char *p, ptrdiff_t max)
 {
-  glong len = 0;
-  const gchar *start = p;
+  long len = 0;
+  const char *start = p;
   pb_return_val_if_fail (p != NULL || max == 0, 0);
 
   if (max <= 0)
@@ -123,7 +125,7 @@ pango_glyph_string_reverse_range (PangoGlyphString *glyphs,
   for (i = start, j = end - 1; i < j; i++, j--)
     {
       PangoGlyphInfo glyph_info;
-      gint log_cluster;
+      int log_cluster;
 
       glyph_info = glyphs->glyphs[i];
       glyphs->glyphs[i] = glyphs->glyphs[j];
@@ -135,8 +137,8 @@ pango_glyph_string_reverse_range (PangoGlyphString *glyphs,
     }
 }
 
-static inline gboolean
-pango_is_default_ignorable (gunichar ch)
+static inline bool
+pango_is_default_ignorable (uint32_t ch)
 {
   int plane = ch >> 16;
 
@@ -155,7 +157,7 @@ pango_is_default_ignorable (gunichar ch)
                           (0x2060 <= ch && ch <= 0x206f);
         case 0xfe: return (0xfe00 <= ch && ch <= 0xfe0f) || ch == 0xfeff;
         case 0xff: return (0xfff0 <= ch && ch <= 0xfff8);
-        default: return FALSE;
+        default: return false;
       }
     }
   else
@@ -165,7 +167,7 @@ pango_is_default_ignorable (gunichar ch)
         {
         case 0x01: return (0x1d173 <= ch && ch <= 0x1d17a);
         case 0x0e: return (0xe0000 <= ch && ch <= 0xe0fff);
-        default: return FALSE;
+        default: return false;
         }
     }
 }
@@ -177,7 +179,7 @@ pango_is_default_ignorable (gunichar ch)
  * 1-6 ASCII chars
  */
 static struct {
-  gunichar ch;
+  uint32_t ch;
   const char *nick;
 } ignorables[] = {
   { 0x00ad, "SHY"   }, /* SOFT HYPHEN */
@@ -207,7 +209,7 @@ static struct {
 };
 
 static inline PB_UNUSED const char *
-pango_get_ignorable (gunichar ch)
+pango_get_ignorable (uint32_t ch)
 {
   int i;
 
@@ -223,7 +225,7 @@ pango_get_ignorable (gunichar ch)
 }
 
 static inline PB_UNUSED const char *
-pango_get_ignorable_size (gunichar  ch,
+pango_get_ignorable_size (uint32_t  ch,
                           int      *rows,
                           int      *cols)
 {
@@ -341,14 +343,14 @@ pango_combine_features (PangoVariant  variant,
       pb_string_append (str, features);
     }
 
-  return pb_string_free (str, FALSE);
+  return pb_string_free (str, false);
 }
 
 static inline PangoVariant
 pango_features_get_variant (const char *features)
 {
   PangoVariant variant = PANGO_VARIANT_NORMAL;
-  gboolean all_caps = FALSE;
+  bool all_caps = false;
   char **tokens;
 
   if (!features || !*features)
@@ -366,7 +368,7 @@ pango_features_get_variant (const char *features)
           if (variant == PANGO_VARIANT_SMALL_CAPS)
             variant = PANGO_VARIANT_ALL_SMALL_CAPS;
           else
-            all_caps = TRUE;
+            all_caps = true;
         }
       else if (strcmp (s, "pcap=1") == 0)
         variant = all_caps ? PANGO_VARIANT_ALL_PETITE_CAPS : PANGO_VARIANT_PETITE_CAPS;
@@ -375,7 +377,7 @@ pango_features_get_variant (const char *features)
           if (variant == PANGO_VARIANT_PETITE_CAPS)
             variant = PANGO_VARIANT_ALL_PETITE_CAPS;
           else
-            all_caps = TRUE;
+            all_caps = true;
         }
       else if (strcmp (s, "unic=1") == 0)
         variant = PANGO_VARIANT_UNICASE;
@@ -387,6 +389,6 @@ pango_features_get_variant (const char *features)
   return variant;
 }
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_IMPL_UTILS_H__ */

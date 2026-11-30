@@ -94,7 +94,7 @@ test_variations (void)
 {
   PangoFontDescription *desc1;
   PangoFontDescription *desc2;
-  gchar *str;
+  char *str;
 
   desc1 = pango_font_description_from_string ("Cantarell 14");
   g_assert_nonnull (desc1);
@@ -130,7 +130,7 @@ static void
 test_empty_variations (void)
 {
   PangoFontDescription *desc;
-  gchar *str;
+  char *str;
 
   desc = pango_font_description_from_string ("Cantarell 14");
   g_assert_nonnull (desc);
@@ -157,7 +157,7 @@ test_features (void)
 {
   PangoFontDescription *desc1;
   PangoFontDescription *desc2;
-  gchar *str;
+  char *str;
 
   desc1 = pango_font_description_from_string ("Cantarell 14");
   g_assert_nonnull (desc1);
@@ -193,7 +193,7 @@ static void
 test_empty_features (void)
 {
   PangoFontDescription *desc;
-  gchar *str;
+  char *str;
 
   desc = pango_font_description_from_string ("Cantarell 14");
   g_assert_nonnull (desc);
@@ -221,7 +221,7 @@ test_features_and_variations (void)
   PangoFontDescription *desc1;
   PangoFontDescription *desc2;
   PangoFontDescription *desc3;
-  gchar *str;
+  char *str;
 
   desc1 = pango_font_description_from_string ("Cantarell 14");
   g_assert_nonnull (desc1);
@@ -264,7 +264,7 @@ static void
 test_features_serialization (void)
 {
   PangoFontDescription *desc;
-  gchar *str;
+  char *str;
 
   desc = pango_font_description_from_string ("Cantarell 14");
   g_assert_nonnull (desc);
@@ -456,7 +456,7 @@ static void
 test_extents (void)
 {
   const char *str = "Composer";
-  GList *items;
+  PangoList *items;
   PangoItem *item;
   PangoGlyphString *glyphs;
   PangoRectangle ink, log;
@@ -482,7 +482,7 @@ test_extents (void)
   g_assert_cmpint (log.height, >=, 0);
 
   pango_glyph_string_free (glyphs);
-  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
+  pango_list_free_full (items, (PangoDestroyNotify)pango_item_free);
   pango_object_unref (context);
   pango_object_unref (fontmap);
 }
@@ -501,7 +501,7 @@ test_enumerate (void)
   int n_faces;
   PangoFontDescription *desc;
   PangoFont *font;
-  gboolean found_face;
+  bool found_face;
 
   fontmap = get_font_map_with_cantarell ();
   context = pango_font_map_create_context (fontmap);
@@ -529,12 +529,12 @@ test_enumerate (void)
 
   font = pango_font_map_load_font (fontmap, context, desc);
   face = pango_font_get_face (font);
-  found_face = FALSE;
+  found_face = false;
   for (i = 0; i < n_faces; i++)
     {
       if (face == faces[i])
         {
-          found_face = TRUE;
+          found_face = true;
           break;
         }
     }
@@ -645,7 +645,7 @@ test_roundtrip_small_caps (void)
   PangoFontDescription *desc, *desc2;
   PangoFont *font;
   hb_feature_t features[32];
-  guint num = 0;
+  unsigned int num = 0;
 
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0 ||
@@ -692,7 +692,7 @@ test_roundtrip_all_small_caps (void)
   PangoFontDescription *desc, *desc2;
   PangoFont *font;
   hb_feature_t features[32];
-  guint num = 0;
+  unsigned int num = 0;
 
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0 ||
@@ -741,7 +741,7 @@ test_roundtrip_unicase (void)
   PangoFontDescription *desc, *desc2;
   PangoFont *font;
   hb_feature_t features[32];
-  guint num = 0;
+  unsigned int num = 0;
 
   fontmap = pango_cairo_font_map_new ();
   if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0 ||
@@ -816,7 +816,7 @@ static void
 test_font_models (void)
 {
   PangoFontMap *map = pango_cairo_font_map_new ();
-  gboolean monospace_found = FALSE;
+  bool monospace_found = false;
   int n_families = 0;
   int n_variable_families = 0;
   int n_monospace_families = 0;
@@ -866,7 +866,7 @@ test_font_models (void)
             {
               if (pango_font_face_is_synthesized (PANGO_FONT_FACE (obj2)))
                 {
-                  monospace_found = TRUE;
+                  monospace_found = true;
                 }
             }
 
@@ -1150,7 +1150,7 @@ test_font_custom (void)
 {
   PangoFontMap *fontmap;
   char *path;
-  GError *error = NULL;
+  PangoError *error = NULL;
   PangoContext *context;
   PangoFontDescription *desc;
   PangoFont *font;
@@ -1178,7 +1178,7 @@ test_font_custom (void)
   if (g_test_verbose ())
     g_test_message ("adding %s to font map", path);
   pango_font_map_add_font_file (fontmap, path, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   /* Adding a font should not affect existing fonts *and* their faces */
   g_assert_true (pango_font_get_face (font) == face);
@@ -1220,7 +1220,7 @@ test_font_custom (void)
   /* Add the font again, check that nothing changed */
   pango_font_map_list_families (fontmap, NULL, &n_families_before);
   pango_font_map_add_font_file (fontmap, path, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   pango_font_map_list_families (fontmap, NULL, &n_families_after);
   g_assert_cmpint (n_families_before, ==, n_families_after);
 

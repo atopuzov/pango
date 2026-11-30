@@ -39,8 +39,8 @@ test_language_env (void)
     {
       PangoLanguage **preferred;
 
-      g_setenv ("PANGO_LANGUAGE", "de:ja", TRUE);
-      g_setenv ("LANGUAGE", "fr", TRUE);
+      g_setenv ("PANGO_LANGUAGE", "de:ja", true);
+      g_setenv ("LANGUAGE", "fr", true);
 
       preferred = pango_language_get_preferred ();
       g_assert_nonnull (preferred);

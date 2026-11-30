@@ -23,13 +23,13 @@
 #include <pango/pango.h>
 
 typedef struct _ColorSpec {
-  const gchar *spec;
-  gboolean valid;
+  const char *spec;
+  bool valid;
   int color_or_alpha;
-  guint16 red;
-  guint16 green;
-  guint16 blue;
-  guint16 alpha;
+  uint16_t red;
+  uint16_t green;
+  uint16_t blue;
+  uint16_t alpha;
 } ColorSpec;
 
 #define COLOR 1
@@ -40,8 +40,8 @@ static void
 test_one_color (ColorSpec *spec)
 {
   PangoColor color;
-  gboolean accepted;
-  guint16 alpha;
+  bool accepted;
+  uint16_t alpha;
 
   if (spec->color_or_alpha & COLOR)
     {

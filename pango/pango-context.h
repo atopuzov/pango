@@ -22,13 +22,14 @@
 #ifndef __PANGO_CONTEXT_H__
 #define __PANGO_CONTEXT_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-types.h>
 #include <pango/pango-font.h>
 #include <pango/pango-fontmap.h>
 #include <pango/pango-attributes.h>
 #include <pango/pango-direction.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoContextClass PangoContextClass;
 
@@ -53,7 +54,7 @@ void                    pango_context_set_font_map              (PangoContext   
 PANGO_AVAILABLE_IN_1_6
 PangoFontMap *          pango_context_get_font_map              (PangoContext                 *context);
 PANGO_AVAILABLE_IN_1_32
-guint                   pango_context_get_serial                (PangoContext                 *context);
+unsigned int                   pango_context_get_serial                (PangoContext                 *context);
 PANGO_AVAILABLE_IN_ALL
 void                    pango_context_list_families             (PangoContext                 *context,
                                                                  PangoFontFamily            ***families,
@@ -107,11 +108,11 @@ const PangoMatrix *     pango_context_get_matrix                (PangoContext   
 
 PANGO_AVAILABLE_IN_1_44
 void                    pango_context_set_round_glyph_positions (PangoContext                 *context,
-                                                                 gboolean                      round_positions);
+                                                                 bool                      round_positions);
 PANGO_AVAILABLE_IN_1_44
-gboolean                pango_context_get_round_glyph_positions (PangoContext                 *context);
+bool                pango_context_get_round_glyph_positions (PangoContext                 *context);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_CONTEXT_H__ */

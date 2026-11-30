@@ -34,29 +34,29 @@
 #include "test-common.h"
 
 static void
-test_file (const gchar *filename, GString *string)
+test_file (const char *filename, GString *string)
 {
-  gchar *contents;
-  gsize  length;
-  GError *error = NULL;
-  gchar *text;
+  char *contents;
+  size_t  length;
+  PangoError *error = NULL;
+  char *text;
   PangoAttrList *attrs;
   PangoAttrIterator *iter;
   PangoFontDescription *desc;
   PangoLanguage *lang;
-  gboolean ret;
+  bool ret;
   char *str;
   int start, end;
-  gunichar accel = 0;
+  uint32_t accel = 0;
 
-  g_file_get_contents (filename, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &contents, &length, &error);
+  pango_assert_no_error (error);
 
   ret = pango_parse_markup (contents, length, '_', &attrs, &text, &accel, &error);
 
   if (ret)
     {
-      g_assert_no_error (error);
+      pango_assert_no_error (error);
       g_string_append (string, text);
       g_string_append (string, "\n\n---\n\n");
       print_attr_list (attrs, string);
@@ -88,16 +88,16 @@ test_file (const gchar *filename, GString *string)
   else
     {
       g_string_append_printf (string, "ERROR: %s", error->message);
-      g_error_free (error);
+      pango_error_free (error);
     }
 
   g_free (contents);
 }
 
-static gchar *
-get_expected_filename (const gchar *filename)
+static char *
+get_expected_filename (const char *filename)
 {
-  gchar *f, *p, *expected;
+  char *f, *p, *expected;
 
   f = g_strdup (filename);
   p = strstr (f, ".markup");
@@ -111,11 +111,11 @@ get_expected_filename (const gchar *filename)
 }
 
 static void
-test_parse (gconstpointer d)
+test_parse (const void * d)
 {
-  const gchar *filename = d;
-  gchar *expected_file;
-  GError *error = NULL;
+  const char *filename = d;
+  char *expected_file;
+  PangoError *error = NULL;
   GString *string;
   char *diff;
 
@@ -126,17 +126,17 @@ test_parse (gconstpointer d)
   test_file (filename, string);
 
   diff = diff_with_file (expected_file, string->str, string->len, &error);
-  if (g_error_matches (error, G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT))
+  if (pango_error_matches (error, G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT))
     {
       g_test_skip ("diff binary not found");
 
-      g_string_free (string, TRUE);
+      g_string_free (string, true);
       g_free (expected_file);
 
       return;
     }
 
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   if (diff && diff[0])
     {
@@ -145,33 +145,33 @@ test_parse (gconstpointer d)
     }
   g_free (diff);
 
-  g_string_free (string, TRUE);
+  g_string_free (string, true);
   g_free (expected_file);
 }
 
 static void
-test_file_incrementally (const gchar *filename, GString *string)
+test_file_incrementally (const char *filename, GString *string)
 {
-  gchar *contents;
-  gsize  length;
-  GError *error = NULL;
-  gchar *text;
+  char *contents;
+  size_t  length;
+  PangoError *error = NULL;
+  char *text;
   PangoAttrList *attrs;
   PangoAttrIterator *iter;
   PangoFontDescription *desc;
   PangoLanguage *lang;
-  gboolean ret;
+  bool ret;
   char *str;
   int start, end;
-  gunichar accel = 0;
+  uint32_t accel = 0;
   PangoMarkupParser *ctx;
 
-  g_file_get_contents (filename, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &contents, &length, &error);
+  pango_assert_no_error (error);
 
   ctx = pango_markup_parser_new ('_');
 
-  ret = TRUE;
+  ret = true;
   for (int i = 0; i < length; i++)
     {
       ret = pango_markup_parser_feed (ctx, &contents[i], 1, &error);
@@ -185,7 +185,7 @@ test_file_incrementally (const gchar *filename, GString *string)
     {
       pango_markup_parser_finish (ctx, &attrs, &text, &accel, &error);
 
-      g_assert_no_error (error);
+      pango_assert_no_error (error);
       g_string_append (string, text);
       g_string_append (string, "\n\n---\n\n");
       print_attr_list (attrs, string);
@@ -213,21 +213,21 @@ test_file_incrementally (const gchar *filename, GString *string)
   else
     {
       g_string_append_printf (string, "ERROR: %s", error->message);
-      g_error_free (error);
+      pango_error_free (error);
     }
 
   pango_markup_parser_free (ctx);
 }
 
 static void
-test_parse_incrementally (gconstpointer d)
+test_parse_incrementally (const void * d)
 {
-  const gchar *filename = d;
-  gchar *expected_file;
-  GError *error = NULL;
+  const char *filename = d;
+  char *expected_file;
+  PangoError *error = NULL;
   GString *string;
   char *diff;
-  gboolean ret;
+  bool ret;
 
   expected_file = get_expected_filename (filename);
 
@@ -241,23 +241,23 @@ test_parse_incrementally (gconstpointer d)
   if (g_str_has_prefix (string->str, "ERROR:"))
     {
       ret = file_has_prefix (expected_file, "ERROR:", &error);
-      g_assert_no_error (error);
+      pango_assert_no_error (error);
       g_assert_true (ret);
     }
   else
     {
       diff = diff_with_file (expected_file, string->str, string->len, &error);
-      if (g_error_matches (error, G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT))
+      if (pango_error_matches (error, G_SPAWN_ERROR, G_SPAWN_ERROR_NOENT))
         {
           g_test_skip ("diff binary not found");
 
-          g_string_free (string, TRUE);
+          g_string_free (string, true);
           g_free (expected_file);
 
           return;
         }
 
-      g_assert_no_error (error);
+      pango_assert_no_error (error);
 
       if (diff && diff[0])
         {
@@ -267,7 +267,7 @@ test_parse_incrementally (gconstpointer d)
       g_free (diff);
     }
 
-  g_string_free (string, TRUE);
+  g_string_free (string, true);
 
   g_free (expected_file);
 }
@@ -276,11 +276,11 @@ int
 main (int argc, char *argv[])
 {
   GDir *dir;
-  GError *error = NULL;
-  const gchar *name;
-  gchar *path;
+  PangoError *error = NULL;
+  const char *name;
+  char *path;
 
-  g_setenv ("LC_ALL", "en_US.UTF8", TRUE);
+  g_setenv ("LC_ALL", "en_US.UTF8", true);
   setlocale (LC_ALL, "");
 
   /* allow to easily generate expected output for new test cases */
@@ -298,9 +298,9 @@ main (int argc, char *argv[])
   g_test_init (&argc, &argv, NULL);
 
   path = g_test_build_filename (G_TEST_DIST, "markups", NULL);
-  dir = g_dir_open (path, 0, &error);
+  dir = test_dir_open (path, &error);
   g_free (path);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   while ((name = g_dir_read_name (dir)) != NULL)
     {
       if (!strstr (name, "markup"))

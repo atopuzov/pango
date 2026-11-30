@@ -106,8 +106,6 @@ if host_system == 'windows'
 endif
 
 pango_cflags = [
-  '-DG_LOG_DOMAIN="Pango"',
-  '-DG_LOG_USE_STRUCTURED=1',
   '-DPANGO_COMPILATION',
   '-DSYSCONFDIR="@0@"'.format(pango_sysconfdir),
   '-DLIBDIR="@0@"'.format(pango_libdir),
@@ -138,7 +136,7 @@ libpango_dep = declare_dependency(
 )
 meson.override_dependency('pango', libpango_dep)
 
-pango_pkg_requires = ['glib-2.0', 'harfbuzz']
+pango_pkg_requires = ['harfbuzz']
 
 pkgconfig.generate(libpango,
   name: 'Pango',

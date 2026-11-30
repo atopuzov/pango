@@ -22,11 +22,12 @@
 #ifndef __PANGO_FONTMAP_H__
 #define __PANGO_FONTMAP_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-types.h>
 #include <pango/pango-font.h>
 #include <pango/pango-fontset.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_FONT_MAP              (pango_font_map_get_type ())
 #define PANGO_FONT_MAP(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_MAP, PangoFontMap))
@@ -84,7 +85,7 @@ struct _PangoFontMapClass
                                   const PangoFontDescription *desc,
                                   PangoLanguage              *language);
 
-  guint         (*get_serial)    (PangoFontMap               *fontmap);
+  unsigned int         (*get_serial)    (PangoFontMap               *fontmap);
   void          (*changed)       (PangoFontMap               *fontmap);
 
   PangoFontFamily * (*get_family) (PangoFontMap               *fontmap,
@@ -101,9 +102,9 @@ struct _PangoFontMapClass
                                      PangoContext               *context,
                                      const char                 *variations);
 
-  gboolean          (*add_font_file) (PangoFontMap              *fontmap,
+  bool          (*add_font_file) (PangoFontMap              *fontmap,
                                       const char                *filename,
-                                      GError                   **error);
+                                      PangoError                   **error);
 };
 
 PANGO_AVAILABLE_IN_ALL
@@ -124,7 +125,7 @@ void          pango_font_map_list_families (PangoFontMap                 *fontma
 					    PangoFontFamily            ***families,
 					    int                          *n_families);
 PANGO_AVAILABLE_IN_1_32
-guint         pango_font_map_get_serial    (PangoFontMap                 *fontmap);
+unsigned int         pango_font_map_get_serial    (PangoFontMap                 *fontmap);
 PANGO_AVAILABLE_IN_1_34
 void          pango_font_map_changed       (PangoFontMap                 *fontmap);
 
@@ -140,11 +141,11 @@ PangoFont *   pango_font_map_reload_font   (PangoFontMap                 *fontma
                                             const char                   *variations);
 
 PANGO_AVAILABLE_IN_1_56
-gboolean      pango_font_map_add_font_file (PangoFontMap                 *fontmap,
+bool      pango_font_map_add_font_file (PangoFontMap                 *fontmap,
                                             const char                   *filename,
-                                            GError                      **error);
+                                            PangoError                      **error);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONTMAP_H__ */

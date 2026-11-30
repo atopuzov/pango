@@ -46,10 +46,10 @@ static PbHashTable *name_map = NULL; /* MT-safe */
  * Return value: the new type ID.
  */
 PangoAttrType
-pango_attr_type_register (const gchar *name)
+pango_attr_type_register (const char *name)
 {
-  static guint current_type = 0x1000000; /* MT-safe */
-  guint type;
+  static unsigned int current_type = 0x1000000; /* MT-safe */
+  unsigned int type;
 
   PB_LOCK (attr_type);
 
@@ -60,7 +60,7 @@ pango_attr_type_register (const gchar *name)
       if (PB_UNLIKELY (!name_map))
         name_map = pb_hash_table_new (NULL, NULL);
 
-      pb_hash_table_insert (name_map, PB_UINT_TO_PTR (type), (gpointer) pb_intern_string (name));
+      pb_hash_table_insert (name_map, PB_UINT_TO_PTR (type), (void *) pb_intern_string (name));
     }
 
   PB_UNLOCK (attr_type);
@@ -96,7 +96,7 @@ pango_attr_type_get_name (PangoAttrType type)
   PB_LOCK (attr_type);
 
   if (name_map)
-    result = pb_hash_table_lookup (name_map, PB_UINT_TO_PTR ((guint) type));
+    result = pb_hash_table_lookup (name_map, PB_UINT_TO_PTR ((unsigned int) type));
 
   PB_UNLOCK (attr_type);
 
@@ -178,17 +178,17 @@ pango_attribute_destroy (PangoAttribute *attr)
  * attributes and not the ranges that the attributes
  * apply to.
  *
- * Return value: %TRUE if the two attributes have the same value
+ * Return value: %true if the two attributes have the same value
  */
-gboolean
+bool
 pango_attribute_equal (const PangoAttribute *attr1,
                        const PangoAttribute *attr2)
 {
-  pb_return_val_if_fail (attr1 != NULL, FALSE);
-  pb_return_val_if_fail (attr2 != NULL, FALSE);
+  pb_return_val_if_fail (attr1 != NULL, false);
+  pb_return_val_if_fail (attr2 != NULL, false);
 
   if (attr1->klass->type != attr2->klass->type)
-    return FALSE;
+    return false;
 
   return attr1->klass->equal (attr1, attr2);
 }
@@ -214,7 +214,7 @@ pango_attr_string_destroy (PangoAttribute *attr)
   pb_free (sattr);
 }
 
-static gboolean
+static bool
 pango_attr_string_equal (const PangoAttribute *attr1,
                          const PangoAttribute *attr2)
 {
@@ -247,7 +247,7 @@ pango_attr_language_destroy (PangoAttribute *attr)
   pb_free (lattr);
 }
 
-static gboolean
+static bool
 pango_attr_language_equal (const PangoAttribute *attr1,
                            const PangoAttribute *attr2)
 {
@@ -256,9 +256,9 @@ pango_attr_language_equal (const PangoAttribute *attr1,
 /* }}}} */
 /* {{{ Color attribute */
 static PangoAttribute *pango_attr_color_new (const PangoAttrClass *klass,
-                                             guint16               red,
-                                             guint16               green,
-                                             guint16               blue);
+                                             uint16_t               red,
+                                             uint16_t               green,
+                                             uint16_t               blue);
 
 static PangoAttribute *
 pango_attr_color_copy (const PangoAttribute *attr)
@@ -279,7 +279,7 @@ pango_attr_color_destroy (PangoAttribute *attr)
   pb_free (cattr);
 }
 
-static gboolean
+static bool
 pango_attr_color_equal (const PangoAttribute *attr1,
                         const PangoAttribute *attr2)
 {
@@ -293,9 +293,9 @@ pango_attr_color_equal (const PangoAttribute *attr1,
 
 static PangoAttribute *
 pango_attr_color_new (const PangoAttrClass *klass,
-                      guint16               red,
-                      guint16               green,
-                      guint16               blue)
+                      uint16_t               red,
+                      uint16_t               green,
+                      uint16_t               blue)
 {
   PangoAttrColor *result = pb_new (PangoAttrColor, 1);
   pango_attribute_init (&result->attr, klass);
@@ -326,7 +326,7 @@ pango_attr_int_destroy (PangoAttribute *attr)
   pb_free (iattr);
 }
 
-static gboolean
+static bool
 pango_attr_int_equal (const PangoAttribute *attr1,
                       const PangoAttribute *attr2)
 {
@@ -367,7 +367,7 @@ pango_attr_float_destroy (PangoAttribute *attr)
   pb_free (fattr);
 }
 
-static gboolean
+static bool
 pango_attr_float_equal (const PangoAttribute *attr1,
                         const PangoAttribute *attr2)
 {
@@ -390,7 +390,7 @@ pango_attr_float_new  (const PangoAttrClass *klass,
 /* }}} */
 /* {{{ Size attribute */
 static PangoAttribute *pango_attr_size_new_internal (int      size,
-                                                     gboolean absolute);
+                                                     bool absolute);
 
 static PangoAttribute *
 pango_attr_size_copy (const PangoAttribute *attr)
@@ -411,7 +411,7 @@ pango_attr_size_destroy (PangoAttribute *attr)
   pb_free (sattr);
 }
 
-static gboolean
+static bool
 pango_attr_size_equal (const PangoAttribute *attr1,
                        const PangoAttribute *attr2)
 {
@@ -423,7 +423,7 @@ pango_attr_size_equal (const PangoAttribute *attr1,
 
 static PangoAttribute *
 pango_attr_size_new_internal (int size,
-                              gboolean absolute)
+                              bool absolute)
 {
   PangoAttrSize *result;
 
@@ -466,7 +466,7 @@ pango_attr_font_desc_destroy (PangoAttribute *attr)
   pb_free (desc_attr);
 }
 
-static gboolean
+static bool
 pango_attr_font_desc_equal (const PangoAttribute *attr1,
                             const PangoAttribute *attr2)
 {
@@ -483,7 +483,7 @@ static PangoAttribute *
 pango_attr_shape_copy (const PangoAttribute *attr)
 {
   const PangoAttrShape *shape_attr = (PangoAttrShape *)attr;
-  gpointer data;
+  void * data;
 
   if (shape_attr->copy_func)
     data = shape_attr->copy_func (shape_attr->data);
@@ -505,7 +505,7 @@ pango_attr_shape_destroy (PangoAttribute *attr)
   pb_free (shape_attr);
 }
 
-static gboolean
+static bool
 pango_attr_shape_equal (const PangoAttribute *attr1,
                         const PangoAttribute *attr2)
 {
@@ -593,9 +593,9 @@ pango_attr_language_new (PangoLanguage *language)
  *   [method@Pango.Attribute.destroy]
  */
 PangoAttribute *
-pango_attr_foreground_new (guint16 red,
-                           guint16 green,
-                           guint16 blue)
+pango_attr_foreground_new (uint16_t red,
+                           uint16_t green,
+                           uint16_t blue)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_FOREGROUND,
@@ -620,9 +620,9 @@ pango_attr_foreground_new (guint16 red,
  *   [method@Pango.Attribute.destroy]
  */
 PangoAttribute *
-pango_attr_background_new (guint16 red,
-                           guint16 green,
-                           guint16 blue)
+pango_attr_background_new (uint16_t red,
+                           uint16_t green,
+                           uint16_t blue)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_BACKGROUND,
@@ -647,7 +647,7 @@ pango_attr_background_new (guint16 red,
 PangoAttribute *
 pango_attr_size_new (int size)
 {
-  return pango_attr_size_new_internal (size, FALSE);
+  return pango_attr_size_new_internal (size, false);
 }
 
 /**
@@ -665,7 +665,7 @@ pango_attr_size_new (int size)
 PangoAttribute *
 pango_attr_size_new_absolute (int size)
 {
-  return pango_attr_size_new_internal (size, TRUE);
+  return pango_attr_size_new_internal (size, true);
 }
 
 /**
@@ -848,9 +848,9 @@ pango_attr_underline_new (PangoUnderline underline)
  * Since: 1.8
  */
 PangoAttribute *
-pango_attr_underline_color_new (guint16 red,
-                                guint16 green,
-                                guint16 blue)
+pango_attr_underline_color_new (uint16_t red,
+                                uint16_t green,
+                                uint16_t blue)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_UNDERLINE_COLOR,
@@ -864,7 +864,7 @@ pango_attr_underline_color_new (guint16 red,
 
 /**
  * pango_attr_strikethrough_new:
- * @strikethrough: %TRUE if the text should be struck-through
+ * @strikethrough: %true if the text should be struck-through
  *
  * Create a new strike-through attribute.
  *
@@ -873,7 +873,7 @@ pango_attr_underline_color_new (guint16 red,
  *   [method@Pango.Attribute.destroy]
  */
 PangoAttribute *
-pango_attr_strikethrough_new (gboolean strikethrough)
+pango_attr_strikethrough_new (bool strikethrough)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_STRIKETHROUGH,
@@ -903,9 +903,9 @@ pango_attr_strikethrough_new (gboolean strikethrough)
  * Since: 1.8
  */
 PangoAttribute *
-pango_attr_strikethrough_color_new (guint16 red,
-                                    guint16 green,
-                                    guint16 blue)
+pango_attr_strikethrough_color_new (uint16_t red,
+                                    uint16_t green,
+                                    uint16_t blue)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_STRIKETHROUGH_COLOR,
@@ -1034,7 +1034,7 @@ pango_attr_scale_new (double scale_factor)
 
 /**
  * pango_attr_fallback_new:
- * @enable_fallback: %TRUE if we should fall back on other fonts
+ * @enable_fallback: %true if we should fall back on other fonts
  *   for characters the active font is missing
  *
  * Create a new font fallback attribute.
@@ -1051,7 +1051,7 @@ pango_attr_scale_new (double scale_factor)
  * Since: 1.4
  */
 PangoAttribute *
-pango_attr_fallback_new (gboolean enable_fallback)
+pango_attr_fallback_new (bool enable_fallback)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_FALLBACK,
@@ -1115,7 +1115,7 @@ pango_attr_letter_spacing_new (int letter_spacing)
 PangoAttribute *
 pango_attr_shape_new_with_data (const PangoRectangle  *ink_rect,
                                 const PangoRectangle  *logical_rect,
-                                gpointer               data,
+                                void *               data,
                                 PangoAttrDataCopyFunc  copy_func,
                                 PangoDestroyNotify         destroy_func)
 {
@@ -1238,7 +1238,7 @@ pango_attr_gravity_hint_new (PangoGravityHint hint)
  * Since: 1.38
  */
 PangoAttribute *
-pango_attr_font_features_new (const gchar *features)
+pango_attr_font_features_new (const char *features)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_FONT_FEATURES,
@@ -1265,7 +1265,7 @@ pango_attr_font_features_new (const gchar *features)
  * Since: 1.38
  */
 PangoAttribute *
-pango_attr_foreground_alpha_new (guint16 alpha)
+pango_attr_foreground_alpha_new (uint16_t alpha)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_FOREGROUND_ALPHA,
@@ -1290,7 +1290,7 @@ pango_attr_foreground_alpha_new (guint16 alpha)
  * Since: 1.38
  */
 PangoAttribute *
-pango_attr_background_alpha_new (guint16 alpha)
+pango_attr_background_alpha_new (uint16_t alpha)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_BACKGROUND_ALPHA,
@@ -1304,7 +1304,7 @@ pango_attr_background_alpha_new (guint16 alpha)
 
 /**
  * pango_attr_allow_breaks_new:
- * @allow_breaks: %TRUE if we line breaks are allowed
+ * @allow_breaks: %true if we line breaks are allowed
  *
  * Create a new allow-breaks attribute.
  *
@@ -1318,7 +1318,7 @@ pango_attr_background_alpha_new (guint16 alpha)
  * Since: 1.44
  */
 PangoAttribute *
-pango_attr_allow_breaks_new (gboolean allow_breaks)
+pango_attr_allow_breaks_new (bool allow_breaks)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_ALLOW_BREAKS,
@@ -1332,7 +1332,7 @@ pango_attr_allow_breaks_new (gboolean allow_breaks)
 
 /**
  * pango_attr_insert_hyphens_new:
- * @insert_hyphens: %TRUE if hyphens should be inserted
+ * @insert_hyphens: %true if hyphens should be inserted
  *
  * Create a new insert-hyphens attribute.
  *
@@ -1347,7 +1347,7 @@ pango_attr_allow_breaks_new (gboolean allow_breaks)
  * Since: 1.44
  */
 PangoAttribute *
-pango_attr_insert_hyphens_new (gboolean insert_hyphens)
+pango_attr_insert_hyphens_new (bool insert_hyphens)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_INSERT_HYPHENS,
@@ -1482,9 +1482,9 @@ pango_attr_overline_new (PangoOverline overline)
  * Since: 1.46
  */
 PangoAttribute *
-pango_attr_overline_color_new (guint16 red,
-                               guint16 green,
-                               guint16 blue)
+pango_attr_overline_color_new (uint16_t red,
+                               uint16_t green,
+                               uint16_t blue)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_OVERLINE_COLOR,
@@ -1923,7 +1923,7 @@ pango_attr_list_ref (PangoAttrList *list)
 void
 _pango_attr_list_destroy (PangoAttrList *list)
 {
-  guint i, p;
+  unsigned int i, p;
 
   if (!list->attributes)
     return;
@@ -1935,7 +1935,7 @@ _pango_attr_list_destroy (PangoAttrList *list)
       attr->klass->destroy (attr);
     }
 
-  pb_ptr_array_free (list->attributes, TRUE);
+  pb_ptr_array_free (list->attributes, true);
 }
 
 /**
@@ -1994,9 +1994,9 @@ pango_attr_list_copy (PangoAttrList *list)
 static void
 pango_attr_list_insert_internal (PangoAttrList  *list,
                                  PangoAttribute *attr,
-                                 gboolean        before)
+                                 bool        before)
 {
-  const guint start_index = attr->start_index;
+  const unsigned int start_index = attr->start_index;
   PangoAttribute *last_attr;
 
   if (PB_UNLIKELY (!list->attributes))
@@ -2019,7 +2019,7 @@ pango_attr_list_insert_internal (PangoAttrList  *list,
     }
   else
     {
-      guint i, p;
+      unsigned int i, p;
 
       for (i = 0, p = list->attributes->len; i < p; i++)
         {
@@ -2052,7 +2052,7 @@ pango_attr_list_insert (PangoAttrList  *list,
   pb_return_if_fail (list != NULL);
   pb_return_if_fail (attr != NULL);
 
-  pango_attr_list_insert_internal (list, attr, FALSE);
+  pango_attr_list_insert_internal (list, attr, false);
 }
 
 /**
@@ -2072,7 +2072,7 @@ pango_attr_list_insert_before (PangoAttrList  *list,
   pb_return_if_fail (list != NULL);
   pb_return_if_fail (attr != NULL);
 
-  pango_attr_list_insert_internal (list, attr, TRUE);
+  pango_attr_list_insert_internal (list, attr, true);
 }
 
 /**
@@ -2097,10 +2097,10 @@ void
 pango_attr_list_change (PangoAttrList  *list,
                         PangoAttribute *attr)
 {
-  guint i, p;
-  guint start_index = attr->start_index;
-  guint end_index = attr->end_index;
-  gboolean inserted;
+  unsigned int i, p;
+  unsigned int start_index = attr->start_index;
+  unsigned int end_index = attr->end_index;
+  bool inserted;
 
   pb_return_if_fail (list != NULL);
 
@@ -2116,7 +2116,7 @@ pango_attr_list_change (PangoAttrList  *list,
       return;
     }
 
-  inserted = FALSE;
+  inserted = false;
   for (i = 0, p = list->attributes->len; i < p; i++)
     {
       PangoAttribute *tmp_attr = pb_ptr_array_index (list->attributes, i);
@@ -2124,7 +2124,7 @@ pango_attr_list_change (PangoAttrList  *list,
       if (tmp_attr->start_index > start_index)
         {
           pb_ptr_array_insert (list->attributes, i, attr);
-          inserted = TRUE;
+          inserted = true;
           break;
         }
 
@@ -2154,7 +2154,7 @@ pango_attr_list_change (PangoAttrList  *list,
           pango_attribute_destroy (attr);
 
           attr = tmp_attr;
-          inserted = TRUE;
+          inserted = true;
           break;
         }
       else
@@ -2268,7 +2268,7 @@ pango_attr_list_update (PangoAttrList *list,
                         int             remove,
                         int             add)
 {
-  guint i, p;
+  unsigned int i, p;
 
   pb_return_if_fail (pos >= 0);
   pb_return_if_fail (remove >= 0);
@@ -2352,20 +2352,20 @@ pango_attr_list_update (PangoAttrList *list,
 void
 pango_attr_list_splice (PangoAttrList *list,
                         PangoAttrList *other,
-                        gint           pos,
-                        gint           len)
+                        int           pos,
+                        int           len)
 {
-  guint i, p;
-  guint upos, ulen;
-  guint end;
+  unsigned int i, p;
+  unsigned int upos, ulen;
+  unsigned int end;
 
   pb_return_if_fail (list != NULL);
   pb_return_if_fail (other != NULL);
   pb_return_if_fail (pos >= 0);
   pb_return_if_fail (len >= 0);
 
-  upos = (guint)pos;
-  ulen = (guint)len;
+  upos = (unsigned int)pos;
+  ulen = (unsigned int)len;
 
 /* This definition only works when a and b are unsigned; overflow
  * isn't defined in the C standard for signed integers
@@ -2438,7 +2438,7 @@ PangoSList *
 pango_attr_list_get_attributes (PangoAttrList *list)
 {
   PangoSList *result = NULL;
-  guint i, p;
+  unsigned int i, p;
 
   pb_return_val_if_fail (list != NULL, NULL);
 
@@ -2467,24 +2467,24 @@ pango_attr_list_get_attributes (PangoAttrList *list)
  * Beware that this will return wrong values if any list
  * contains duplicates.
  *
- * Return value: %TRUE if the lists are equal, %FALSE if
+ * Return value: %true if the lists are equal, %false if
  *   they aren't
  *
  * Since: 1.46
  */
-gboolean
+bool
 pango_attr_list_equal (PangoAttrList *list,
                        PangoAttrList *other_list)
 {
   PbPtrArray *attrs, *other_attrs;
-  guint64 skip_bitmask = 0;
-  guint i;
+  uint64_t skip_bitmask = 0;
+  unsigned int i;
 
   if (list == other_list)
-    return TRUE;
+    return true;
 
   if (list == NULL || other_list == NULL)
-    return FALSE;
+    return false;
 
   if (list->attributes == NULL || other_list->attributes == NULL)
     return list->attributes == other_list->attributes;
@@ -2493,18 +2493,18 @@ pango_attr_list_equal (PangoAttrList *list,
   other_attrs = other_list->attributes;
 
   if (attrs->len != other_attrs->len)
-    return FALSE;
+    return false;
 
   for (i = 0; i < attrs->len; i++)
     {
       PangoAttribute *attr = pb_ptr_array_index (attrs, i);
-      gboolean attr_equal = FALSE;
-      guint other_attr_index;
+      bool attr_equal = false;
+      unsigned int other_attr_index;
 
       for (other_attr_index = 0; other_attr_index < other_attrs->len; other_attr_index++)
         {
           PangoAttribute *other_attr = pb_ptr_array_index (other_attrs, other_attr_index);
-          guint64 other_attr_bitmask = other_attr_index < 64 ? 1 << other_attr_index : 0;
+          uint64_t other_attr_bitmask = other_attr_index < 64 ? 1 << other_attr_index : 0;
 
           if ((skip_bitmask & other_attr_bitmask) != 0)
             continue;
@@ -2514,20 +2514,20 @@ pango_attr_list_equal (PangoAttrList *list,
               pango_attribute_equal (attr, other_attr))
             {
               skip_bitmask |= other_attr_bitmask;
-              attr_equal = TRUE;
+              attr_equal = true;
               break;
             }
 
         }
 
       if (!attr_equal)
-        return FALSE;
+        return false;
     }
 
-  return TRUE;
+  return true;
 }
 
-gboolean
+bool
 _pango_attr_list_has_attributes (const PangoAttrList *list)
 {
   return list && list->attributes != NULL && list->attributes->len > 0;
@@ -2537,11 +2537,11 @@ _pango_attr_list_has_attributes (const PangoAttrList *list)
  * pango_attr_list_filter:
  * @list: a `PangoAttrList`
  * @func: (scope call) (closure data): callback function;
- *   returns %TRUE if an attribute should be filtered out
+ *   returns %true if an attribute should be filtered out
  * @data: Data to be passed to @func
  *
  * Given a `PangoAttrList` and callback function, removes
- * any elements of @list for which @func returns %TRUE and
+ * any elements of @list for which @func returns %true and
  * inserts them into a new list.
  *
  * Return value: (transfer full) (nullable): the new
@@ -2553,11 +2553,11 @@ _pango_attr_list_has_attributes (const PangoAttrList *list)
 PangoAttrList *
 pango_attr_list_filter (PangoAttrList       *list,
                         PangoAttrFilterFunc  func,
-                        gpointer             data)
+                        void *             data)
 
 {
   PangoAttrList *new = NULL;
-  guint i, p;
+  unsigned int i, p;
 
   pb_return_val_if_fail (list != NULL, NULL);
 
@@ -2781,7 +2781,7 @@ pango_attr_list_to_string (PangoAttrList *list)
         attr_print (s, attr);
       }
 
-  return pb_string_free (s, FALSE);
+  return pb_string_free (s, false);
 }
 
 static PangoAttrType
@@ -2825,7 +2825,7 @@ get_attr_value (PangoAttrType  type,
   return -1;
 }
 
-static gboolean
+static bool
 is_valid_end_char (char c)
 {
   return c == ',' || c == '\n' || c == '\0';
@@ -2863,13 +2863,13 @@ pango_attr_list_from_string (const char *text)
     {
       const char *endp;
       char *endtok;
-      gint64 start_index;
-      gint64 end_index;
+      int64_t start_index;
+      int64_t end_index;
       char *str;
       PangoAttrType attr_type;
       PangoAttribute *attr;
       PangoLanguage *lang;
-      gint64 integer;
+      int64_t integer;
       PangoColor color;
       double num;
       int len;
@@ -3067,7 +3067,7 @@ pango_attr_list_from_string (const char *text)
           break;
 
         case PANGO_ATTR_STRIKETHROUGH:
-          BOOLEAN_ATTR(strikethrough, gboolean);
+          BOOLEAN_ATTR(strikethrough, bool);
           break;
 
         case PANGO_ATTR_RISE:
@@ -3083,7 +3083,7 @@ pango_attr_list_from_string (const char *text)
           break;
 
         case PANGO_ATTR_FALLBACK:
-          BOOLEAN_ATTR(fallback, gboolean);
+          BOOLEAN_ATTR(fallback, bool);
           break;
 
         case PANGO_ATTR_LETTER_SPACING:
@@ -3123,7 +3123,7 @@ pango_attr_list_from_string (const char *text)
           break;
 
         case PANGO_ATTR_ALLOW_BREAKS:
-          BOOLEAN_ATTR(allow_breaks, gboolean);
+          BOOLEAN_ATTR(allow_breaks, bool);
           break;
 
         case PANGO_ATTR_SHOW:
@@ -3131,7 +3131,7 @@ pango_attr_list_from_string (const char *text)
           break;
 
         case PANGO_ATTR_INSERT_HYPHENS:
-          BOOLEAN_ATTR(insert_hyphens, gboolean);
+          BOOLEAN_ATTR(insert_hyphens, bool);
           break;
 
         case PANGO_ATTR_OVERLINE:
@@ -3174,8 +3174,8 @@ pango_attr_list_from_string (const char *text)
           pb_assert_not_reached ();
         }
 
-      attr->start_index = (guint)start_index;
-      attr->end_index = (guint)end_index;
+      attr->start_index = (unsigned int)start_index;
+      attr->end_index = (unsigned int)end_index;
       pb_ptr_array_add (list->attributes, attr);
 
       p = endp;
@@ -3257,8 +3257,8 @@ pango_attr_list_get_iterator (PangoAttrList  *list)
  */
 void
 pango_attr_iterator_range (PangoAttrIterator *iterator,
-                           gint              *start,
-                           gint              *end)
+                           int              *start,
+                           int              *end)
 {
   pb_return_if_fail (iterator != NULL);
 
@@ -3274,19 +3274,19 @@ pango_attr_iterator_range (PangoAttrIterator *iterator,
  *
  * Advance the iterator until the next change of style.
  *
- * Return value: %FALSE if the iterator is at the end
- *   of the list, otherwise %TRUE
+ * Return value: %false if the iterator is at the end
+ *   of the list, otherwise %true
  */
-gboolean
+bool
 pango_attr_iterator_next (PangoAttrIterator *iterator)
 {
   int i;
 
-  pb_return_val_if_fail (iterator != NULL, FALSE);
+  pb_return_val_if_fail (iterator != NULL, false);
 
   if (iterator->attr_index >= iterator->n_attrs &&
       (!iterator->attribute_stack || iterator->attribute_stack->len == 0))
-    return FALSE;
+    return false;
 
   iterator->start_index = iterator->end_index;
   iterator->end_index = UINT_MAX;
@@ -3336,7 +3336,7 @@ pango_attr_iterator_next (PangoAttrIterator *iterator)
       iterator->end_index = PB_MIN (iterator->end_index, attr->start_index);
     }
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -3372,7 +3372,7 @@ void
 _pango_attr_iterator_destroy (PangoAttrIterator *iterator)
 {
   if (iterator->attribute_stack)
-    pb_ptr_array_free (iterator->attribute_stack, TRUE);
+    pb_ptr_array_free (iterator->attribute_stack, true);
 }
 
 /**
@@ -3457,9 +3457,9 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
                               PangoSList               **extra_attrs)
 {
   PangoFontMask mask = 0;
-  gboolean have_language = FALSE;
-  gdouble scale = 0;
-  gboolean have_scale = FALSE;
+  bool have_language = false;
+  double scale = 0;
+  bool have_scale = false;
   int i;
 
   pb_return_if_fail (iterator != NULL);
@@ -3485,7 +3485,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
             PangoFontMask new_mask = pango_font_description_get_set_fields (((PangoAttrFontDesc *)attr)->desc) & ~mask;
             mask |= new_mask;
             pango_font_description_unset_fields (desc, new_mask);
-            pango_font_description_merge_static (desc, ((PangoAttrFontDesc *)attr)->desc, FALSE);
+            pango_font_description_merge_static (desc, ((PangoAttrFontDesc *)attr)->desc, false);
 
             break;
           }
@@ -3548,7 +3548,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
         case PANGO_ATTR_SCALE:
           if (!have_scale)
             {
-              have_scale = TRUE;
+              have_scale = true;
               scale = ((PangoAttrFloat *)attr)->value;
             }
           break;
@@ -3557,7 +3557,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
             {
               if (!have_language)
                 {
-                  have_language = TRUE;
+                  have_language = true;
                   *language = ((PangoAttrLanguage *)attr)->value;
                 }
             }
@@ -3565,7 +3565,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
         default:
           if (extra_attrs)
             {
-              gboolean found = FALSE;
+              bool found = false;
 
               /* Hack: special-case FONT_FEATURES, BASELINE_SHIFT and FONT_SCALE.
                * We don't want these to accumulate, not override each other,
@@ -3582,7 +3582,7 @@ pango_attr_iterator_get_font (PangoAttrIterator     *iterator,
                       PangoAttribute *old_attr = tmp_list->data;
                       if (attr->klass->type == old_attr->klass->type)
                         {
-                          found = TRUE;
+                          found = true;
                           break;
                         }
 
@@ -3639,7 +3639,7 @@ pango_attr_iterator_get_attrs (PangoAttrIterator *iterator)
     {
       PangoAttribute *attr = pb_ptr_array_index (iterator->attribute_stack, i);
       PangoSList *tmp_list2;
-      gboolean found = FALSE;
+      bool found = false;
 
       if (attr->klass->type != PANGO_ATTR_FONT_DESC &&
           attr->klass->type != PANGO_ATTR_BASELINE_SHIFT &&
@@ -3649,7 +3649,7 @@ pango_attr_iterator_get_attrs (PangoAttrIterator *iterator)
             PangoAttribute *old_attr = tmp_list2->data;
             if (attr->klass->type == old_attr->klass->type)
               {
-                found = TRUE;
+                found = true;
                 break;
               }
            }
@@ -3661,7 +3661,7 @@ pango_attr_iterator_get_attrs (PangoAttrIterator *iterator)
   return attrs;
 }
 
-gboolean
+bool
 pango_attr_iterator_advance (PangoAttrIterator *iterator,
                              int                index)
 {
@@ -3672,7 +3672,7 @@ pango_attr_iterator_advance (PangoAttrIterator *iterator,
   while (index >= end_range)
     {
       if (!pango_attr_iterator_next (iterator))
-        return FALSE;
+        return false;
       pango_attr_iterator_range (iterator, &start_range, &end_range);
     }
 
@@ -3680,7 +3680,7 @@ pango_attr_iterator_advance (PangoAttrIterator *iterator,
     pb_warning ("pango_attr_iterator_advance(): iterator had already "
                "moved beyond the index");
 
-  return TRUE;
+  return true;
 }
 /* }}} */
 

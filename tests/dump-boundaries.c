@@ -19,6 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
+#include <glib.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -28,7 +29,7 @@
 
 #define CHFORMAT "%0#6x"
 
-static void fail (const char *format, ...) G_GNUC_PRINTF (1, 2) G_GNUC_NORETURN;
+static void fail (const char *format, ...) PANGO_GNUC_PRINTF (1, 2) G_GNUC_NORETURN;
 static void fail (const char *format, ...)
 {
   char *str;
@@ -52,7 +53,7 @@ dump_text (const char *text)
   unsigned int len;
   PangoLogAttr *attrs;
   unsigned int i;
-  gunichar *ucs4;
+  uint32_t *ucs4;
 
   if (!g_utf8_validate (text, -1, NULL))
     fail ("Invalid UTF-8 in file");
@@ -110,12 +111,12 @@ int
 main (int    argc,
       char **argv)
 {
-  gchar *text;
+  char *text;
 
   if (argc < 2)
     fail ("must give a filename on the command line");
 
-  if (!g_file_get_contents (argv[1], &text, NULL, NULL))
+  if (!test_get_file_contents (argv[1], &text, NULL, NULL))
     fail ("Couldn't open sample text file");
 
   dump_text (text);

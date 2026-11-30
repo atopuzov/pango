@@ -19,7 +19,9 @@
  * Boston, MA 02111-1307, USA.
  */
 
+#include <glib.h>
 #include <pango/pango.h>
+#include "test-error.h"
 #include "pango/pango-enum-tables-private.h"
 
 static void
@@ -57,11 +59,11 @@ test_attributes_basic (void)
   test_copy (pango_attr_underline_color_new (100, 200, 300));
   test_copy (pango_attr_overline_new (PANGO_OVERLINE_SINGLE));
   test_copy (pango_attr_overline_color_new (100, 200, 300));
-  test_copy (pango_attr_strikethrough_new (TRUE));
+  test_copy (pango_attr_strikethrough_new (true));
   test_copy (pango_attr_strikethrough_color_new (100, 200, 300));
   test_copy (pango_attr_rise_new (256));
   test_copy (pango_attr_scale_new (2.56));
-  test_copy (pango_attr_fallback_new (FALSE));
+  test_copy (pango_attr_fallback_new (false));
   test_copy (pango_attr_letter_spacing_new (1024));
   test_copy (pango_attr_shape_new (&rect, &rect));
   test_copy (pango_attr_gravity_new (PANGO_GRAVITY_SOUTH));
@@ -69,9 +71,9 @@ test_attributes_basic (void)
   test_copy (pango_attr_font_features_new ("csc=1"));
   test_copy (pango_attr_foreground_alpha_new (8000));
   test_copy (pango_attr_background_alpha_new (8000));
-  test_copy (pango_attr_allow_breaks_new (FALSE));
+  test_copy (pango_attr_allow_breaks_new (false));
   test_copy (pango_attr_show_new (PANGO_SHOW_SPACES));
-  test_copy (pango_attr_insert_hyphens_new (FALSE));
+  test_copy (pango_attr_insert_hyphens_new (false));
   test_copy (pango_attr_text_transform_new (PANGO_TEXT_TRANSFORM_UPPERCASE));
   test_copy (pango_attr_line_height_new (1.5));
   test_copy (pango_attr_line_height_new_absolute (3000));
@@ -188,11 +190,11 @@ test_binding_helpers (void)
   test_binding (pango_attr_underline_color_new (100, 200, 300));
   test_binding (pango_attr_overline_new (PANGO_OVERLINE_SINGLE));
   test_binding (pango_attr_overline_color_new (100, 200, 300));
-  test_binding (pango_attr_strikethrough_new (TRUE));
+  test_binding (pango_attr_strikethrough_new (true));
   test_binding (pango_attr_strikethrough_color_new (100, 200, 300));
   test_binding (pango_attr_rise_new (256));
   test_binding (pango_attr_scale_new (2.56));
-  test_binding (pango_attr_fallback_new (FALSE));
+  test_binding (pango_attr_fallback_new (false));
   test_binding (pango_attr_letter_spacing_new (1024));
   test_binding (pango_attr_shape_new (&rect, &rect));
   test_binding (pango_attr_gravity_new (PANGO_GRAVITY_SOUTH));
@@ -200,9 +202,9 @@ test_binding_helpers (void)
   test_binding (pango_attr_font_features_new ("csc=1"));
   test_binding (pango_attr_foreground_alpha_new (8000));
   test_binding (pango_attr_background_alpha_new (8000));
-  test_binding (pango_attr_allow_breaks_new (FALSE));
+  test_binding (pango_attr_allow_breaks_new (false));
   test_binding (pango_attr_show_new (PANGO_SHOW_SPACES));
-  test_binding (pango_attr_insert_hyphens_new (FALSE));
+  test_binding (pango_attr_insert_hyphens_new (false));
   test_binding (pango_attr_text_transform_new (PANGO_TEXT_TRANSFORM_UPPERCASE));
   test_binding (pango_attr_line_height_new (1.5));
   test_binding (pango_attr_line_height_new_absolute (3000));
@@ -211,11 +213,11 @@ test_binding_helpers (void)
 }
 
 static void
-assert_attributes (GSList     *attrs,
+assert_attributes (PangoSList     *attrs,
                    const char *expected)
 {
   PangoAttrList *list2;
-  GSList *attrs2, *l, *l2;
+  PangoSList *attrs2, *l, *l2;
 
   list2 = pango_attr_list_from_string (expected);
   attrs2 = pango_attr_list_get_attributes (list2);
@@ -231,15 +233,15 @@ assert_attributes (GSList     *attrs,
         g_assert_not_reached ();
     }
 
-  g_slist_free_full (attrs2, (PangoDestroyNotify)pango_attribute_destroy);
+  pango_slist_free_full (attrs2, (PangoDestroyNotify)pango_attribute_destroy);
   pango_attr_list_unref (list2);
 }
 
 static void
 assert_attr_list_order (PangoAttrList *list)
 {
-  GSList *attrs, *l;
-  guint start = 0;
+  PangoSList *attrs, *l;
+  unsigned int start = 0;
 
   attrs = pango_attr_list_get_attributes (list);
 
@@ -250,7 +252,7 @@ assert_attr_list_order (PangoAttrList *list)
       start = attr->start_index;
     }
 
-  g_slist_free_full (attrs, (PangoDestroyNotify) pango_attribute_destroy);
+  pango_slist_free_full (attrs, (PangoDestroyNotify) pango_attribute_destroy);
 }
 
 static void
@@ -278,18 +280,18 @@ static void
 assert_attr_iterator (PangoAttrIterator *iter,
                       const char        *expected)
 {
-  GSList *attrs;
+  PangoSList *attrs;
 
   attrs = pango_attr_iterator_get_attrs (iter);
   assert_attributes (attrs, expected);
-  g_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
+  pango_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
 }
 
 static PangoAttribute *
 attribute_from_string (const char *str)
 {
   PangoAttrList *list;
-  GSList *attrs;
+  PangoSList *attrs;
   PangoAttribute *attr;
 
   list = pango_attr_list_from_string (str);
@@ -298,7 +300,7 @@ attribute_from_string (const char *str)
 
   attr = attrs->data;
 
-  g_slist_free (attrs);
+  pango_slist_free (attrs);
   pango_attr_list_unref (list);
 
   return attr;
@@ -754,19 +756,19 @@ test_list_splice3 (void)
   pango_attr_list_unref (list);
 }
 
-static gboolean
-never_true (PangoAttribute *attribute, gpointer user_data)
+static bool
+never_true (PangoAttribute *attribute, void * user_data)
 {
-  return FALSE;
+  return false;
 }
 
-static gboolean
-just_weight (PangoAttribute *attribute, gpointer user_data)
+static bool
+just_weight (PangoAttribute *attribute, void * user_data)
 {
   if (attribute->klass->type == PANGO_ATTR_WEIGHT)
-    return TRUE;
+    return true;
   else
-    return FALSE;
+    return false;
 }
 
 static void
@@ -800,7 +802,7 @@ test_iter (void)
   PangoAttribute *attr;
   PangoAttrIterator *iter;
   PangoAttrIterator *copy;
-  gint start, end;
+  int start, end;
 
   /* Empty list */
   list = pango_attr_list_new ();
@@ -895,7 +897,7 @@ test_iter_get_font (void)
   PangoFontDescription *desc;
   PangoFontDescription *desc2;
   PangoLanguage *lang;
-  GSList *attrs;
+  PangoSList *attrs;
 
   list = pango_attr_list_new ();
   attr = pango_attr_size_new (10 * PANGO_SCALE);
@@ -942,7 +944,7 @@ test_iter_get_font (void)
   g_assert_null (lang);
   assert_attributes (attrs, "20 -1 rise 100\n"
                             "20 -1 fallback false\n");
-  g_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
+  pango_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
 
   pango_font_description_free (desc);
   pango_font_description_free (desc2);
@@ -1182,12 +1184,12 @@ test_insert2 (void)
   pango_attr_list_unref (list);
 }
 
-static gboolean
+static bool
 attr_list_merge_filter (PangoAttribute *attribute,
-                        gpointer        list)
+                        void *        list)
 {
   pango_attr_list_change (list, pango_attribute_copy (attribute));
-  return FALSE;
+  return false;
 }
 
 /* test something that gtk does */
@@ -1304,13 +1306,13 @@ test_iter_epsilon_zero (void)
   PangoAttrList *attributes;
   PangoAttrIterator *attr;
   char *text;
-  GError *error = NULL;
+  PangoError *error = NULL;
   GString *s;
 
   s = g_string_new ("");
 
   pango_parse_markup (markup, -1, 0, &attributes, &text, NULL, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   g_assert_cmpstr (text, ==, "𝜀0 = 𝜔𝜔𝜔...");
 
   attr = pango_attr_list_get_iterator (attributes);
@@ -1353,7 +1355,7 @@ test_iter_epsilon_zero (void)
   pango_attr_list_unref (attributes);
   pango_attr_iterator_destroy (attr);
 
-  g_string_free (s, TRUE);
+  g_string_free (s, true);
 }
 
 static void

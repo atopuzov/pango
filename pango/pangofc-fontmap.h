@@ -22,13 +22,15 @@
 #ifndef __PANGO_FC_FONT_MAP_H__
 #define __PANGO_FC_FONT_MAP_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango.h>
 #include <fontconfig/fontconfig.h>
 #include <pango/pangofc-decoder.h>
 #include <pango/pangofc-font.h>
 #include <hb.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 /*
@@ -79,12 +81,12 @@ pango_fc_font_map_get_config (PangoFcFontMap *fcfontmap);
  *  or %NULL if the default decoder handling should be used.
  **/
 typedef PangoFcDecoder * (*PangoFcDecoderFindFunc) (FcPattern *pattern,
-						    gpointer   user_data);
+						    void *   user_data);
 
 PANGO_AVAILABLE_IN_1_6
 void pango_fc_font_map_add_decoder_find_func (PangoFcFontMap        *fcfontmap,
 					      PangoFcDecoderFindFunc findfunc,
-					      gpointer               user_data,
+					      void *               user_data,
 					      PangoDestroyNotify         dnotify);
 PANGO_AVAILABLE_IN_1_26
 PangoFcDecoder *pango_fc_font_map_find_decoder (PangoFcFontMap *fcfontmap,
@@ -92,7 +94,7 @@ PangoFcDecoder *pango_fc_font_map_find_decoder (PangoFcFontMap *fcfontmap,
 
 PANGO_AVAILABLE_IN_1_4
 PangoFontDescription *pango_fc_font_description_from_pattern (FcPattern *pattern,
-							      gboolean   include_size);
+							      bool   include_size);
 
 #ifndef PANGO_DISABLE_DEPRECATED
 PANGO_DEPRECATED_IN_1_22_FOR(pango_font_map_create_context)
@@ -114,7 +116,7 @@ hb_face_t * pango_fc_font_map_get_hb_face (PangoFcFontMap *fcfontmap,
  * Function type for doing final config tweaking on prepared `FcPattern`s.
  */
 typedef void (*PangoFcSubstituteFunc) (FcPattern *pattern,
-				       gpointer   data);
+				       void *   data);
 
 /**
  * pango_fc_font_map_set_default_substitute:
@@ -135,7 +137,7 @@ typedef void (*PangoFcSubstituteFunc) (FcPattern *pattern,
 PANGO_AVAILABLE_IN_1_48
 void pango_fc_font_map_set_default_substitute (PangoFcFontMap        *fontmap,
 					       PangoFcSubstituteFunc func,
-					       gpointer              data,
+					       void *              data,
 					       PangoDestroyNotify        notify);
 
 /**
@@ -194,7 +196,7 @@ void pango_fc_font_map_substitute_changed (PangoFcFontMap *fontmap);
  * fontconfig pattern it passes to fontconfig.
  *
  * The property will have a string equal to what
- * g_get_prgname() returns. This can be used to write
+ * the name of the program returns. This can be used to write
  * fontconfig configuration rules that only affect
  * certain applications.
  *
@@ -246,6 +248,6 @@ void pango_fc_font_map_substitute_changed (PangoFcFontMap *fontmap);
 #define PANGO_FC_FONT_VARIATIONS "fontvariations"
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FC_FONT_MAP_H__ */

@@ -22,10 +22,12 @@
 #ifndef __PANGOCAIRO_H__
 #define __PANGOCAIRO_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango.h>
 #include <cairo.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /**
  * PangoCairoFont:
@@ -84,7 +86,7 @@ typedef struct _PangoCairoFontMap        PangoCairoFontMap;
  * @attr: the %PANGO_ATTR_SHAPE to render
  * @do_path: whether only the shape path should be appended to current
  * path of @cr and no filling/stroking done.  This will be set
- * to %TRUE when called from pango_cairo_layout_path() and
+ * to %true when called from pango_cairo_layout_path() and
  * pango_cairo_layout_line_path() rendering functions.
  * @data: (closure): user data passed to pango_cairo_context_set_shape_renderer()
  *
@@ -93,8 +95,8 @@ typedef struct _PangoCairoFontMap        PangoCairoFontMap;
  */
 typedef void (* PangoCairoShapeRendererFunc) (cairo_t        *cr,
 					      PangoAttrShape *attr,
-					      gboolean        do_path,
-					      gpointer        data);
+					      bool        do_path,
+					      void *        data);
 
 /*
  * PangoCairoFontMap
@@ -153,11 +155,11 @@ double             pango_cairo_context_get_resolution     (PangoContext       *c
 PANGO_AVAILABLE_IN_1_18
 void                        pango_cairo_context_set_shape_renderer (PangoContext                *context,
 								    PangoCairoShapeRendererFunc  func,
-								    gpointer                     data,
+								    void *                     data,
 								    PangoDestroyNotify               dnotify);
 PANGO_AVAILABLE_IN_1_18
 PangoCairoShapeRendererFunc pango_cairo_context_get_shape_renderer (PangoContext                *context,
-								    gpointer                    *data);
+								    void *                    *data);
 
 /* Convenience
  */
@@ -220,6 +222,6 @@ void pango_cairo_error_underline_path (cairo_t       *cr,
 				       double         height);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCAIRO_H__ */

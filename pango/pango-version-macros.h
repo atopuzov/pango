@@ -22,7 +22,44 @@
 
 #include <pango/pango-features.h>
 
-#include <glib.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+#define PANGO_BEGIN_DECLS extern "C" {
+#define PANGO_END_DECLS }
+#else
+#define PANGO_BEGIN_DECLS
+#define PANGO_END_DECLS
+#endif
+
+/* The number of a version, for the macros PANGO_VERSION_x_y. */
+#define PANGO_ENCODE_VERSION(major, minor) ((major) << 16 | (minor) << 8)
+
+/* Attributes of functions. They work with GCC and Clang. */
+#if defined(__GNUC__)
+#define PANGO_GNUC_PURE            __attribute__ ((__pure__))
+#define PANGO_GNUC_CONST           __attribute__ ((__const__))
+#define PANGO_GNUC_PRINTF(f, a)    __attribute__ ((__format__ (__printf__, f, a)))
+#define PANGO_GNUC_DEPRECATED      __attribute__ ((__deprecated__))
+#define PANGO_GNUC_DEPRECATED_FOR(f) __attribute__ ((__deprecated__ ("Use " #f " instead")))
+#define PANGO_GNUC_UNAVAILABLE(maj, min) __attribute__ ((__deprecated__ ("Not available before " #maj "." #min)))
+#elif defined(_MSC_VER)
+#define PANGO_GNUC_PURE
+#define PANGO_GNUC_CONST
+#define PANGO_GNUC_PRINTF(f, a)
+#define PANGO_GNUC_DEPRECATED      __declspec (deprecated)
+#define PANGO_GNUC_DEPRECATED_FOR(f) __declspec (deprecated ("Use " #f " instead"))
+#define PANGO_GNUC_UNAVAILABLE(maj, min) __declspec (deprecated ("Not available before " #maj "." #min))
+#else
+#define PANGO_GNUC_PURE
+#define PANGO_GNUC_CONST
+#define PANGO_GNUC_PRINTF(f, a)
+#define PANGO_GNUC_DEPRECATED
+#define PANGO_GNUC_DEPRECATED_FOR(f)
+#define PANGO_GNUC_UNAVAILABLE(maj, min)
+#endif
 
 #ifndef _PANGO_EXTERN
 #define _PANGO_EXTERN extern
@@ -40,7 +77,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_2        (G_ENCODE_VERSION (1, 2))
+#define PANGO_VERSION_1_2        (PANGO_ENCODE_VERSION (1, 2))
 
 /**
  * PANGO_VERSION_1_4:
@@ -50,7 +87,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_4        (G_ENCODE_VERSION (1, 4))
+#define PANGO_VERSION_1_4        (PANGO_ENCODE_VERSION (1, 4))
 
 /**
  * PANGO_VERSION_1_6:
@@ -60,7 +97,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_6        (G_ENCODE_VERSION (1, 6))
+#define PANGO_VERSION_1_6        (PANGO_ENCODE_VERSION (1, 6))
 
 /**
  * PANGO_VERSION_1_8:
@@ -70,7 +107,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_8        (G_ENCODE_VERSION (1, 8))
+#define PANGO_VERSION_1_8        (PANGO_ENCODE_VERSION (1, 8))
 
 /**
  * PANGO_VERSION_1_10:
@@ -80,7 +117,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_10       (G_ENCODE_VERSION (1, 10))
+#define PANGO_VERSION_1_10       (PANGO_ENCODE_VERSION (1, 10))
 
 /**
  * PANGO_VERSION_1_12:
@@ -90,7 +127,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_12       (G_ENCODE_VERSION (1, 12))
+#define PANGO_VERSION_1_12       (PANGO_ENCODE_VERSION (1, 12))
 
 /**
  * PANGO_VERSION_1_14:
@@ -100,7 +137,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_14       (G_ENCODE_VERSION (1, 14))
+#define PANGO_VERSION_1_14       (PANGO_ENCODE_VERSION (1, 14))
 
 /**
  * PANGO_VERSION_1_16:
@@ -110,7 +147,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_16       (G_ENCODE_VERSION (1, 16))
+#define PANGO_VERSION_1_16       (PANGO_ENCODE_VERSION (1, 16))
 
 /**
  * PANGO_VERSION_1_18:
@@ -120,7 +157,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_18       (G_ENCODE_VERSION (1, 18))
+#define PANGO_VERSION_1_18       (PANGO_ENCODE_VERSION (1, 18))
 
 /**
  * PANGO_VERSION_1_20:
@@ -130,7 +167,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_20       (G_ENCODE_VERSION (1, 20))
+#define PANGO_VERSION_1_20       (PANGO_ENCODE_VERSION (1, 20))
 
 /**
  * PANGO_VERSION_1_22:
@@ -140,7 +177,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_22       (G_ENCODE_VERSION (1, 22))
+#define PANGO_VERSION_1_22       (PANGO_ENCODE_VERSION (1, 22))
 
 /**
  * PANGO_VERSION_1_24:
@@ -150,7 +187,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_24       (G_ENCODE_VERSION (1, 24))
+#define PANGO_VERSION_1_24       (PANGO_ENCODE_VERSION (1, 24))
 
 /**
  * PANGO_VERSION_1_26:
@@ -160,7 +197,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_26       (G_ENCODE_VERSION (1, 26))
+#define PANGO_VERSION_1_26       (PANGO_ENCODE_VERSION (1, 26))
 
 /**
  * PANGO_VERSION_1_28:
@@ -170,7 +207,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_28       (G_ENCODE_VERSION (1, 28))
+#define PANGO_VERSION_1_28       (PANGO_ENCODE_VERSION (1, 28))
 
 /**
  * PANGO_VERSION_1_30:
@@ -180,7 +217,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_30       (G_ENCODE_VERSION (1, 30))
+#define PANGO_VERSION_1_30       (PANGO_ENCODE_VERSION (1, 30))
 
 /**
  * PANGO_VERSION_1_32:
@@ -190,7 +227,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_32       (G_ENCODE_VERSION (1, 32))
+#define PANGO_VERSION_1_32       (PANGO_ENCODE_VERSION (1, 32))
 
 /**
  * PANGO_VERSION_1_34:
@@ -200,7 +237,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_34       (G_ENCODE_VERSION (1, 34))
+#define PANGO_VERSION_1_34       (PANGO_ENCODE_VERSION (1, 34))
 
 /**
  * PANGO_VERSION_1_36:
@@ -210,7 +247,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_36       (G_ENCODE_VERSION (1, 36))
+#define PANGO_VERSION_1_36       (PANGO_ENCODE_VERSION (1, 36))
 
 /**
  * PANGO_VERSION_1_38:
@@ -220,7 +257,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_38       (G_ENCODE_VERSION (1, 38))
+#define PANGO_VERSION_1_38       (PANGO_ENCODE_VERSION (1, 38))
 
 /**
  * PANGO_VERSION_1_40:
@@ -230,7 +267,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_40       (G_ENCODE_VERSION (1, 40))
+#define PANGO_VERSION_1_40       (PANGO_ENCODE_VERSION (1, 40))
 
 /**
  * PANGO_VERSION_1_42:
@@ -240,7 +277,7 @@
  *
  * Since: 1.42
  */
-#define PANGO_VERSION_1_42       (G_ENCODE_VERSION (1, 42))
+#define PANGO_VERSION_1_42       (PANGO_ENCODE_VERSION (1, 42))
 
 /**
  * PANGO_VERSION_1_44:
@@ -250,7 +287,7 @@
  *
  * Since: 1.44
  */
-#define PANGO_VERSION_1_44       (G_ENCODE_VERSION (1, 44))
+#define PANGO_VERSION_1_44       (PANGO_ENCODE_VERSION (1, 44))
 
 /**
  * PANGO_VERSION_1_46:
@@ -260,7 +297,7 @@
  *
  * Since: 1.46
  */
-#define PANGO_VERSION_1_46       (G_ENCODE_VERSION (1, 46))
+#define PANGO_VERSION_1_46       (PANGO_ENCODE_VERSION (1, 46))
 
 /**
  * PANGO_VERSION_1_48:
@@ -270,7 +307,7 @@
  *
  * Since: 1.48
  */
-#define PANGO_VERSION_1_48       (G_ENCODE_VERSION (1, 48))
+#define PANGO_VERSION_1_48       (PANGO_ENCODE_VERSION (1, 48))
 
 /**
  * PANGO_VERSION_1_50:
@@ -280,7 +317,7 @@
  *
  * Since: 1.50
  */
-#define PANGO_VERSION_1_50       (G_ENCODE_VERSION (1, 50))
+#define PANGO_VERSION_1_50       (PANGO_ENCODE_VERSION (1, 50))
 
 /**
  * PANGO_VERSION_1_52:
@@ -290,7 +327,7 @@
  *
  * Since: 1.52
  */
-#define PANGO_VERSION_1_52       (G_ENCODE_VERSION (1, 52))
+#define PANGO_VERSION_1_52       (PANGO_ENCODE_VERSION (1, 52))
 
 /**
  * PANGO_VERSION_1_54:
@@ -300,7 +337,7 @@
  *
  * Since: 1.54
  */
-#define PANGO_VERSION_1_54       (G_ENCODE_VERSION (1, 54))
+#define PANGO_VERSION_1_54       (PANGO_ENCODE_VERSION (1, 54))
 
 /**
  * PANGO_VERSION_1_55:
@@ -310,7 +347,7 @@
  *
  * Since: 1.55
  */
-#define PANGO_VERSION_1_55       (G_ENCODE_VERSION (1, 55))
+#define PANGO_VERSION_1_55       (PANGO_ENCODE_VERSION (1, 55))
 
 /**
  * PANGO_VERSION_1_56:
@@ -320,7 +357,7 @@
  *
  * Since: 1.56
  */
-#define PANGO_VERSION_1_56       (G_ENCODE_VERSION (1, 56))
+#define PANGO_VERSION_1_56       (PANGO_ENCODE_VERSION (1, 56))
 
 /**
  * PANGO_VERSION_1_57:
@@ -330,7 +367,7 @@
  *
  * Since: 1.57
  */
-#define PANGO_VERSION_1_57       (G_ENCODE_VERSION (1, 57))
+#define PANGO_VERSION_1_57       (PANGO_ENCODE_VERSION (1, 57))
 
 /**
  * PANGO_VERSION_1_58:
@@ -340,7 +377,7 @@
  *
  * Since: 1.58
  */
-#define PANGO_VERSION_1_58       (G_ENCODE_VERSION (1, 58))
+#define PANGO_VERSION_1_58       (PANGO_ENCODE_VERSION (1, 58))
 
 /**
  * PANGO_VERSION_1_60:
@@ -349,22 +386,22 @@
  *
  * Since: 1.60
  */
-#define PANGO_VERSION_1_60       (G_ENCODE_VERSION (1, 60))
+#define PANGO_VERSION_1_60       (PANGO_ENCODE_VERSION (1, 60))
 
 /* evaluates to the current stable version; for development cycles,
  * this means the next stable target
  */
 #if (PANGO_VERSION_MINOR % 2)
-#define PANGO_VERSION_CUR_STABLE         (G_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR + 1))
+#define PANGO_VERSION_CUR_STABLE         (PANGO_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR + 1))
 #else
-#define PANGO_VERSION_CUR_STABLE         (G_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR))
+#define PANGO_VERSION_CUR_STABLE         (PANGO_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR))
 #endif
 
 /* evaluates to the previous stable version */
 #if (PANGO_VERSION_MINOR % 2)
-#define PANGO_VERSION_PREV_STABLE        (G_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR - 1))
+#define PANGO_VERSION_PREV_STABLE        (PANGO_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR - 1))
 #else
-#define PANGO_VERSION_PREV_STABLE        (G_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR - 2))
+#define PANGO_VERSION_PREV_STABLE        (PANGO_ENCODE_VERSION (PANGO_VERSION_MAJOR, PANGO_VERSION_MINOR - 2))
 #endif
 
 /**
@@ -442,10 +479,10 @@
 # define PANGO_UNAVAILABLE(maj,min)             _PANGO_EXTERN
 # define PANGO_UNAVAILABLE_ENUMERATOR(maj,min)
 #else
-# define PANGO_DEPRECATED                       G_DEPRECATED _PANGO_EXTERN
-# define PANGO_DEPRECATED_FOR(f)                G_DEPRECATED_FOR(f) _PANGO_EXTERN
-# define PANGO_UNAVAILABLE(maj,min)             G_UNAVAILABLE(maj,min) _PANGO_EXTERN
-# define PANGO_UNAVAILABLE_ENUMERATOR(maj,min)  GLIB_UNAVAILABLE_ENUMERATOR(maj,min)
+# define PANGO_DEPRECATED                       PANGO_GNUC_DEPRECATED _PANGO_EXTERN
+# define PANGO_DEPRECATED_FOR(f)                PANGO_GNUC_DEPRECATED_FOR(f) _PANGO_EXTERN
+# define PANGO_UNAVAILABLE(maj,min)             PANGO_GNUC_UNAVAILABLE(maj,min) _PANGO_EXTERN
+# define PANGO_UNAVAILABLE_ENUMERATOR(maj,min)  PANGO_GNUC_UNAVAILABLE(maj,min)
 #endif
 
 /* XXX: Every new stable minor release should add a set of macros here */

@@ -22,10 +22,12 @@
 #ifndef __PANGO_FONTSET_SIMPLE_PRIVATE_H__
 #define __PANGO_FONTSET_SIMPLE_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include "pango-base-private.h"
 #include <pango/pango-fontset-simple.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 struct _PangoFontsetSimple
 {
@@ -40,6 +42,6 @@ struct _PangoFontsetSimpleClass
   PangoFontsetClass parent_class;
 };
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONTSET_SIMPLE_PRIVATE_H__ */

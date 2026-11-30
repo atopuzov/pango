@@ -43,7 +43,7 @@ append_text (GString    *s,
 
   for (p = text; p < text + len; p = g_utf8_next_char (p))
     {
-      gunichar ch = g_utf8_get_char (p);
+      uint32_t ch = g_utf8_get_char (p);
       if (ch == 0x0A || ch == 0x2028 || !g_unichar_isprint (ch))
         g_string_append_printf (s, "[%#04x]", ch);
       else
@@ -51,9 +51,9 @@ append_text (GString    *s,
     }
 }
 
-static gboolean
+static bool
 affects_itemization (PangoAttribute *attr,
-                     gpointer        data)
+                     void *        data)
 {
   switch ((int)attr->klass->type)
     {
@@ -80,17 +80,17 @@ affects_itemization (PangoAttribute *attr,
     case PANGO_ATTR_LINE_HEIGHT:
     case PANGO_ATTR_ABSOLUTE_LINE_HEIGHT:
     case PANGO_ATTR_TEXT_TRANSFORM:
-      return TRUE;
+      return true;
     default:
-      return FALSE;
+      return false;
     }
 }
 
 static void
-apply_attributes_to_items (GList         *items,
+apply_attributes_to_items (PangoList         *items,
                            PangoAttrList *attrs)
 {
-  GList *l;
+  PangoList *l;
   PangoAttrIterator *iter;
 
   if (!attrs)
@@ -117,11 +117,11 @@ get_item_char_offset (PangoItem *item)
 }
 
 static void
-test_file (const gchar *filename, GString *string)
+test_file (const char *filename, GString *string)
 {
-  gchar *contents;
-  gsize  length;
-  GError *error = NULL;
+  char *contents;
+  size_t  length;
+  PangoError *error = NULL;
   GString *s1, *s2, *s3, *s4, *s5, *s6, *s7;
   char *test;
   char *text;
@@ -129,11 +129,11 @@ test_file (const gchar *filename, GString *string)
   PangoContext *context;
   PangoAttrList *attrs;
   PangoAttrList *itemize_attrs;
-  GList *items, *l;
+  PangoList *items, *l;
   const char *sep = "";
 
-  g_file_get_contents (filename, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &contents, &length, &error);
+  pango_assert_no_error (error);
 
   test = contents;
 
@@ -142,7 +142,7 @@ test_file (const gchar *filename, GString *string)
     test = strchr (test, '\n') + 1;
 
   pango_parse_markup (test, -1, 0, &attrs, &text, NULL, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   s1 = g_string_new ("Items:  ");
   s2 = g_string_new ("Font:   ");
@@ -172,7 +172,7 @@ test_file (const gchar *filename, GString *string)
       PangoFontDescription *desc;
       char *font;
       int m;
-      GSList *a;
+      PangoSList *a;
 
       desc = pango_font_describe (item->analysis.font);
       font = pango_font_description_to_string (desc);
@@ -221,15 +221,15 @@ test_file (const gchar *filename, GString *string)
   g_string_append_printf (string, "%s\n", s5->str);
   g_string_append_printf (string, "%s\n", s6->str);
 
-  g_string_free (s1, TRUE);
-  g_string_free (s2, TRUE);
-  g_string_free (s3, TRUE);
-  g_string_free (s4, TRUE);
-  g_string_free (s5, TRUE);
-  g_string_free (s6, TRUE);
-  g_string_free (s7, TRUE);
+  g_string_free (s1, true);
+  g_string_free (s2, true);
+  g_string_free (s3, true);
+  g_string_free (s4, true);
+  g_string_free (s5, true);
+  g_string_free (s6, true);
+  g_string_free (s7, true);
 
-  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
+  pango_list_free_full (items, (PangoDestroyNotify)pango_item_free);
   pango_attr_list_unref (attrs);
   g_free (text);
   g_free (contents);
@@ -237,10 +237,10 @@ test_file (const gchar *filename, GString *string)
   pango_object_unref (fontmap);
 }
 
-static gchar *
-get_expected_filename (const gchar *filename)
+static char *
+get_expected_filename (const char *filename)
 {
-  gchar *f, *p, *expected;
+  char *f, *p, *expected;
 
   f = g_strdup (filename);
   p = strstr (f, ".items");
@@ -254,18 +254,18 @@ get_expected_filename (const gchar *filename)
 }
 
 static void
-test_itemize (gconstpointer d)
+test_itemize (const void * d)
 {
-  const gchar *filename = d;
-  gchar *expected_file;
-  GError *error = NULL;
+  const char *filename = d;
+  char *expected_file;
+  PangoError *error = NULL;
   GString *dump;
-  gchar *diff;
+  char *diff;
   PangoFontMap *fontmap;
   PangoContext *context;
   PangoFontFamily **families;
   int n_families;
-  gboolean found_cantarell;
+  bool found_cantarell;
 
   char *old_locale = g_strdup (setlocale (LC_ALL, NULL));
   setlocale (LC_ALL, "en_US.UTF-8");
@@ -282,13 +282,13 @@ test_itemize (gconstpointer d)
   context = pango_font_map_create_context (fontmap);
   pango_context_set_language (context, pango_language_from_string ("en-us"));
 
-  found_cantarell = FALSE;
+  found_cantarell = false;
   pango_context_list_families (context, &families, &n_families);
   for (int i = 0; i < n_families; i++)
     {
       if (strcmp (pango_font_family_get_name (families[i]), "Cantarell") == 0)
         {
-          found_cantarell = TRUE;
+          found_cantarell = true;
           break;
         }
     }
@@ -312,7 +312,7 @@ test_itemize (gconstpointer d)
   test_file (filename, dump);
 
   diff = diff_with_file (expected_file, dump->str, dump->len, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   setlocale (LC_ALL, old_locale);
   g_free (old_locale);
@@ -334,7 +334,7 @@ test_itemize (gconstpointer d)
     }
 
   g_free (diff);
-  g_string_free (dump, TRUE);
+  g_string_free (dump, true);
   g_free (expected_file);
 }
 
@@ -342,9 +342,9 @@ int
 main (int argc, char *argv[])
 {
   GDir *dir;
-  GError *error = NULL;
-  const gchar *name;
-  gchar *path;
+  PangoError *error = NULL;
+  const char *name;
+  char *path;
 
   /* allow to easily generate expected output for new test cases */
   if (argc > 1 && argv[1][0] != '-')
@@ -361,9 +361,9 @@ main (int argc, char *argv[])
   g_test_init (&argc, &argv, NULL);
 
   path = g_test_build_filename (G_TEST_DIST, "itemize", NULL);
-  dir = g_dir_open (path, 0, &error);
+  dir = test_dir_open (path, &error);
   g_free (path);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   while ((name = g_dir_read_name (dir)) != NULL)
     {
       if (!strstr (name, "items"))

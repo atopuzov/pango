@@ -167,7 +167,7 @@ struct _PangoFcFontMapPrivate
   /* Decoders */
   PangoSList *findfuncs;
 
-  guint closed : 1;
+  unsigned int closed : 1;
 
   FcConfig *config;
   FcFontSet *fonts;
@@ -199,8 +199,8 @@ struct _PangoFcFace
   char *style;
   FcPattern *pattern;
 
-  guint fake : 1;
-  guint regular : 1;
+  unsigned int fake : 1;
+  unsigned int regular : 1;
 };
 
 struct _PangoFcFamily
@@ -215,15 +215,15 @@ struct _PangoFcFamily
   int n_faces;		/* -1 == uninitialized */
 
   int spacing;  /* FC_SPACING */
-  gboolean variable;
+  bool variable;
 };
 
 struct _PangoFcFindFuncInfo
 {
   PangoFcDecoderFindFunc findfunc;
-  gpointer               user_data;
+  void *               user_data;
   PangoDestroyNotify         dnotify;
-  gpointer               ddata;
+  void *               ddata;
 };
 
 static PangoType    pango_fc_family_get_type     (void);
@@ -263,12 +263,12 @@ static PangoFont * pango_fc_font_map_reload_font (PangoFontMap *fontmap,
                                                   PangoContext *context,
                                                   const char   *variations);
 
-static gboolean  pango_fc_font_map_add_font_file (PangoFontMap  *fontmap,
+static bool  pango_fc_font_map_add_font_file (PangoFontMap  *fontmap,
                                                   const char    *filename,
                                                   PangoError       **error);
 
-static guint    pango_fc_font_face_data_hash  (PangoFcFontFaceData *key);
-static gboolean pango_fc_font_face_data_equal (PangoFcFontFaceData *key1,
+static unsigned int    pango_fc_font_face_data_hash  (PangoFcFontFaceData *key);
+static bool pango_fc_font_face_data_equal (PangoFcFontFaceData *key1,
 					       PangoFcFontFaceData *key2);
 
 static void               pango_fc_fontset_key_init  (PangoFcFontsetKey          *key,
@@ -278,8 +278,8 @@ static void               pango_fc_fontset_key_init  (PangoFcFontsetKey         
 						      PangoLanguage              *language);
 static PangoFcFontsetKey *pango_fc_fontset_key_copy  (const PangoFcFontsetKey *key);
 static void               pango_fc_fontset_key_free  (PangoFcFontsetKey       *key);
-static guint              pango_fc_fontset_key_hash  (const PangoFcFontsetKey *key);
-static gboolean           pango_fc_fontset_key_equal (const PangoFcFontsetKey *key_a,
+static unsigned int              pango_fc_fontset_key_hash  (const PangoFcFontsetKey *key);
+static bool           pango_fc_fontset_key_equal (const PangoFcFontsetKey *key_a,
 						      const PangoFcFontsetKey *key_b);
 
 static void               pango_fc_font_key_init     (PangoFcFontKey       *key,
@@ -290,8 +290,8 @@ static void               pango_fc_font_key_init_from_key (PangoFcFontKey       
                                                            const PangoFcFontKey *orig);
 static PangoFcFontKey    *pango_fc_font_key_copy     (const PangoFcFontKey *key);
 static void               pango_fc_font_key_free     (PangoFcFontKey       *key);
-static guint              pango_fc_font_key_hash     (const PangoFcFontKey *key);
-static gboolean           pango_fc_font_key_equal    (const PangoFcFontKey *key_a,
+static unsigned int              pango_fc_font_key_hash     (const PangoFcFontKey *key);
+static bool           pango_fc_font_key_equal    (const PangoFcFontKey *key_a,
 						      const PangoFcFontKey *key_b);
 
 static PangoFcPatterns *pango_fc_patterns_new   (FcPattern       *pat,
@@ -301,7 +301,7 @@ static void             pango_fc_patterns_unref (PangoFcPatterns *pats);
 static FcPattern       *pango_fc_patterns_get_pattern      (PangoFcPatterns *pats);
 static FcPattern       *pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats,
 							    int              i,
-							    gboolean        *prepare);
+							    bool        *prepare);
 
 static FcPattern *uniquify_pattern (PangoFcFontMap *fcfontmap,
 				    FcPattern      *pattern);
@@ -311,13 +311,13 @@ static void ensure_faces (PangoFcFamily *family);
 static int compare_face_pattern (FcPattern *p1,
                                  FcPattern *p2);
 
-static guint
+static unsigned int
 pango_fc_font_face_data_hash (PangoFcFontFaceData *key)
 {
   return pb_str_hash (key->filename) ^ key->id;
 }
 
-static gboolean
+static bool
 pango_fc_font_face_data_equal (PangoFcFontFaceData *key1,
 			       PangoFcFontFaceData *key2)
 {
@@ -346,13 +346,13 @@ pango_fc_font_face_data_free (PangoFcFontFaceData *data)
  * well tested with binary data.
  */
 
-#define FNV_32_PRIME ((guint32)0x01000193)
-#define FNV1_32_INIT ((guint32)0x811c9dc5)
+#define FNV_32_PRIME ((uint32_t)0x01000193)
+#define FNV1_32_INIT ((uint32_t)0x811c9dc5)
 
-static guint32
+static uint32_t
 hash_bytes_fnv (unsigned char *buffer,
 		int            len,
-		guint32        hval)
+		uint32_t        hval)
 {
   while (len--)
     {
@@ -401,7 +401,7 @@ struct _PangoFcFontsetKey {
   PangoMatrix matrix;
   int pixelsize;
   double resolution;
-  gpointer context_key;
+  void * context_key;
   char *variations;
   char *features;
 };
@@ -410,7 +410,7 @@ struct _PangoFcFontKey {
   PangoFcFontMap *fontmap;
   FcPattern *pattern;
   PangoMatrix matrix;
-  gpointer context_key;
+  void * context_key;
   char *variations;
   char *features;
 };
@@ -436,12 +436,12 @@ pango_fc_fontset_key_init (PangoFcFontsetKey          *key,
   pango_font_description_unset_fields (key->desc, PANGO_FONT_MASK_SIZE | PANGO_FONT_MASK_VARIATIONS | PANGO_FONT_MASK_FEATURES);
 
   if (context && PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap)->context_key_get)
-    key->context_key = (gpointer)PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap)->context_key_get (fcfontmap, context);
+    key->context_key = (void *)PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap)->context_key_get (fcfontmap, context);
   else
     key->context_key = NULL;
 }
 
-static gboolean
+static bool
 pango_fc_fontset_key_equal (const PangoFcFontsetKey *key_a,
 			    const PangoFcFontsetKey *key_b)
 {
@@ -463,13 +463,13 @@ pango_fc_fontset_key_equal (const PangoFcFontsetKey *key_a,
         return key_a->context_key == key_b->context_key;
     }
   else
-    return FALSE;
+    return false;
 }
 
-static guint
+static unsigned int
 pango_fc_fontset_key_hash (const PangoFcFontsetKey *key)
 {
-    guint32 hash = FNV1_32_INIT;
+    uint32_t hash = FNV1_32_INIT;
 
     /* We do a bytewise hash on the doubles */
     hash = hash_bytes_fnv ((unsigned char *)(&key->matrix), sizeof (double) * 4, hash);
@@ -621,7 +621,7 @@ pango_fc_fontset_key_get_resolution (const PangoFcFontsetKey *key)
  *
  * Since: 1.24
  */
-gpointer
+void *
 pango_fc_fontset_key_get_context_key (const PangoFcFontsetKey *key)
 {
   return key->context_key;
@@ -631,7 +631,7 @@ pango_fc_fontset_key_get_context_key (const PangoFcFontsetKey *key)
  * PangoFcFontKey
  */
 
-static gboolean
+static bool
 pango_fc_font_key_equal (const PangoFcFontKey *key_a,
 			 const PangoFcFontKey *key_b)
 {
@@ -650,13 +650,13 @@ pango_fc_font_key_equal (const PangoFcFontKey *key_a,
         return key_a->context_key == key_b->context_key;
     }
   else
-    return FALSE;
+    return false;
 }
 
-static guint
+static unsigned int
 pango_fc_font_key_hash (const PangoFcFontKey *key)
 {
-    guint32 hash = FNV1_32_INIT;
+    uint32_t hash = FNV1_32_INIT;
 
     /* We do a bytewise hash on the doubles */
     hash = hash_bytes_fnv ((unsigned char *)(&key->matrix), sizeof (double) * 4, hash);
@@ -780,7 +780,7 @@ pango_fc_font_key_get_matrix (const PangoFcFontKey *key)
  *
  * Since: 1.24
  */
-gpointer
+void *
 pango_fc_font_key_get_context_key (const PangoFcFontKey *key)
 {
   return key->context_key;
@@ -880,7 +880,7 @@ thread_data_new (FcOp             op,
 }
 
 static void
-thread_data_free (gpointer data)
+thread_data_free (void * data)
 {
   ThreadData *td = data;
   PangoFcFontMap *fontmap = td->patterns ? td->patterns->fontmap : NULL;
@@ -897,11 +897,11 @@ thread_data_free (gpointer data)
   pango_object_clear (&fontmap);
 }
 
-static gpointer
-init_in_thread (gpointer task_data)
+static void *
+init_in_thread (void * task_data)
 {
   ThreadData *td = task_data;
-  gint64 before PB_UNUSED;
+  int64_t before PB_UNUSED;
 
   before = PANGO_TRACE_CURRENT_TIME;
 
@@ -919,13 +919,13 @@ init_in_thread (gpointer task_data)
   return NULL;
 }
 
-static gpointer
-sort_in_thread (gpointer task_data)
+static void *
+sort_in_thread (void * task_data)
 {
   ThreadData *td = task_data;
   FcResult result;
   FcFontSet *fontset;
-  gint64 before PB_UNUSED;
+  int64_t before PB_UNUSED;
 
   before = PANGO_TRACE_CURRENT_TIME;
 
@@ -948,13 +948,13 @@ sort_in_thread (gpointer task_data)
   return NULL;
 }
 
-static gpointer
-match_in_thread (gpointer task_data)
+static void *
+match_in_thread (void * task_data)
 {
   ThreadData *td = task_data;
   FcResult result;
   FcPattern *match;
-  gint64 before PB_UNUSED;
+  int64_t before PB_UNUSED;
 
   before = PANGO_TRACE_CURRENT_TIME;
 
@@ -1004,11 +1004,11 @@ fc_process (ThreadData *td)
 
 #ifndef PANGO_THREADS_NONE
 
-static gpointer
-fc_thread_func (gpointer data)
+static void *
+fc_thread_func (void * data)
 {
   PbAsyncQueue *queue = data;
-  gboolean done = FALSE;
+  bool done = false;
 
   while (!done)
     {
@@ -1017,7 +1017,7 @@ fc_thread_func (gpointer data)
       if (td->op == FC_END)
         {
           thread_data_free (td);
-          done = TRUE;
+          done = true;
         }
       else
         fc_process (td);
@@ -1080,7 +1080,7 @@ pango_fc_patterns_ref (PangoFcPatterns *pats)
 }
 
 static void
-free_patterns (gpointer data)
+free_patterns (void * data)
 {
   PangoFcPatterns *pats = data;
 
@@ -1115,7 +1115,7 @@ pango_fc_patterns_get_pattern (PangoFcPatterns *pats)
   return pats->pattern;
 }
 
-static gboolean
+static bool
 pango_fc_is_supported_font_format (FcPattern* pattern)
 {
   FcResult res;
@@ -1128,7 +1128,7 @@ pango_fc_is_supported_font_format (FcPattern* pattern)
    */
   res = FcPatternGetString (pattern, FC_FILE, 0, (FcChar8 **)(void*)&file);
   if (res != FcResultMatch)
-    return FALSE;
+    return false;
 
   /* Harfbuzz supports only SFNT fonts. */
   res = FcPatternGetString (pattern, FC_FONT_WRAPPER, 0, (FcChar8 **)(void*)&fontwrapper);
@@ -1137,7 +1137,7 @@ pango_fc_is_supported_font_format (FcPattern* pattern)
 
   res = FcPatternGetString (pattern, FC_FONTFORMAT, 0, (FcChar8 **)(void*)&fontformat);
    if (res != FcResultMatch)
-     return FALSE;
+     return false;
 
   /* FIXME: "CFF" is used for both CFF in OpenType and bare CFF files, but
    * HarfBuzz does not support the later and FontConfig does not seem
@@ -1145,9 +1145,9 @@ pango_fc_is_supported_font_format (FcPattern* pattern)
    */
   if (pb_ascii_strcasecmp (fontformat, "TrueType") == 0 ||
       pb_ascii_strcasecmp (fontformat, "CFF") == 0)
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 static FcPattern *
@@ -1200,15 +1200,15 @@ filter_by_format (FcFontSet **sets, int nsets)
 }
 
 static FcPattern *
-pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prepare)
+pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, bool *prepare)
 {
   FcPattern *match = NULL;
   FcFontSet *fontset = NULL;
 
   if (i == 0)
     {
-      gint64 before PB_UNUSED;
-      gboolean waited = FALSE;
+      int64_t before PB_UNUSED;
+      bool waited = false;
 
       before = PANGO_TRACE_CURRENT_TIME;
 
@@ -1216,7 +1216,7 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
 
       while (!pats->match && !pats->fontset)
         {
-          waited = TRUE;
+          waited = true;
           pb_cond_wait (&pats->cond, &pats->mutex);
         }
 
@@ -1230,14 +1230,14 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
 
       if (match)
         {
-          *prepare = FALSE;
+          *prepare = false;
           return match;
         }
     }
   else
     {
-      gint64 before PB_UNUSED;
-      gboolean waited = FALSE;
+      int64_t before PB_UNUSED;
+      bool waited = false;
 
       before = PANGO_TRACE_CURRENT_TIME;
 
@@ -1248,7 +1248,7 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
 
       while (!pats->fontset)
         {
-          waited = TRUE;
+          waited = true;
           pb_cond_wait (&pats->cond, &pats->mutex);
         }
 
@@ -1264,7 +1264,7 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
     {
       if (i < fontset->nfont)
         {
-          *prepare = TRUE;
+          *prepare = true;
           return fontset->fonts[i];
         }
     }
@@ -1280,10 +1280,10 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
 static void              pango_fc_fontset_finalize     (PangoObject                 *object);
 static PangoLanguage *   pango_fc_fontset_get_language (PangoFontset            *fontset);
 static  PangoFont *      pango_fc_fontset_get_font     (PangoFontset            *fontset,
-							guint                    wc);
+							unsigned int                    wc);
 static void              pango_fc_fontset_foreach      (PangoFontset            *fontset,
 							PangoFontsetForeachFunc  func,
-							gpointer                 data);
+							void *                 data);
 
 struct _PangoFcFontset
 {
@@ -1329,7 +1329,7 @@ pango_fc_fontset_load_next_font (PangoFcFontset *fontset)
 {
   FcPattern *pattern, *font_pattern;
   PangoFont *font;
-  gboolean prepare;
+  bool prepare;
 
   pattern = pango_fc_patterns_get_pattern (fontset->patterns);
   font_pattern = pango_fc_patterns_get_font_pattern (fontset->patterns,
@@ -1404,7 +1404,7 @@ pango_fc_fontset_finalize (PangoObject *object)
     if (font)
       pango_object_unref (font);
   }
-  pb_ptr_array_free (fontset->fonts, TRUE);
+  pb_ptr_array_free (fontset->fonts, true);
 
   for (i = 0; i < fontset->coverages->len; i++)
     {
@@ -1412,7 +1412,7 @@ pango_fc_fontset_finalize (PangoObject *object)
       if (coverage)
 	pango_object_unref (coverage);
     }
-  pb_ptr_array_free (fontset->coverages, TRUE);
+  pb_ptr_array_free (fontset->coverages, true);
 
   if (fontset->key)
     pango_fc_fontset_key_free (fontset->key);
@@ -1433,7 +1433,7 @@ pango_fc_fontset_get_language (PangoFontset  *fontset)
 
 static PangoFont *
 pango_fc_fontset_get_font (PangoFontset  *fontset,
-			   guint          wc)
+			   unsigned int          wc)
 {
   PangoFcFontset *fcfontset = PANGO_FC_FONTSET (fontset);
   PangoCoverageLevel best_level = PANGO_COVERAGE_NONE;
@@ -1478,7 +1478,7 @@ pango_fc_fontset_get_font (PangoFontset  *fontset,
 static void
 pango_fc_fontset_foreach (PangoFontset           *fontset,
 			  PangoFontsetForeachFunc func,
-			  gpointer                data)
+			  void *                data)
 {
   PangoFcFontset *fcfontset = PANGO_FC_FONTSET (fontset);
   PangoFont *font;
@@ -1533,15 +1533,15 @@ start_fontconfig_thread (PangoFcFontMap *fcfontmap)
 static void
 wait_for_fc_init (void)
 {
-  gint64 before PB_UNUSED;
-  gboolean waited = FALSE;
+  int64_t before PB_UNUSED;
+  bool waited = false;
 
   before = PANGO_TRACE_CURRENT_TIME;
 
   pb_mutex_lock (&fc_init_mutex);
   while (fc_initialized < DEFAULT_CONFIG_INITIALIZED)
     {
-      waited = TRUE;
+      waited = true;
       pb_cond_wait (&fc_init_cond, &fc_init_mutex);
     }
   pb_mutex_unlock (&fc_init_mutex);
@@ -1671,7 +1671,7 @@ pango_fc_font_map_class_init (PangoFcFontMapClass *class)
 void
 pango_fc_font_map_add_decoder_find_func (PangoFcFontMap        *fcfontmap,
 					 PangoFcDecoderFindFunc findfunc,
-					 gpointer               user_data,
+					 void *               user_data,
 					 PangoDestroyNotify         dnotify)
 {
   PangoFcFontMapPrivate *priv;
@@ -1799,7 +1799,7 @@ pango_fc_font_map_reload_font (PangoFontMap *fontmap,
     {
       get_context_matrix (context, &key.matrix);
       if (PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap)->context_key_get)
-        key.context_key = (gpointer) PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap)->context_key_get (fcfontmap, context);
+        key.context_key = (void *) PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap)->context_key_get (fcfontmap, context);
     }
 
   if (variations)
@@ -1852,7 +1852,7 @@ static PangoFcFamily *
 create_family (PangoFcFontMap *fcfontmap,
 	       const char     *family_name,
 	       int             spacing,
-               gboolean        variable)
+               bool        variable)
 {
   PangoFcFamily *family = pango_object_new (PANGO_FC_TYPE_FAMILY);
   family->fontmap = fcfontmap;
@@ -1864,7 +1864,7 @@ create_family (PangoFcFontMap *fcfontmap,
   return family;
 }
 
-static gboolean
+static bool
 is_alias_family (const char *family_name)
 {
   switch (family_name[0])
@@ -1884,10 +1884,10 @@ is_alias_family (const char *family_name)
 	      pb_ascii_strcasecmp (family_name, "serif") == 0 ||
 	      pb_ascii_strcasecmp (family_name, "system-ui") == 0);
     default:
-      return FALSE;
+      return false;
     }
 
-  return FALSE;
+  return false;
 }
 
 static int
@@ -1948,17 +1948,17 @@ ensure_families (PangoFcFontMap *fcfontmap)
 	      if (res == FcResultNoMatch)
 		spacing = FC_PROPORTIONAL;
 
-	      temp_family = create_family (fcfontmap, s, spacing, FALSE);
+	      temp_family = create_family (fcfontmap, s, spacing, false);
 	      pb_hash_table_insert (temp_family_hash, pb_strdup (s), temp_family);
 	      priv->families[count++] = temp_family;
 	    }
 
 	  if (temp_family)
 	    {
-              variable = FALSE;
+              variable = false;
               res = FcPatternGetBool (fontset->fonts[i], FC_VARIABLE, 0, &variable);
               if (res == FcResultMatch && variable)
-                temp_family->variable = TRUE;
+                temp_family->variable = true;
 
 	      FcPatternReference (fontset->fonts[i]);
 	      FcFontSetAdd (temp_family->patterns, fontset->fonts[i]);
@@ -1968,10 +1968,10 @@ ensure_families (PangoFcFontMap *fcfontmap)
       FcFontSetDestroy (fontset);
       pb_hash_table_destroy (temp_family_hash);
 
-      priv->families[count++] = create_family (fcfontmap, "Sans", FC_PROPORTIONAL, FALSE);
-      priv->families[count++] = create_family (fcfontmap, "Serif", FC_PROPORTIONAL, FALSE);
-      priv->families[count++] = create_family (fcfontmap, "Monospace", FC_MONO, FALSE);
-      priv->families[count++] = create_family (fcfontmap, "System-ui", FC_PROPORTIONAL, FALSE);
+      priv->families[count++] = create_family (fcfontmap, "Sans", FC_PROPORTIONAL, false);
+      priv->families[count++] = create_family (fcfontmap, "Serif", FC_PROPORTIONAL, false);
+      priv->families[count++] = create_family (fcfontmap, "Monospace", FC_MONO, false);
+      priv->families[count++] = create_family (fcfontmap, "System-ui", FC_PROPORTIONAL, false);
 
       qsort (priv->families, count, sizeof (PangoFcFamily *), compare_font_family_names);
 
@@ -2321,7 +2321,7 @@ pango_fc_default_substitute (PangoFcFontMap    *fontmap,
 void
 pango_fc_font_map_set_default_substitute (PangoFcFontMap        *fontmap,
 					  PangoFcSubstituteFunc func,
-					  gpointer              data,
+					  void *              data,
 					  PangoDestroyNotify        notify)
 {
   if (fontmap->substitute_destroy)
@@ -2402,14 +2402,14 @@ pango_fc_font_map_get_patterns (PangoFontMap      *fontmap,
   return patterns;
 }
 
-static gboolean
+static bool
 get_first_font (PangoFontset  *fontset PB_UNUSED,
 		PangoFont     *font,
-		gpointer       data)
+		void *       data)
 {
   *(PangoFont **)data = font;
 
-  return TRUE;
+  return true;
 }
 
 static PangoFont *
@@ -2713,7 +2713,7 @@ pango_fc_coverage_real_get (PangoCoverage *coverage,
                             int            index)
 {
   PangoFcCoverage *fc_coverage = (PangoFcCoverage*)coverage;
-  gunichar ch1, ch2;
+  uint32_t ch1, ch2;
 
   if (FcCharSetHasChar (fc_coverage->covered, index))
     return PANGO_COVERAGE_EXACT;
@@ -2721,7 +2721,7 @@ pango_fc_coverage_real_get (PangoCoverage *coverage,
   if (FcCharSetHasChar (fc_coverage->not_covered, index))
     return PANGO_COVERAGE_NONE;
 
-  if (pb_unichar_decompose ((gunichar) index, &ch1, &ch2))
+  if (pb_unichar_decompose ((uint32_t) index, &ch1, &ch2))
     {
       if ((pango_coverage_get (coverage, ch1) == PANGO_COVERAGE_EXACT) &&
           (ch2 == 0 || pango_coverage_get (coverage, ch2) == PANGO_COVERAGE_EXACT))
@@ -2864,7 +2864,7 @@ _pango_fc_font_map_fc_to_languages (FcLangSet *langset)
 
   pb_ptr_array_add (langs, NULL);
 
-  return (PangoLanguage **) pb_ptr_array_free (langs, FALSE);
+  return (PangoLanguage **) pb_ptr_array_free (langs, false);
 }
 
 PangoLanguage **
@@ -2919,7 +2919,7 @@ pango_fc_font_map_create_context (PangoFcFontMap *fcfontmap)
 }
 
 static void
-shutdown_font (gpointer        key,
+shutdown_font (void *        key,
 	       PangoFcFont    *fcfont,
 	       PangoFcFontMap *fcfontmap)
 {
@@ -2971,7 +2971,7 @@ pango_fc_font_map_shutdown (PangoFcFontMap *fcfontmap)
       priv->findfuncs = pb_slist_delete_link (priv->findfuncs, priv->findfuncs);
     }
 
-  priv->closed = TRUE;
+  priv->closed = true;
 }
 
 static PangoWeight
@@ -3027,7 +3027,7 @@ pango_fc_convert_width_to_pango (int fc_stretch)
 /**
  * pango_fc_font_description_from_pattern:
  * @pattern: a `FcPattern`
- * @include_size: if %TRUE, the pattern will include the size from
+ * @include_size: if %true, the pattern will include the size from
  *   the @pattern; otherwise the resulting pattern will be unsized.
  *   (only %FC_SIZE is examined, not %FC_PIXEL_SIZE)
  *
@@ -3044,15 +3044,15 @@ pango_fc_convert_width_to_pango (int fc_stretch)
  * Since: 1.4
  */
 PangoFontDescription *
-pango_fc_font_description_from_pattern (FcPattern *pattern, gboolean include_size)
+pango_fc_font_description_from_pattern (FcPattern *pattern, bool include_size)
 {
-  return font_description_from_pattern (pattern, include_size, FALSE);
+  return font_description_from_pattern (pattern, include_size, false);
 }
 
 PangoFontDescription *
 font_description_from_pattern (FcPattern *pattern,
-                               gboolean   include_size,
-                               gboolean   shallow)
+                               bool   include_size,
+                               bool   shallow)
 {
   PangoFontDescription *desc;
   PangoStyle style;
@@ -3117,7 +3117,7 @@ font_description_from_pattern (FcPattern *pattern,
     {
       pango_font_description_set_variant (desc, pango_features_get_variant (str->str));
       pango_font_description_set_features (desc, str->str);
-      pb_string_free (str, TRUE);
+      pb_string_free (str, true);
     }
   else
     pango_font_description_set_variant (desc, PANGO_VARIANT_NORMAL);
@@ -3182,8 +3182,8 @@ PANGO_DEFINE_TYPE (PangoFcFace, pango_fc_face, PANGO_TYPE_FONT_FACE)
 
 static PangoFontDescription *
 make_alias_description (PangoFcFamily *fcfamily,
-			gboolean        bold,
-			gboolean        italic)
+			bool        bold,
+			bool        italic)
 {
   PangoFontDescription *desc = pango_font_description_new ();
 
@@ -3207,17 +3207,17 @@ pango_fc_face_describe (PangoFontFace *face)
   if (fcface->fake)
     {
       if (strcmp (fcface->style, "Regular") == 0)
-	return make_alias_description (fcfamily, FALSE, FALSE);
+	return make_alias_description (fcfamily, false, false);
       else if (strcmp (fcface->style, "Bold") == 0)
-	return make_alias_description (fcfamily, TRUE, FALSE);
+	return make_alias_description (fcfamily, true, false);
       else if (strcmp (fcface->style, "Italic") == 0)
-	return make_alias_description (fcfamily, FALSE, TRUE);
+	return make_alias_description (fcfamily, false, true);
       else			/* Bold Italic */
-	return make_alias_description (fcfamily, TRUE, TRUE);
+	return make_alias_description (fcfamily, true, true);
     }
 
   pb_assert (fcface->pattern);
-  desc = pango_fc_font_description_from_pattern (fcface->pattern, FALSE);
+  desc = pango_fc_font_description_from_pattern (fcface->pattern, false);
 
   return desc;
 }
@@ -3231,8 +3231,8 @@ pango_fc_face_get_face_name (PangoFontFace *face)
 }
 
 static int
-compare_ints (gconstpointer ap,
-	      gconstpointer bp)
+compare_ints (const void * ap,
+	      const void * bp)
 {
   int a = *(int *)ap;
   int b = *(int *)bp;
@@ -3278,7 +3278,7 @@ pango_fc_face_list_sizes (PangoFontFace  *face,
       double size, dpi = -1.0;
       int i, size_i, j;
 
-      size_array = pb_array_new (FALSE, FALSE, sizeof (int));
+      size_array = pb_array_new (false, false, sizeof (int));
 
       for (i = 0; i < fontset->nfont; i++)
 	{
@@ -3301,7 +3301,7 @@ pango_fc_face_list_sizes (PangoFontFace  *face,
 	  *n_sizes = 0;
 	  if (sizes)
 	    *sizes = NULL;
-	  pb_array_free (size_array, TRUE);
+	  pb_array_free (size_array, true);
 	}
       else
 	{
@@ -3309,10 +3309,10 @@ pango_fc_face_list_sizes (PangoFontFace  *face,
 	  if (sizes)
 	    {
 	      *sizes = (int *) size_array->data;
-	      pb_array_free (size_array, FALSE);
+	      pb_array_free (size_array, false);
 	    }
 	  else
-	    pb_array_free (size_array, TRUE);
+	    pb_array_free (size_array, true);
 	}
 
       FcFontSetDestroy (fontset);
@@ -3328,7 +3328,7 @@ pango_fc_face_list_sizes (PangoFontFace  *face,
   FcObjectSetDestroy (objectset);
 }
 
-static gboolean
+static bool
 pango_fc_face_is_synthesized (PangoFontFace *face)
 {
   PangoFcFace *fcface = PANGO_FC_FACE (face);
@@ -3387,7 +3387,7 @@ static PangoFcFace *
 create_face (PangoFcFamily *fcfamily,
 	     const char    *style,
 	     FcPattern     *pattern,
-	     gboolean       fake)
+	     bool       fake)
 {
   PangoFcFace *face = pango_object_new (PANGO_FC_TYPE_FACE);
   face->style = pb_strdup (style);
@@ -3451,10 +3451,10 @@ ensure_faces (PangoFcFamily *fcfamily)
 	  fcfamily->faces = pb_new (PangoFcFace *, fcfamily->n_faces);
 
 	  i = 0;
-	  fcfamily->faces[i++] = create_face (fcfamily, "Regular", NULL, TRUE);
-	  fcfamily->faces[i++] = create_face (fcfamily, "Bold", NULL, TRUE);
-	  fcfamily->faces[i++] = create_face (fcfamily, "Italic", NULL, TRUE);
-	  fcfamily->faces[i++] = create_face (fcfamily, "Bold Italic", NULL, TRUE);
+	  fcfamily->faces[i++] = create_face (fcfamily, "Regular", NULL, true);
+	  fcfamily->faces[i++] = create_face (fcfamily, "Bold", NULL, true);
+	  fcfamily->faces[i++] = create_face (fcfamily, "Italic", NULL, true);
+	  fcfamily->faces[i++] = create_face (fcfamily, "Bold Italic", NULL, true);
           fcfamily->faces[0]->regular = 1;
 	}
       else
@@ -3466,9 +3466,9 @@ ensure_faces (PangoFcFamily *fcfamily)
 	    BOLD_ITALIC
 	  };
 	  /* Regular, Italic, Bold, Bold Italic */
-	  gboolean has_face [4] = { FALSE, FALSE, FALSE, FALSE };
+	  bool has_face [4] = { false, false, false, false };
 	  PangoFcFace **faces;
-	  gint num = 0;
+	  int num = 0;
           int regular_weight;
           int regular_idx;
 
@@ -3492,9 +3492,9 @@ ensure_faces (PangoFcFamily *fcfamily)
 		slant = FC_SLANT_ROMAN;
 
               {
-                gboolean variable;
+                FcBool variable;
                 if (FcPatternGetBool(fontset->fonts[i], FC_VARIABLE, 0, &variable) != FcResultMatch)
-                  variable = FALSE;
+                  variable = false;
                 if (variable) /* skip the variable face */
                   continue;
               }
@@ -3512,7 +3512,7 @@ ensure_faces (PangoFcFamily *fcfamily)
 		{
 		  if (slant == FC_SLANT_ROMAN)
 		    {
-		      has_face[REGULAR] = TRUE;
+		      has_face[REGULAR] = true;
 		      style = "Regular";
                       if (weight > regular_weight)
                         {
@@ -3522,7 +3522,7 @@ ensure_faces (PangoFcFamily *fcfamily)
 		    }
 		  else
 		    {
-		      has_face[ITALIC] = TRUE;
+		      has_face[ITALIC] = true;
 		      style = "Italic";
 		    }
 		}
@@ -3530,31 +3530,31 @@ ensure_faces (PangoFcFamily *fcfamily)
 		{
 		  if (slant == FC_SLANT_ROMAN)
 		    {
-		      has_face[BOLD] = TRUE;
+		      has_face[BOLD] = true;
 		      style = "Bold";
 		    }
 		  else
 		    {
-		      has_face[BOLD_ITALIC] = TRUE;
+		      has_face[BOLD_ITALIC] = true;
 		      style = "Bold Italic";
 		    }
 		}
 
 	      if (!font_style)
 		font_style = style;
-	      faces[num++] = create_face (fcfamily, font_style, fontset->fonts[i], FALSE);
+	      faces[num++] = create_face (fcfamily, font_style, fontset->fonts[i], false);
 	    }
 
 	  if (has_face[REGULAR])
 	    {
 	      if (!has_face[ITALIC])
-		faces[num++] = create_face (fcfamily, "Italic", NULL, TRUE);
+		faces[num++] = create_face (fcfamily, "Italic", NULL, true);
 	      if (!has_face[BOLD])
-		faces[num++] = create_face (fcfamily, "Bold", NULL, TRUE);
+		faces[num++] = create_face (fcfamily, "Bold", NULL, true);
 
 	    }
 	  if ((has_face[REGULAR] || has_face[ITALIC] || has_face[BOLD]) && !has_face[BOLD_ITALIC])
-	    faces[num++] = create_face (fcfamily, "Bold Italic", NULL, TRUE);
+	    faces[num++] = create_face (fcfamily, "Bold Italic", NULL, true);
 
           if (regular_idx != -1)
             faces[regular_idx]->regular = 1;
@@ -3624,7 +3624,7 @@ pango_fc_family_get_name (PangoFontFamily  *family)
   return fcfamily->family_name;
 }
 
-static gboolean
+static bool
 pango_fc_family_is_monospace (PangoFontFamily *family)
 {
   PangoFcFamily *fcfamily = PANGO_FC_FAMILY (family);
@@ -3634,7 +3634,7 @@ pango_fc_family_is_monospace (PangoFontFamily *family)
 	 fcfamily->spacing == FC_CHARCELL;
 }
 
-static gboolean
+static bool
 pango_fc_family_is_variable (PangoFontFamily *family)
 {
   PangoFcFamily *fcfamily = PANGO_FC_FAMILY (family);
@@ -3712,7 +3712,7 @@ pango_fc_font_map_get_hb_face (PangoFcFontMap *fcfontmap,
   return data->hb_face;
 }
 
-static gboolean
+static bool
 insert_face (PangoFcFontMap *fcfontmap,
              PangoFcFamily  *family,
              FcPattern      *pattern)
@@ -3723,7 +3723,7 @@ insert_face (PangoFcFontMap *fcfontmap,
 
   res = FcPatternGetString (pattern, FC_STYLE, 0, (FcChar8 **)(void*)&name);
   if (res != FcResultMatch)
-    return FALSE;
+    return false;
 
   face = PANGO_FC_FACE (pango_font_family_get_face (PANGO_FONT_FAMILY (family), name));
   if (face)
@@ -3737,12 +3737,12 @@ insert_face (PangoFcFontMap *fcfontmap,
       pattern = pattern_set_order (pattern, order + 1);
       FcFontSetAdd (fcfontmap->priv->fonts, pattern);
 
-      for (guint i = 0; i < family->n_faces; i++)
+      for (unsigned int i = 0; i < family->n_faces; i++)
         {
           if (family->faces[i] == face)
             {
               FcPatternReference (pattern);
-              family->faces[i] = create_face (family, name, pattern, FALSE);
+              family->faces[i] = create_face (family, name, pattern, false);
 
               pango_object_unref (face);
 
@@ -3756,7 +3756,7 @@ insert_face (PangoFcFontMap *fcfontmap,
       FcFontSetAdd (fcfontmap->priv->fonts, pattern);
 
       FcPatternReference (pattern);
-      face = create_face (family, name, pattern, FALSE);
+      face = create_face (family, name, pattern, false);
 
       family->n_faces++;
       family->faces = pb_renew (PangoFcFace *, family->faces, family->n_faces);
@@ -3765,7 +3765,7 @@ insert_face (PangoFcFontMap *fcfontmap,
       qsort (family->faces, family->n_faces, sizeof (PangoFcFace *), compare_face);
     }
 
-  return TRUE;
+  return true;
 }
 
 static void
@@ -3790,7 +3790,7 @@ pango_fc_font_map_add_pattern (PangoFcFontMap *fcfontmap,
   else
     {
       int spacing = 0;
-      gboolean variable = FALSE;
+      FcBool variable = false;
 
       res = FcPatternGetInteger (pattern, FC_SPACING, 0, &spacing);
       if (res != FcResultMatch)
@@ -3798,7 +3798,7 @@ pango_fc_font_map_add_pattern (PangoFcFontMap *fcfontmap,
 
       res = FcPatternGetBool (pattern, FC_VARIABLE, 0, &variable);
       if (res != FcResultMatch)
-        variable = FALSE;
+        variable = false;
 
       family = create_family (fcfontmap, name, spacing, variable);
 
@@ -3820,7 +3820,7 @@ pango_fc_font_map_add_pattern (PangoFcFontMap *fcfontmap,
     }
 }
 
-static gboolean
+static bool
 pango_fc_font_map_add_font_file (PangoFontMap  *fontmap,
                                  const char    *filename,
                                  PangoError       **error)
@@ -3834,7 +3834,7 @@ pango_fc_font_map_add_font_file (PangoFontMap  *fontmap,
       pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
                    "Adding font %s to fontconfig configuration failed",
                    filename);
-      return FALSE;
+      return false;
     }
 
   sets[FcSetSystem] = NULL;
@@ -3847,5 +3847,5 @@ pango_fc_font_map_add_font_file (PangoFontMap  *fontmap,
   FcFontSetDestroy (fonts);
   FcFontSetDestroy (set);
 
-  return TRUE;
+  return true;
 }

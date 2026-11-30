@@ -22,16 +22,18 @@
 #ifndef __PANGOCAIRO_FC_PRIVATE_H__
 #define __PANGOCAIRO_FC_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pangofc-fontmap-private.h>
 #include <pango/pangocairo-fc.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 struct _PangoCairoFcFontMap
 {
   PangoFcFontMap parent_instance;
 
-  guint serial;
+  unsigned int serial;
   double dpi;
 };
 
@@ -39,7 +41,7 @@ struct _PangoCairoFcFontMap
 PangoFcFont *_pango_cairo_fc_font_new (PangoCairoFcFontMap *cffontmap,
 				       PangoFcFontKey      *key);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCAIRO_FC_PRIVATE_H__ */
 

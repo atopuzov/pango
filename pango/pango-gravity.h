@@ -22,9 +22,11 @@
 #ifndef __PANGO_GRAVITY_H__
 #define __PANGO_GRAVITY_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+#include <pango/pango-version-macros.h>
+
+PANGO_BEGIN_DECLS
 
 /**
  * PangoGravity:
@@ -90,8 +92,8 @@ typedef enum {
  *
  * Whether a `PangoGravity` represents vertical writing directions.
  *
- * Returns: %TRUE if @gravity is %PANGO_GRAVITY_EAST or %PANGO_GRAVITY_WEST,
- *   %FALSE otherwise.
+ * Returns: %true if @gravity is %PANGO_GRAVITY_EAST or %PANGO_GRAVITY_WEST,
+ *   %false otherwise.
  *
  * Since: 1.16
  */
@@ -105,8 +107,8 @@ typedef enum {
  * Whether a `PangoGravity` represents a gravity that results in reversal
  * of text direction.
  *
- * Returns: %TRUE if @gravity is %PANGO_GRAVITY_WEST or %PANGO_GRAVITY_NORTH,
- *   %FALSE otherwise.
+ * Returns: %true if @gravity is %PANGO_GRAVITY_WEST or %PANGO_GRAVITY_NORTH,
+ *   %false otherwise.
  *
  * Since: 1.32
  */
@@ -117,21 +119,21 @@ typedef enum {
 #include <pango/pango-script.h>
 
 PANGO_AVAILABLE_IN_1_16
-double       pango_gravity_to_rotation    (PangoGravity       gravity) G_GNUC_CONST;
+double       pango_gravity_to_rotation    (PangoGravity       gravity) PANGO_GNUC_CONST;
 PANGO_AVAILABLE_IN_1_16
-PangoGravity pango_gravity_get_for_matrix (const PangoMatrix *matrix) G_GNUC_PURE;
+PangoGravity pango_gravity_get_for_matrix (const PangoMatrix *matrix) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_16
 PangoGravity pango_gravity_get_for_script (PangoScript        script,
 					   PangoGravity       base_gravity,
-					   PangoGravityHint   hint) G_GNUC_CONST;
+					   PangoGravityHint   hint) PANGO_GNUC_CONST;
 PANGO_AVAILABLE_IN_1_26
 PangoGravity pango_gravity_get_for_script_and_width
 					  (PangoScript        script,
-					   gboolean           wide,
+					   bool           wide,
 					   PangoGravity       base_gravity,
-					   PangoGravityHint   hint) G_GNUC_CONST;
+					   PangoGravityHint   hint) PANGO_GNUC_CONST;
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_GRAVITY_H__ */

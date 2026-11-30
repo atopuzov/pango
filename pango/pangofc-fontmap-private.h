@@ -22,6 +22,8 @@
 #ifndef __PANGO_FC_FONT_MAP_PRIVATE_H__
 #define __PANGO_FC_FONT_MAP_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pangofc-fontmap.h>
 #include <pango/pangofc-decoder.h>
 #include <pango/pangofc-font-private.h>
@@ -30,7 +32,7 @@
 
 #include <fontconfig/fontconfig.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 /**
@@ -54,7 +56,7 @@ double                      pango_fc_fontset_key_get_absolute_size (const PangoF
 PANGO_AVAILABLE_IN_1_24
 double                      pango_fc_fontset_key_get_resolution    (const PangoFcFontsetKey *key);
 PANGO_AVAILABLE_IN_1_24
-gpointer                    pango_fc_fontset_key_get_context_key   (const PangoFcFontsetKey *key);
+void *                    pango_fc_fontset_key_get_context_key   (const PangoFcFontsetKey *key);
 
 /**
  * PangoFcFontKey:
@@ -71,7 +73,7 @@ const FcPattern   *pango_fc_font_key_get_pattern     (const PangoFcFontKey *key)
 PANGO_AVAILABLE_IN_1_24
 const PangoMatrix *pango_fc_font_key_get_matrix      (const PangoFcFontKey *key);
 PANGO_AVAILABLE_IN_1_24
-gpointer           pango_fc_font_key_get_context_key (const PangoFcFontKey *key);
+void *           pango_fc_font_key_get_context_key (const PangoFcFontKey *key);
 PANGO_AVAILABLE_IN_1_40
 const char        *pango_fc_font_key_get_variations  (const PangoFcFontKey *key);
 PANGO_AVAILABLE_IN_1_56
@@ -101,7 +103,7 @@ struct _PangoFcFontMap
    * config tweaking.
    */
   PangoFcSubstituteFunc substitute_func;
-  gpointer substitute_data;
+  void * substitute_data;
   PangoDestroyNotify substitute_destroy;
 };
 
@@ -167,17 +169,17 @@ struct _PangoFcFontMapClass
   double       (*get_resolution)     (PangoFcFontMap             *fcfontmap,
 				      PangoContext               *context);
 
-  gconstpointer (*context_key_get)   (PangoFcFontMap             *fcfontmap,
+  const void * (*context_key_get)   (PangoFcFontMap             *fcfontmap,
 				      PangoContext               *context);
-  gpointer     (*context_key_copy)   (PangoFcFontMap             *fcfontmap,
-				      gconstpointer               key);
+  void *     (*context_key_copy)   (PangoFcFontMap             *fcfontmap,
+				      const void *               key);
   void         (*context_key_free)   (PangoFcFontMap             *fcfontmap,
-				      gpointer                    key);
-  guint32      (*context_key_hash)   (PangoFcFontMap             *fcfontmap,
-				      gconstpointer               key);
-  gboolean     (*context_key_equal)  (PangoFcFontMap             *fcfontmap,
-				      gconstpointer               key_a,
-				      gconstpointer               key_b);
+				      void *                    key);
+  uint32_t      (*context_key_hash)   (PangoFcFontMap             *fcfontmap,
+				      const void *               key);
+  bool     (*context_key_equal)  (PangoFcFontMap             *fcfontmap,
+				      const void *               key_a,
+				      const void *               key_b);
   void         (*fontset_key_substitute)(PangoFcFontMap             *fontmap,
 
 				      PangoFcFontsetKey          *fontsetkey,
@@ -194,9 +196,9 @@ struct _PangoFcFontMapClass
 };
 
 PangoFontDescription *font_description_from_pattern (FcPattern *pattern,
-                                                     gboolean   include_size,
-                                                     gboolean   shallow);
+                                                     bool   include_size,
+                                                     bool   shallow);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FC_FONT_MAP_PRIVATE_H__ */

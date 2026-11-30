@@ -52,14 +52,14 @@ pango_fontset_simple_finalize (PangoObject *object)
 {
   PangoFontsetSimple *fontset = PANGO_FONTSET_SIMPLE (object);
 
-  pb_ptr_array_free (fontset->fonts, TRUE);
+  pb_ptr_array_free (fontset->fonts, true);
 
   PANGO_OBJECT_CLASS (pango_fontset_simple_parent_class)->finalize (object);
 }
 
 static PangoFont *
 pango_fontset_simple_get_font (PangoFontset *fontset,
-                               guint         wc)
+                               unsigned int         wc)
 {
   PangoFontsetSimple *simple = PANGO_FONTSET_SIMPLE (fontset);
   unsigned int i;
@@ -101,7 +101,7 @@ pango_fontset_simple_get_language (PangoFontset *fontset)
 static void
 pango_fontset_simple_foreach (PangoFontset            *fontset,
                               PangoFontsetForeachFunc  func,
-                              gpointer                 data)
+                              void *                 data)
 {
   PangoFontsetSimple *simple = PANGO_FONTSET_SIMPLE (fontset);
   unsigned int i;

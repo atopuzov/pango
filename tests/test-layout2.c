@@ -22,6 +22,7 @@
 #include <string.h>
 #include <glib.h>
 #include <pango/pango.h>
+#include "test-error.h"
 #include <pango/pangocairo.h>
 
 const char bad_layout[] =
@@ -34,7 +35,7 @@ const char bad_layout[] =
 static void
 test_bad_layout (void)
 {
-  GError *error = NULL;
+  PangoError *error = NULL;
   hb_blob_t *orig;
   PangoContext *context;
   PangoLayout *layout;
@@ -44,7 +45,7 @@ test_bad_layout (void)
 
   context = pango_font_map_create_context (pango_cairo_font_map_get_default ());
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
@@ -58,14 +59,14 @@ test_bad_layout (void)
 }
 
 static void
-test_large_wrapped_item (gconstpointer data)
+test_large_wrapped_item (const void * data)
 {
   PangoContext *context;
   PangoLayout *layout;
   PangoFontDescription *font;
   PangoAttrList *attrs;
   char *text;
-  GSList *lines;
+  PangoSList *lines;
   int char_width;
   int offset = 0;
   const int n_chars = GPOINTER_TO_INT (data);
@@ -77,14 +78,14 @@ test_large_wrapped_item (gconstpointer data)
   pango_layout_set_font_description (layout, font);
   pango_font_description_free (font);
   attrs = pango_attr_list_new ();
-  pango_attr_list_insert (attrs, pango_attr_insert_hyphens_new (FALSE));
+  pango_attr_list_insert (attrs, pango_attr_insert_hyphens_new (false));
   pango_layout_set_attributes (layout, attrs);
   pango_attr_list_unref (attrs);
 
   pango_layout_set_text (layout, "a", 1);
   pango_layout_get_size (layout, &char_width, NULL);
   if (n_chars == 500000)
-    g_assert_cmpint ((gint64) char_width * n_chars, >, G_MAXINT);
+    g_assert_cmpint ((int64_t) char_width * n_chars, >, G_MAXINT);
 
   text = g_strnfill (n_chars, 'a');
 
@@ -94,7 +95,7 @@ test_large_wrapped_item (gconstpointer data)
   g_assert_cmpint (pango_layout_get_line_count (layout), ==, n_chars / chars_per_line);
 
   lines = pango_layout_get_lines_readonly (layout);
-  for (GSList *l = lines; l; l = l->next)
+  for (PangoSList *l = lines; l; l = l->next)
     {
       PangoLayoutLine *line = l->data;
       PangoRectangle rect;
@@ -125,9 +126,9 @@ assert_rectangle_equal (const PangoRectangle *a,
 static void
 compare_layouts (PangoLayout *actual,
                  PangoLayout *reference,
-                 gboolean     compare_cursors)
+                 bool     compare_cursors)
 {
-  GSList *a, *b;
+  PangoSList *a, *b;
   PangoRectangle ai, al, bi, bl;
   const char *text = pango_layout_get_text (actual);
 
@@ -143,7 +144,7 @@ compare_layouts (PangoLayout *actual,
     {
       PangoLayoutLine *la = a->data;
       PangoLayoutLine *lb = b->data;
-      GSList *ra, *rb;
+      PangoSList *ra, *rb;
 
       g_assert_cmpint (la->start_index, ==, lb->start_index);
       g_assert_cmpint (la->length, ==, lb->length);
@@ -184,7 +185,7 @@ compare_layouts (PangoLayout *actual,
     {
       int index = p - text;
       int ax, bx, aline, bline, aindex, bindex, atrailing, btrailing;
-      gboolean ar, br;
+      bool ar, br;
 
       pango_layout_get_cursor_pos (actual, index, &ai, &al);
       pango_layout_get_cursor_pos (reference, index, &bi, &bl);
@@ -252,13 +253,13 @@ test_wrapping_broken_syllables (void)
   pango_layout_set_width (layout, 187 * PANGO_SCALE);
   pango_layout_set_wrap (layout, PANGO_WRAP_WORD_CHAR);
   attrs = pango_attr_list_new ();
-  pango_attr_list_insert (attrs, pango_attr_insert_hyphens_new (FALSE));
+  pango_attr_list_insert (attrs, pango_attr_insert_hyphens_new (false));
   pango_layout_set_attributes (layout, attrs);
   pango_attr_list_unref (attrs);
 
   reference = pango_layout_copy (layout);
   pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
-  compare_layouts (layout, reference, TRUE);
+  compare_layouts (layout, reference, true);
 
   g_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
   line = pango_layout_get_line_readonly (layout, 1);
@@ -332,7 +333,7 @@ test_wrapping_arabic_context (void)
 
   reference = pango_layout_copy (layout);
   pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
-  compare_layouts (layout, reference, TRUE);
+  compare_layouts (layout, reference, true);
 
   g_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
   line = pango_layout_get_line_readonly (layout, 1);
@@ -405,7 +406,7 @@ test_wrapping_reuse (void)
             switch (variant)
               {
               case 0:
-                pango_attr_list_insert (attrs, pango_attr_insert_hyphens_new (FALSE));
+                pango_attr_list_insert (attrs, pango_attr_insert_hyphens_new (false));
                 break;
 
               case 2:
@@ -421,7 +422,7 @@ test_wrapping_reuse (void)
                 break;
 
               case 5:
-                tabs = pango_tab_array_new (3, TRUE);
+                tabs = pango_tab_array_new (3, true);
                 pango_tab_array_set_tab (tabs, 0, PANGO_TAB_RIGHT, 50);
                 pango_tab_array_set_tab (tabs, 1, PANGO_TAB_CENTER, 100);
                 pango_tab_array_set_tab (tabs, 2, PANGO_TAB_DECIMAL, 150);
@@ -435,7 +436,7 @@ test_wrapping_reuse (void)
                 break;
 
               case 8:
-                pango_layout_set_justify (actual, TRUE);
+                pango_layout_set_justify (actual, true);
                 break;
 
               case 10:

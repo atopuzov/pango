@@ -1,3 +1,4 @@
+#include <glib.h>
 #include <string.h>
 #include <locale.h>
 
@@ -14,7 +15,7 @@ generate_font_map (void)
   FcConfig *config;
   PangoFontMap *map;
   char *path;
-  gsize len;
+  size_t len;
   char *conf;
 
   map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
@@ -22,9 +23,9 @@ generate_font_map (void)
   config = FcConfigCreate ();
 
   path = g_build_filename (opt_fonts, "fonts.conf", NULL);
-  g_file_get_contents (path, &conf, &len, NULL);
+  test_get_file_contents (path, &conf, &len, NULL);
 
-  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, TRUE))
+  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
     g_error ("Failed to parse fontconfig configuration");
 
   g_free (conf);
@@ -37,10 +38,10 @@ generate_font_map (void)
   return map;
 }
 
-static gboolean
+static bool
 append_one (PangoFontset *fonts,
             PangoFont    *font,
-            gpointer      data)
+            void *      data)
 {
   PangoFontDescription *desc;
   GString *str = data;
@@ -54,7 +55,7 @@ append_one (PangoFontset *fonts,
   g_free (s);
   pango_font_description_free (desc);
 
-  return FALSE;
+  return false;
 }
 
 static char *
@@ -89,19 +90,19 @@ list_fonts (PangoFontMap *fontmap, const char *contents)
 
   g_free (s);
 
-  return g_string_free (str, FALSE);
+  return g_string_free (str, false);
 }
 
 static void
-test_fontset (gconstpointer d)
+test_fontset (const void * d)
 {
   const char *filename = d;
   PangoFontMap *fontmap;
-  GError *error = NULL;
+  PangoError *error = NULL;
   char *diff;
   hb_blob_t *bytes;
   char *contents;
-  gsize length;
+  size_t length;
   char *s;
   hb_blob_t *orig;
 
@@ -125,8 +126,8 @@ test_fontset (gconstpointer d)
       return;
     }
 
-  g_file_get_contents (filename, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &contents, &length, &error);
+  pango_assert_no_error (error);
 
   s = list_fonts (fontmap, contents);
 
@@ -134,7 +135,7 @@ test_fontset (gconstpointer d)
   bytes = hb_blob_create (s, strlen (s), HB_MEMORY_MODE_WRITABLE, s, g_free);
 
   diff = diff_bytes (orig, bytes, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   hb_blob_destroy (bytes);
   hb_blob_destroy (orig);
@@ -166,14 +167,14 @@ generate_expected_output (const char *path)
 {
   PangoFontMap *fontmap;
   char *contents;
-  gsize length;
-  GError *error = NULL;
+  size_t length;
+  PangoError *error = NULL;
   char *s;
 
   fontmap = generate_font_map();
 
-  g_file_get_contents (path, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (path, &contents, &length, &error);
+  pango_assert_no_error (error);
 
   s = list_fonts (fontmap, contents);
 
@@ -189,8 +190,8 @@ main (int argc, char *argv[])
 {
   int res = 0;
   GDir *dir;
-  GError *error = NULL;
-  const gchar *name;
+  PangoError *error = NULL;
+  const char *name;
   char *path;
   GOptionContext *option_context;
   GOptionEntry entries[] = {
@@ -201,12 +202,16 @@ main (int argc, char *argv[])
   setlocale (LC_ALL, "");
   option_context = g_option_context_new ("");
   g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, TRUE);
-  if (!g_option_context_parse (option_context, &argc, &argv, &error))
-    {
-      g_error ("failed to parse options: %s", error->message);
-      return 1;
-    }
+  g_option_context_set_ignore_unknown_options (option_context, true);
+  {
+    GError *gerror = NULL;
+
+    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
+      {
+        g_error ("failed to parse options: %s", gerror->message);
+        return 1;
+      }
+  }
   g_option_context_free (option_context);
 
  /* allow to easily generate expected output for new test cases */
@@ -222,9 +227,9 @@ main (int argc, char *argv[])
     opt_fonts = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
 
   path = g_test_build_filename (G_TEST_DIST, "fontsets", NULL);
-  dir = g_dir_open (path, 0, &error);
+  dir = test_dir_open (path, &error);
   g_free (path);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   while ((name = g_dir_read_name (dir)) != NULL)
     {
       path = g_strdup_printf ("/fontsets/%s", name);

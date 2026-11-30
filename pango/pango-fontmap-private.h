@@ -22,12 +22,14 @@
 #ifndef __PANGO_FONTMAP_PRIVATE_H__
 #define __PANGO_FONTMAP_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-font-private.h>
 #include <pango/pango-fontset.h>
 #include <pango/pango-fontmap.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONTMAP_PRIVATE_H__ */

@@ -104,16 +104,16 @@ typedef enum
 
 typedef struct {
   /* PangoDirection */
-  guint8 horiz_dir;		/* Orientation in horizontal context */
+  uint8_t horiz_dir;		/* Orientation in horizontal context */
 
   /* PangoVerticalDirection */
-  guint8 vert_dir;		/* Orientation in vertical context */
+  uint8_t vert_dir;		/* Orientation in vertical context */
 
   /* PangoGravity */
-  guint8 preferred_gravity;	/* Preferred context gravity */
+  uint8_t preferred_gravity;	/* Preferred context gravity */
 
-  /* gboolean */
-  guint8 wide;			/* Whether script is mostly wide.
+  /* bool */
+  uint8_t wide;			/* Whether script is mostly wide.
 				 * Wide characters are upright (ie.
 				 * not rotated) in foreign context */
 } PangoScriptProperties;
@@ -132,197 +132,197 @@ typedef struct {
 
 const PangoScriptProperties script_properties[] =
   {				/* ISO 15924 code */
-      {LTR, NONE, S, FALSE},	/* Zyyy */
-      {LTR, NONE, S, FALSE},	/* Qaai */
-      {RTL, NONE, S, FALSE},	/* Arab */
-      {LTR, NONE, S, FALSE},	/* Armn */
-      {LTR, NONE, S, FALSE},	/* Beng */
-      {LTR, TTB,  E, TRUE },	/* Bopo */
-      {LTR, NONE, S, FALSE},	/* Cher */
-      {LTR, NONE, S, FALSE},	/* Qaac */
-      {LTR, NONE, S, FALSE},	/* Cyrl (Cyrs) */
-      {LTR, NONE, S, FALSE},	/* Dsrt */
-      {LTR, NONE, S, FALSE},	/* Deva */
-      {LTR, NONE, S, FALSE},	/* Ethi */
-      {LTR, NONE, S, FALSE},	/* Geor (Geon, Geoa) */
-      {LTR, NONE, S, FALSE},	/* Goth */
-      {LTR, NONE, S, FALSE},	/* Grek */
-      {LTR, NONE, S, FALSE},	/* Gujr */
-      {LTR, NONE, S, FALSE},	/* Guru */
-      {LTR, TTB,  E, TRUE },	/* Hani */
-      {LTR, TTB,  E, TRUE },	/* Hang */
-      {RTL, NONE, S, FALSE},	/* Hebr */
-      {LTR, TTB,  E, TRUE },	/* Hira */
-      {LTR, NONE, S, FALSE},	/* Knda */
-      {LTR, TTB,  E, TRUE },	/* Kana */
-      {LTR, NONE, S, FALSE},	/* Khmr */
-      {LTR, NONE, S, FALSE},	/* Laoo */
-      {LTR, NONE, S, FALSE},	/* Latn (Latf, Latg) */
-      {LTR, NONE, S, FALSE},	/* Mlym */
-      {WEAK,TTB,  W, FALSE},	/* Mong */
-      {LTR, NONE, S, FALSE},	/* Mymr */
-      {LTR, BTT,  W, FALSE},	/* Ogam */
-      {LTR, NONE, S, FALSE},	/* Ital */
-      {LTR, NONE, S, FALSE},	/* Orya */
-      {LTR, NONE, S, FALSE},	/* Runr */
-      {LTR, NONE, S, FALSE},	/* Sinh */
-      {RTL, NONE, S, FALSE},	/* Syrc (Syrj, Syrn, Syre) */
-      {LTR, NONE, S, FALSE},	/* Taml */
-      {LTR, NONE, S, FALSE},	/* Telu */
-      {RTL, NONE, S, FALSE},	/* Thaa */
-      {LTR, NONE, S, FALSE},	/* Thai */
-      {LTR, NONE, S, FALSE},	/* Tibt */
-      {LTR, NONE, S, FALSE},	/* Cans */
-      {LTR, TTB,  S, TRUE },	/* Yiii */
-      {LTR, NONE, S, FALSE},	/* Tglg */
-      {LTR, NONE, S, FALSE},	/* Hano */
-      {LTR, NONE, S, FALSE},	/* Buhd */
-      {LTR, NONE, S, FALSE},	/* Tagb */
+      {LTR, NONE, S, false},	/* Zyyy */
+      {LTR, NONE, S, false},	/* Qaai */
+      {RTL, NONE, S, false},	/* Arab */
+      {LTR, NONE, S, false},	/* Armn */
+      {LTR, NONE, S, false},	/* Beng */
+      {LTR, TTB,  E, true },	/* Bopo */
+      {LTR, NONE, S, false},	/* Cher */
+      {LTR, NONE, S, false},	/* Qaac */
+      {LTR, NONE, S, false},	/* Cyrl (Cyrs) */
+      {LTR, NONE, S, false},	/* Dsrt */
+      {LTR, NONE, S, false},	/* Deva */
+      {LTR, NONE, S, false},	/* Ethi */
+      {LTR, NONE, S, false},	/* Geor (Geon, Geoa) */
+      {LTR, NONE, S, false},	/* Goth */
+      {LTR, NONE, S, false},	/* Grek */
+      {LTR, NONE, S, false},	/* Gujr */
+      {LTR, NONE, S, false},	/* Guru */
+      {LTR, TTB,  E, true },	/* Hani */
+      {LTR, TTB,  E, true },	/* Hang */
+      {RTL, NONE, S, false},	/* Hebr */
+      {LTR, TTB,  E, true },	/* Hira */
+      {LTR, NONE, S, false},	/* Knda */
+      {LTR, TTB,  E, true },	/* Kana */
+      {LTR, NONE, S, false},	/* Khmr */
+      {LTR, NONE, S, false},	/* Laoo */
+      {LTR, NONE, S, false},	/* Latn (Latf, Latg) */
+      {LTR, NONE, S, false},	/* Mlym */
+      {WEAK,TTB,  W, false},	/* Mong */
+      {LTR, NONE, S, false},	/* Mymr */
+      {LTR, BTT,  W, false},	/* Ogam */
+      {LTR, NONE, S, false},	/* Ital */
+      {LTR, NONE, S, false},	/* Orya */
+      {LTR, NONE, S, false},	/* Runr */
+      {LTR, NONE, S, false},	/* Sinh */
+      {RTL, NONE, S, false},	/* Syrc (Syrj, Syrn, Syre) */
+      {LTR, NONE, S, false},	/* Taml */
+      {LTR, NONE, S, false},	/* Telu */
+      {RTL, NONE, S, false},	/* Thaa */
+      {LTR, NONE, S, false},	/* Thai */
+      {LTR, NONE, S, false},	/* Tibt */
+      {LTR, NONE, S, false},	/* Cans */
+      {LTR, TTB,  S, true },	/* Yiii */
+      {LTR, NONE, S, false},	/* Tglg */
+      {LTR, NONE, S, false},	/* Hano */
+      {LTR, NONE, S, false},	/* Buhd */
+      {LTR, NONE, S, false},	/* Tagb */
 
       /* Unicode-4.0 additions */
-      {LTR, NONE, S, FALSE},	/* Brai */
-      {RTL, NONE, S, FALSE},	/* Cprt */
-      {LTR, NONE, S, FALSE},	/* Limb */
-      {LTR, NONE, S, FALSE},	/* Osma */
-      {LTR, NONE, S, FALSE},	/* Shaw */
-      {LTR, NONE, S, FALSE},	/* Linb */
-      {LTR, NONE, S, FALSE},	/* Tale */
-      {LTR, NONE, S, FALSE},	/* Ugar */
+      {LTR, NONE, S, false},	/* Brai */
+      {RTL, NONE, S, false},	/* Cprt */
+      {LTR, NONE, S, false},	/* Limb */
+      {LTR, NONE, S, false},	/* Osma */
+      {LTR, NONE, S, false},	/* Shaw */
+      {LTR, NONE, S, false},	/* Linb */
+      {LTR, NONE, S, false},	/* Tale */
+      {LTR, NONE, S, false},	/* Ugar */
 
       /* Unicode-4.1 additions */
-      {LTR, NONE, S, FALSE},	/* Talu */
-      {LTR, NONE, S, FALSE},	/* Bugi */
-      {LTR, NONE, S, FALSE},	/* Glag */
-      {LTR, NONE, S, FALSE},	/* Tfng */
-      {LTR, NONE, S, FALSE},	/* Sylo */
-      {LTR, NONE, S, FALSE},	/* Xpeo */
-      {RTL, NONE, S, FALSE},	/* Khar */
+      {LTR, NONE, S, false},	/* Talu */
+      {LTR, NONE, S, false},	/* Bugi */
+      {LTR, NONE, S, false},	/* Glag */
+      {LTR, NONE, S, false},	/* Tfng */
+      {LTR, NONE, S, false},	/* Sylo */
+      {LTR, NONE, S, false},	/* Xpeo */
+      {RTL, NONE, S, false},	/* Khar */
 
       /* Unicode-5.0 additions */
-      {LTR, NONE, S, FALSE},	/* Zzzz */
-      {LTR, NONE, S, FALSE},	/* Bali */
-      {LTR, NONE, S, FALSE},	/* Xsux */
-      {RTL, NONE, S, FALSE},	/* Phnx */
-      {LTR, NONE, S, FALSE},	/* Phag */
-      {RTL, NONE, S, FALSE},    /* Nkoo */
+      {LTR, NONE, S, false},	/* Zzzz */
+      {LTR, NONE, S, false},	/* Bali */
+      {LTR, NONE, S, false},	/* Xsux */
+      {RTL, NONE, S, false},	/* Phnx */
+      {LTR, NONE, S, false},	/* Phag */
+      {RTL, NONE, S, false},    /* Nkoo */
 
       /* Unicode-5.1 additions */
-      {LTR, NONE, S, FALSE},	/* Kali */
-      {LTR, NONE, S, FALSE},	/* Lepc */
-      {LTR, NONE, S, FALSE},	/* Rjng */
-      {LTR, NONE, S, FALSE},	/* Sund */
-      {LTR, NONE, S, FALSE},	/* Saur */
-      {LTR, NONE, S, FALSE},	/* Cham */
-      {LTR, NONE, S, FALSE},	/* Olck */
-      {LTR, NONE, S, FALSE},	/* Vaii */
-      {LTR, NONE, S, FALSE},	/* Cari */
-      {LTR, NONE, S, FALSE},	/* Lyci */
-      {RTL, NONE, S, FALSE},	/* Lydi */
+      {LTR, NONE, S, false},	/* Kali */
+      {LTR, NONE, S, false},	/* Lepc */
+      {LTR, NONE, S, false},	/* Rjng */
+      {LTR, NONE, S, false},	/* Sund */
+      {LTR, NONE, S, false},	/* Saur */
+      {LTR, NONE, S, false},	/* Cham */
+      {LTR, NONE, S, false},	/* Olck */
+      {LTR, NONE, S, false},	/* Vaii */
+      {LTR, NONE, S, false},	/* Cari */
+      {LTR, NONE, S, false},	/* Lyci */
+      {RTL, NONE, S, false},	/* Lydi */
 
       /* Unicode-5.2 additions */
-      {RTL, NONE, S, FALSE},	/* Avst */
-      {LTR, NONE, S, FALSE},	/* Bamu */
-      {LTR, NONE, S, FALSE},	/* Egyp */
-      {RTL, NONE, S, FALSE},	/* Armi */
-      {RTL, NONE, S, FALSE},	/* Phli */
-      {RTL, NONE, S, FALSE},	/* Prti */
-      {LTR, NONE, S, FALSE},	/* Java */
-      {LTR, NONE, S, FALSE},	/* Kthi */
-      {LTR, NONE, S, FALSE},	/* Lisu */
-      {LTR, NONE, S, FALSE},	/* Mtei */
-      {RTL, NONE, S, FALSE},	/* Sarb */
-      {RTL, NONE, S, FALSE},	/* Orkh */
-      {RTL, TTB,  S, FALSE},	/* Samr */
-      {LTR, NONE, S, FALSE},	/* Lana */
-      {LTR, NONE, S, FALSE},	/* Tavt */
+      {RTL, NONE, S, false},	/* Avst */
+      {LTR, NONE, S, false},	/* Bamu */
+      {LTR, NONE, S, false},	/* Egyp */
+      {RTL, NONE, S, false},	/* Armi */
+      {RTL, NONE, S, false},	/* Phli */
+      {RTL, NONE, S, false},	/* Prti */
+      {LTR, NONE, S, false},	/* Java */
+      {LTR, NONE, S, false},	/* Kthi */
+      {LTR, NONE, S, false},	/* Lisu */
+      {LTR, NONE, S, false},	/* Mtei */
+      {RTL, NONE, S, false},	/* Sarb */
+      {RTL, NONE, S, false},	/* Orkh */
+      {RTL, TTB,  S, false},	/* Samr */
+      {LTR, NONE, S, false},	/* Lana */
+      {LTR, NONE, S, false},	/* Tavt */
 
       /* Unicode-6.0 additions */
-      {LTR, NONE, S, FALSE},	/* Batk */
-      {LTR, NONE, S, FALSE},	/* Brah */
-      {RTL, NONE, S, FALSE},	/* Mand */
+      {LTR, NONE, S, false},	/* Batk */
+      {LTR, NONE, S, false},	/* Brah */
+      {RTL, NONE, S, false},	/* Mand */
 
       /* Unicode-6.1 additions */
-      {LTR, NONE, S, FALSE},	/* Cakm */
-      {RTL, NONE, S, FALSE},	/* Merc */
-      {RTL, NONE, S, FALSE},	/* Mero */
-      {LTR, NONE, S, FALSE},	/* Plrd */
-      {LTR, NONE, S, FALSE},	/* Shrd */
-      {LTR, NONE, S, FALSE},	/* Sora */
-      {LTR, NONE, S, FALSE},	/* Takr */
+      {LTR, NONE, S, false},	/* Cakm */
+      {RTL, NONE, S, false},	/* Merc */
+      {RTL, NONE, S, false},	/* Mero */
+      {LTR, NONE, S, false},	/* Plrd */
+      {LTR, NONE, S, false},	/* Shrd */
+      {LTR, NONE, S, false},	/* Sora */
+      {LTR, NONE, S, false},	/* Takr */
 
       /* Unicode-7.0 additions */
-      {LTR, NONE, S, FALSE},	/* Bass */
-      {LTR, NONE, S, FALSE},	/* Aghb */
-      {LTR, NONE, S, FALSE},	/* Dupl */
-      {LTR, NONE, S, FALSE},	/* Elba */
-      {LTR, NONE, S, FALSE},	/* Gran */
-      {LTR, NONE, S, FALSE},	/* Khoj */
-      {LTR, NONE, S, FALSE},	/* Sind */
-      {LTR, NONE, S, FALSE},	/* Lina */
-      {LTR, NONE, S, FALSE},	/* Mahj */
-      {RTL, NONE, S, FALSE},	/* Mani */
-      {RTL, NONE, S, FALSE},	/* Mend */
-      {LTR, NONE, S, FALSE},	/* Modi */
-      {LTR, NONE, S, FALSE},	/* Mroo */
-      {RTL, NONE, S, FALSE},	/* Nbat */
-      {RTL, NONE, S, FALSE},	/* Narb */
-      {LTR, NONE, S, FALSE},	/* Perm */
-      {LTR, NONE, S, FALSE},	/* Hmng */
-      {RTL, NONE, S, FALSE},	/* Palm */
-      {LTR, NONE, S, FALSE},	/* Pauc */
-      {RTL, NONE, S, FALSE},	/* Phlp */
-      {LTR, NONE, S, FALSE},	/* Sidd */
-      {LTR, NONE, S, FALSE},	/* Tirh */
-      {LTR, NONE, S, FALSE},	/* Wara */
+      {LTR, NONE, S, false},	/* Bass */
+      {LTR, NONE, S, false},	/* Aghb */
+      {LTR, NONE, S, false},	/* Dupl */
+      {LTR, NONE, S, false},	/* Elba */
+      {LTR, NONE, S, false},	/* Gran */
+      {LTR, NONE, S, false},	/* Khoj */
+      {LTR, NONE, S, false},	/* Sind */
+      {LTR, NONE, S, false},	/* Lina */
+      {LTR, NONE, S, false},	/* Mahj */
+      {RTL, NONE, S, false},	/* Mani */
+      {RTL, NONE, S, false},	/* Mend */
+      {LTR, NONE, S, false},	/* Modi */
+      {LTR, NONE, S, false},	/* Mroo */
+      {RTL, NONE, S, false},	/* Nbat */
+      {RTL, NONE, S, false},	/* Narb */
+      {LTR, NONE, S, false},	/* Perm */
+      {LTR, NONE, S, false},	/* Hmng */
+      {RTL, NONE, S, false},	/* Palm */
+      {LTR, NONE, S, false},	/* Pauc */
+      {RTL, NONE, S, false},	/* Phlp */
+      {LTR, NONE, S, false},	/* Sidd */
+      {LTR, NONE, S, false},	/* Tirh */
+      {LTR, NONE, S, false},	/* Wara */
 
       /* Unicode-8.0 additions */
-      {LTR, NONE, S, FALSE},	/* Ahom */
-      {LTR, NONE, S, FALSE},	/* Hluw */
-      {RTL, NONE, S, FALSE},	/* Hatr */
-      {LTR, NONE, S, FALSE},    /* Mult */
-      {LTR, NONE, S, FALSE},	/* Hung */
-      {LTR, NONE, S, FALSE},	/* Sgnw */
+      {LTR, NONE, S, false},	/* Ahom */
+      {LTR, NONE, S, false},	/* Hluw */
+      {RTL, NONE, S, false},	/* Hatr */
+      {LTR, NONE, S, false},    /* Mult */
+      {LTR, NONE, S, false},	/* Hung */
+      {LTR, NONE, S, false},	/* Sgnw */
 
       /* Unicode-9.0 additions */
-      {RTL, NONE, S, FALSE},	/* Adlm */
-      {LTR, NONE, S, FALSE},	/* Bhks */
-      {LTR, NONE, S, FALSE},	/* Marc */
-      {LTR, NONE, S, FALSE},	/* Newa */
-      {LTR, NONE, S, FALSE},	/* Osge */
-      {LTR, NONE, S, FALSE},	/* Tang */
+      {RTL, NONE, S, false},	/* Adlm */
+      {LTR, NONE, S, false},	/* Bhks */
+      {LTR, NONE, S, false},	/* Marc */
+      {LTR, NONE, S, false},	/* Newa */
+      {LTR, NONE, S, false},	/* Osge */
+      {LTR, NONE, S, false},	/* Tang */
 
       /* Unicode-10.0 additions */
-      {LTR, NONE, S, FALSE},	/* Gonm */
-      {LTR, NONE, S, FALSE},	/* Nshu */
-      {LTR, NONE, S, FALSE},	/* Soyo */
-      {LTR, NONE, S, FALSE},	/* Zanb */
+      {LTR, NONE, S, false},	/* Gonm */
+      {LTR, NONE, S, false},	/* Nshu */
+      {LTR, NONE, S, false},	/* Soyo */
+      {LTR, NONE, S, false},	/* Zanb */
 
       /* Unicode-11.0 additions */
-      {LTR, NONE, S, FALSE},	/* Dogr */
-      {LTR, NONE, S, FALSE},	/* Gong */
-      {RTL, NONE, S, FALSE},	/* Rohg */
-      {LTR, NONE, S, FALSE},	/* Maka */
-      {LTR, NONE, S, FALSE},	/* Medf */
-      {RTL, NONE, S, FALSE},	/* Sogo */
-      {RTL, NONE, S, FALSE},	/* Sogd */
+      {LTR, NONE, S, false},	/* Dogr */
+      {LTR, NONE, S, false},	/* Gong */
+      {RTL, NONE, S, false},	/* Rohg */
+      {LTR, NONE, S, false},	/* Maka */
+      {LTR, NONE, S, false},	/* Medf */
+      {RTL, NONE, S, false},	/* Sogo */
+      {RTL, NONE, S, false},	/* Sogd */
 
       /* Unicode-12.0 additions */
-      {RTL, NONE, S, FALSE},	/* Elym */
-      {LTR, NONE, S, FALSE},	/* Nand */
-      {LTR, NONE, S, FALSE},	/* Rohg */
-      {LTR, NONE, S, FALSE},	/* Wcho */
+      {RTL, NONE, S, false},	/* Elym */
+      {LTR, NONE, S, false},	/* Nand */
+      {LTR, NONE, S, false},	/* Rohg */
+      {LTR, NONE, S, false},	/* Wcho */
 
       /* Unicode-13.0 additions */
-      {RTL, NONE, S, FALSE},	/* Chrs */
-      {LTR, NONE, S, FALSE},	/* Diak */
-      {LTR, NONE, S, FALSE},	/* Kits */
-      {RTL, NONE, S, FALSE},	/* Yezi */
+      {RTL, NONE, S, false},	/* Chrs */
+      {LTR, NONE, S, false},	/* Diak */
+      {LTR, NONE, S, false},	/* Kits */
+      {RTL, NONE, S, false},	/* Yezi */
 
-      {LTR, NONE, S, FALSE},    /* Cpmn */
-      {RTL, NONE, S, FALSE},    /* Ougr */
-      {LTR, NONE, S, FALSE},    /* Tnsa */
-      {LTR, NONE, S, FALSE},    /* Toto */
-      {LTR, NONE, S, FALSE},    /* Vith */
+      {LTR, NONE, S, false},    /* Cpmn */
+      {RTL, NONE, S, false},    /* Ougr */
+      {LTR, NONE, S, false},    /* Tnsa */
+      {LTR, NONE, S, false},    /* Toto */
+      {LTR, NONE, S, false},    /* Vith */
 };
 
 #undef NONE
@@ -343,7 +343,7 @@ get_script_properties (PangoScript script)
 {
   pb_return_val_if_fail (script >= 0, script_properties[0]);
 
-  if ((guint)script >= PB_N_ELEMENTS (script_properties))
+  if ((unsigned int)script >= PB_N_ELEMENTS (script_properties))
     return script_properties[0];
 
   return script_properties[script];
@@ -382,7 +382,7 @@ pango_gravity_get_for_script (PangoScript      script,
 /**
  * pango_gravity_get_for_script_and_width:
  * @script: `PangoScript` to query
- * @wide: %TRUE for wide characters as returned by pb_unichar_iswide()
+ * @wide: %true for wide characters as returned by pb_unichar_iswide()
  * @base_gravity: base gravity of the paragraph
  * @hint: orientation hint
  *
@@ -409,12 +409,12 @@ pango_gravity_get_for_script (PangoScript      script,
  */
 PangoGravity
 pango_gravity_get_for_script_and_width (PangoScript      script,
-                                        gboolean         wide,
+                                        bool         wide,
                                         PangoGravity     base_gravity,
                                         PangoGravityHint hint)
 {
   PangoScriptProperties props = get_script_properties (script);
-  gboolean vertical;
+  bool vertical;
 
   if (PB_UNLIKELY (base_gravity == PANGO_GRAVITY_AUTO))
     base_gravity = props.preferred_gravity;

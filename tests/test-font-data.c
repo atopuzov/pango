@@ -59,7 +59,7 @@ get_font_map_with_boxes (void)
 {
   PangoFontMap *fontmap;
   char *path;
-  GError *error = NULL;
+  PangoError *error = NULL;
   PangoFontDescription *desc;
   PangoFont *font;
 
@@ -76,11 +76,11 @@ get_font_map_with_boxes (void)
   pango_font_map_add_font_file (fontmap, path, &error);
   if (error)
     {
-      if (g_error_matches (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOT_SUPPORTED))
+      if (pango_error_matches (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOT_SUPPORTED))
         g_test_skip ("This font map cannot load the test font");
       else
         g_test_fail_printf ("Failed to load Boxes: %s", error->message);
-      g_clear_error (&error);
+      pango_clear_error (&error);
       pango_object_clear (&fontmap);
       g_free (path);
       return NULL;
@@ -242,7 +242,7 @@ static GlyphMetrics boxes_unhinted_glyphs[] = {
 #ifdef DEBUG
 static void
 print_glyph_metrics (PangoFont  *font,
-                     gunichar    ch)
+                     uint32_t    ch)
 {
   hb_font_t *hb_font;
   hb_codepoint_t glyph;
@@ -271,7 +271,7 @@ print_glyph_metrics (PangoFont  *font,
 }
 #endif
 
-static gboolean
+static bool
 pango_rectangle_equal (const PangoRectangle *a,
                        const PangoRectangle *b)
 {

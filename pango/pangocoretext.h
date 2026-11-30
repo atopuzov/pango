@@ -23,10 +23,12 @@
 #ifndef __PANGOCORETEXT_H__
 #define __PANGOCORETEXT_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango.h>
 #include <CoreText/CoreText.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_CORE_TEXT_FONT       (pango_core_text_font_get_type ())
 #define PANGO_CORE_TEXT_FONT(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FONT, PangoCoreTextFont))
@@ -43,6 +45,6 @@ PANGO_AVAILABLE_IN_1_24
 CTFontRef  pango_core_text_font_get_ctfont  (PangoCoreTextFont *font);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCORETEXT_H__ */

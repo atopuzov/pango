@@ -22,6 +22,8 @@
 #ifndef __PANGO_FC_FONT_H__
 #define __PANGO_FC_FONT_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-glyph.h>
 #include <pango/pango-font.h>
 #include <pango/pango-glyph.h>
@@ -40,7 +42,7 @@
 #pragma GCC diagnostic pop
 #endif
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_FC_TYPE_FONT              (pango_fc_font_get_type ())
@@ -75,14 +77,14 @@ struct _PangoFcFont
   FcPattern *font_pattern;          /* fully resolved pattern */
   PangoFontMap *fontmap;            /* associated map (no strong reference is held,
                                      * but a pango_object_add_weak_pointer() guards it) */
-  gpointer priv;                    /* used internally */
+  void * priv;                    /* used internally */
   PangoMatrix matrix;               /* unused */
   PangoFontDescription *description;
 
-  GSList *metrics_by_lang;
+  PangoSList *metrics_by_lang;
 
-  guint is_hinted : 1;
-  guint is_transformed : 1;
+  unsigned int is_hinted : 1;
+  unsigned int is_transformed : 1;
 };
 
 #endif /* PANGO_DISABLE_DEPRECATED */
@@ -91,11 +93,11 @@ PANGO_AVAILABLE_IN_ALL
 PangoType      pango_fc_font_get_type (void);
 
 PANGO_DEPRECATED_IN_1_44
-gboolean   pango_fc_font_has_char          (PangoFcFont      *font,
-                                            gunichar          wc);
+bool   pango_fc_font_has_char          (PangoFcFont      *font,
+                                            uint32_t          wc);
 PANGO_AVAILABLE_IN_1_4
-guint      pango_fc_font_get_glyph         (PangoFcFont      *font,
-                                            gunichar          wc);
+unsigned int      pango_fc_font_get_glyph         (PangoFcFont      *font,
+                                            uint32_t          wc);
 
 PANGO_DEPRECATED_IN_1_50_FOR(pango_font_get_language)
 PangoLanguage **
@@ -106,7 +108,7 @@ FcPattern *pango_fc_font_get_pattern       (PangoFcFont      *font);
 
 PANGO_DEPRECATED_FOR(PANGO_GET_UNKNOWN_GLYPH)
 PangoGlyph pango_fc_font_get_unknown_glyph (PangoFcFont      *font,
-                                            gunichar          wc);
+                                            uint32_t          wc);
 PANGO_DEPRECATED_IN_1_32
 void       pango_fc_font_kern_glyphs       (PangoFcFont      *font,
                                             PangoGlyphString *glyphs);
@@ -117,5 +119,5 @@ PANGO_DEPRECATED_IN_1_44_FOR(pango_font_get_hb_font)
 void       pango_fc_font_unlock_face       (PangoFcFont      *font);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 #endif /* __PANGO_FC_FONT_H__ */

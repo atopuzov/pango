@@ -34,7 +34,7 @@
 #include "test-common.h"
 
 
-gboolean opt_hex_chars;
+bool opt_hex_chars;
 
 static void
 append_text (GString    *s,
@@ -45,7 +45,7 @@ append_text (GString    *s,
 
   for (p = text; p < text + len; p = g_utf8_next_char (p))
     {
-      gunichar ch = g_utf8_get_char (p);
+      uint32_t ch = g_utf8_get_char (p);
       if (ch == ' ')
         g_string_append (s, "[ ]");
       else if (opt_hex_chars)
@@ -57,9 +57,9 @@ append_text (GString    *s,
     }
 }
 
-static gboolean
+static bool
 affects_itemization (PangoAttribute *attr,
-                     gpointer        data)
+                     void *        data)
 {
   switch ((int)attr->klass->type)
     {
@@ -83,15 +83,15 @@ affects_itemization (PangoAttribute *attr,
     case PANGO_ATTR_UNDERLINE:
     case PANGO_ATTR_STRIKETHROUGH:
     case PANGO_ATTR_LETTER_SPACING:
-      return TRUE;
+      return true;
     default:
-      return FALSE;
+      return false;
     }
 }
 
-static gboolean
+static bool
 affects_break_or_shape (PangoAttribute *attr,
-                        gpointer        data)
+                        void *        data)
 {
   switch ((int)attr->klass->type)
     {
@@ -101,17 +101,17 @@ affects_break_or_shape (PangoAttribute *attr,
     case PANGO_ATTR_INSERT_HYPHENS:
     case PANGO_ATTR_FONT_FEATURES:
     case PANGO_ATTR_SHOW:
-      return TRUE;
+      return true;
     default:
-      return FALSE;
+      return false;
     }
 }
 
 static void
-apply_attributes_to_items (GList         *items,
+apply_attributes_to_items (PangoList         *items,
                            PangoAttrList *attrs)
 {
-  GList *l;
+  PangoList *l;
   PangoAttrIterator *iter;
 
   if (!attrs)
@@ -129,11 +129,11 @@ apply_attributes_to_items (GList         *items,
 }
 
 static void
-test_file (const gchar *filename, GString *string)
+test_file (const char *filename, GString *string)
 {
-  gchar *contents;
-  gsize  length;
-  GError *error = NULL;
+  char *contents;
+  size_t  length;
+  PangoError *error = NULL;
   char *test;
   char *text;
   PangoFontMap *fontmap;
@@ -141,15 +141,15 @@ test_file (const gchar *filename, GString *string)
   PangoAttrList *attrs;
   PangoAttrList *itemize_attrs;
   PangoAttrList *shape_attrs;
-  GList *items, *l;
+  PangoList *items, *l;
   GString *s1, *s2, *s3, *s4, *s5, *s6, *s7, *s8, *s9;
   char *p1;
   const char *sep = "";
 
-  if (!g_file_get_contents (filename, &contents, &length, &error))
+  if (!test_get_file_contents (filename, &contents, &length, &error))
     {
       fprintf (stderr, "%s\n", error->message);
-      g_error_free (error);
+      pango_error_free (error);
       return;
     }
 
@@ -162,7 +162,7 @@ test_file (const gchar *filename, GString *string)
   if (!pango_parse_markup (test, -1, 0, &attrs, &text, NULL, &error))
     {
       fprintf (stderr, "%s\n", error->message);
-      g_error_free (error);
+      pango_error_free (error);
       return;
     }
 
@@ -198,7 +198,7 @@ test_file (const gchar *filename, GString *string)
     {
       PangoItem *item = l->data;
       PangoGlyphString *glyphs;
-      gboolean rtl = item->analysis.level % 2;
+      bool rtl = item->analysis.level % 2;
       PangoGlyphItem glyph_item;
       int i;
 
@@ -325,27 +325,27 @@ test_file (const gchar *filename, GString *string)
   g_string_append_printf (string, "%s\n", s4->str);
   g_string_append_printf (string, "%s\n", s7->str);
 
-  g_string_free (s1, TRUE);
-  g_string_free (s2, TRUE);
-  g_string_free (s3, TRUE);
-  g_string_free (s4, TRUE);
-  g_string_free (s5, TRUE);
-  g_string_free (s6, TRUE);
-  g_string_free (s7, TRUE);
-  g_string_free (s8, TRUE);
-  g_string_free (s9, TRUE);
+  g_string_free (s1, true);
+  g_string_free (s2, true);
+  g_string_free (s3, true);
+  g_string_free (s4, true);
+  g_string_free (s5, true);
+  g_string_free (s6, true);
+  g_string_free (s7, true);
+  g_string_free (s8, true);
+  g_string_free (s9, true);
 
-  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
+  pango_list_free_full (items, (PangoDestroyNotify)pango_item_free);
   g_free (contents);
   g_free (text);
 
   pango_attr_list_unref (attrs);
 }
 
-static gchar *
-get_expected_filename (const gchar *filename)
+static char *
+get_expected_filename (const char *filename)
 {
-  gchar *f, *p, *expected;
+  char *f, *p, *expected;
 
   f = g_strdup (filename);
   p = strstr (f, ".shape");
@@ -359,13 +359,13 @@ get_expected_filename (const gchar *filename)
 }
 
 static void
-test_shape (gconstpointer d)
+test_shape (const void * d)
 {
-  const gchar *filename = d;
-  gchar *expected_file;
-  GError *error = NULL;
+  const char *filename = d;
+  char *expected_file;
+  PangoError *error = NULL;
   GString *dump;
-  gchar *diff;
+  char *diff;
 
   expected_file = get_expected_filename (filename);
 
@@ -374,7 +374,7 @@ test_shape (gconstpointer d)
   test_file (filename, dump);
 
   diff = diff_with_file (expected_file, dump->str, dump->len, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   if (diff && diff[0])
     {
@@ -384,7 +384,7 @@ test_shape (gconstpointer d)
       g_free (diff);
     }
 
-  g_string_free (dump, TRUE);
+  g_string_free (dump, true);
   g_free (expected_file);
 }
 
@@ -392,9 +392,9 @@ int
 main (int argc, char *argv[])
 {
   GDir *dir;
-  GError *error = NULL;
-  const gchar *name;
-  gchar *path;
+  PangoError *error = NULL;
+  const char *name;
+  char *path;
   GOptionContext *option_context;
   GOptionEntry entries[] = {
     { "hex-chars", '0', 0, G_OPTION_ARG_NONE, &opt_hex_chars, "Print all chars in hex", NULL },
@@ -403,12 +403,16 @@ main (int argc, char *argv[])
 
   option_context = g_option_context_new ("");
   g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, TRUE);
-  if (!g_option_context_parse (option_context, &argc, &argv, &error))
-    {
-      g_error ("failed to parse options: %s", error->message);
-      return 1;
-    }
+  g_option_context_set_ignore_unknown_options (option_context, true);
+  {
+    GError *gerror = NULL;
+
+    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
+      {
+        g_error ("failed to parse options: %s", gerror->message);
+        return 1;
+      }
+  }
   g_option_context_free (option_context);
 
   setlocale (LC_ALL, "");
@@ -428,16 +432,16 @@ main (int argc, char *argv[])
     }
 
   path = g_test_build_filename (G_TEST_DIST, "shape", NULL);
-  dir = g_dir_open (path, 0, &error);
+  dir = test_dir_open (path, &error);
   g_free (path);
 
-  if (g_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
+  if (pango_error_matches (error, G_FILE_ERROR, G_FILE_ERROR_NOENT))
     {
-      g_error_free (error);
+      pango_error_free (error);
       return 0;
     }
 
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   while ((name = g_dir_read_name (dir)) != NULL)
     {
       if (!strstr (name, "items"))

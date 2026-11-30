@@ -24,30 +24,30 @@
 struct _PangoAttrIterator
 {
   PbPtrArray *attrs; /* From the list */
-  guint n_attrs; /* Copied from the list */
+  unsigned int n_attrs; /* Copied from the list */
 
   PbPtrArray *attribute_stack;
 
-  guint attr_index;
-  guint start_index;
-  guint end_index;
+  unsigned int attr_index;
+  unsigned int start_index;
+  unsigned int end_index;
 };
 
 struct _PangoAttrList
 {
-  guint ref_count;
+  unsigned int ref_count;
   PbPtrArray *attributes;
 };
 
 void     _pango_attr_list_init         (PangoAttrList     *list);
 void     _pango_attr_list_destroy      (PangoAttrList     *list);
-gboolean _pango_attr_list_has_attributes (const PangoAttrList *list);
+bool _pango_attr_list_has_attributes (const PangoAttrList *list);
 
 void     _pango_attr_list_get_iterator (PangoAttrList     *list,
                                         PangoAttrIterator *iterator);
 
 void     _pango_attr_iterator_destroy  (PangoAttrIterator *iterator);
-gboolean  pango_attr_iterator_advance  (PangoAttrIterator *iterator,
+bool  pango_attr_iterator_advance  (PangoAttrIterator *iterator,
                                         int                index);
 
 

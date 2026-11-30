@@ -83,7 +83,7 @@ pango_fc_decoder_get_charset (PangoFcDecoder *decoder,
 PangoGlyph
 pango_fc_decoder_get_glyph (PangoFcDecoder *decoder,
 			    PangoFcFont    *fcfont,
-			    guint32         wc)
+			    uint32_t         wc)
 {
   pb_return_val_if_fail (PANGO_IS_FC_DECODER (decoder), 0);
 

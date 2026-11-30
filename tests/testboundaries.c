@@ -25,6 +25,7 @@
 
 #include <glib.h>
 #include <pango/pango.h>
+#include "test-error.h"
 
 #ifndef G_OS_WIN32
 #include <unistd.h>
@@ -42,33 +43,33 @@
 
 static int offset = 0;
 static int line = 0;
-static gunichar current_wc = 0;
+static uint32_t current_wc = 0;
 static const char *line_start = NULL;
 static const char *line_end = NULL;
 
-typedef void (* CharForeachFunc) (gunichar      wc,
-				  gunichar      prev_wc,
-				  gunichar      next_wc,
+typedef void (* CharForeachFunc) (uint32_t      wc,
+				  uint32_t      prev_wc,
+				  uint32_t      next_wc,
 				  GUnicodeType  type,
 				  GUnicodeType  prev_type,
 				  GUnicodeType  next_type,
 				  PangoLogAttr *attr,
 				  PangoLogAttr *prev_attr,
 				  PangoLogAttr *next_attr,
-				  gpointer      data);
+				  void *      data);
 
 static void
 log_attr_foreach (const char     *text,
 		  PangoLogAttr   *attrs,
 		  CharForeachFunc func,
-		  gpointer        data)
+		  void *        data)
 {
-  const gchar *next = text;
-  gint length = strlen (text);
-  const gchar *end = text + length;
-  gint i = 0;
-  gunichar prev_wc;
-  gunichar next_wc;
+  const char *next = text;
+  int length = strlen (text);
+  const char *end = text + length;
+  int i = 0;
+  uint32_t prev_wc;
+  uint32_t next_wc;
   GUnicodeType prev_type;
   GUnicodeType next_type;
 
@@ -90,7 +91,7 @@ log_attr_foreach (const char     *text,
   while (next_wc != 0)
     {
       GUnicodeType type;
-      gunichar wc;
+      uint32_t wc;
 
       wc = next_wc;
       type = next_type;
@@ -130,16 +131,16 @@ log_attr_foreach (const char     *text,
 }
 
 static void
-check_line_char (gunichar      wc,
-		 gunichar      prev_wc,
-		 gunichar      next_wc,
+check_line_char (uint32_t      wc,
+		 uint32_t      prev_wc,
+		 uint32_t      next_wc,
 		 GUnicodeType  type,
 		 GUnicodeType  prev_type,
 		 GUnicodeType  next_type,
 		 PangoLogAttr *attr,
 		 PangoLogAttr *prev_attr,
 		 PangoLogAttr *next_attr,
-		 gpointer      data)
+		 void *      data)
 {
   GUnicodeBreakType break_type;
   GUnicodeBreakType prev_break_type;
@@ -305,15 +306,15 @@ static void
 test_boundaries (void)
 {
   const char *filename;
-  GError *error = NULL;
+  PangoError *error = NULL;
   char *text;
 
   filename = g_test_get_filename (G_TEST_DIST, "boundaries.utf8", NULL);
 
   if (g_test_verbose ()) g_test_message ("sample file: %s\n", filename);
 
-  g_file_get_contents (filename, &text, NULL, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &text, NULL, &error);
+  pango_assert_no_error (error);
 
   check_invariants (text);
 

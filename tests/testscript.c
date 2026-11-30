@@ -55,6 +55,7 @@
  * of the copyright holder.
  */
 
+#include <glib.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -67,16 +68,16 @@ typedef struct
   PangoScript run_code;
 } RunTestData;
 
-static gchar *
+static char *
 unescape (const char *text)
 {
-  gboolean escaped = FALSE;
+  bool escaped = false;
   GString *result = g_string_new (NULL);
-  const gchar *p;
+  const char *p;
 
   for (p = text; *p; p = g_utf8_next_char (p))
     {
-      gunichar ch = g_utf8_get_char (p);
+      uint32_t ch = g_utf8_get_char (p);
 
       if (escaped)
 	{
@@ -109,13 +110,13 @@ unescape (const char *text)
 	      g_assert_not_reached ();
 	    }
 
-	  escaped = FALSE;
+	  escaped = false;
 	}
       else
 	{
 	  if (ch == '\\')
 	    {
-	      escaped = TRUE;
+	      escaped = true;
 	      continue;
 	    }
 	}
@@ -123,7 +124,7 @@ unescape (const char *text)
       g_string_append_unichar (result, ch);
     }
 
-  return g_string_free (result, FALSE);
+  return g_string_free (result, false);
 }
 
 static void
@@ -144,7 +145,7 @@ test_script_iter (void)
 
   PangoScriptIter *iter;
   PangoScriptIter *iter2;
-  GString *all = g_string_new (FALSE);
+  GString *all = g_string_new (false);
   char *pos;
   const char *start;
   const char *end;
@@ -167,7 +168,7 @@ test_script_iter (void)
   for (i = 0; i < G_N_ELEMENTS(test_data); i++)
     {
       char *next_pos = pos + strlen (test_data[i].run_text);
-      gboolean result;
+      bool result;
 
       pango_script_iter_get_range (iter, &start, &end, &script);
 
@@ -214,7 +215,7 @@ test_script_iter (void)
   for (i = 0; i < G_N_ELEMENTS (test_data); i++)
     g_free (test_data[i].run_text);
 
-  g_string_free (all, TRUE);
+  g_string_free (all, true);
 }
 
 int

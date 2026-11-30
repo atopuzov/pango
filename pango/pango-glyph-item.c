@@ -242,12 +242,12 @@ pango_glyph_item_iter_free  (PangoGlyphItemIter *iter)
  *
  * See `PangoGlyphItemIter` for details of cluster orders.
  *
- * Returns: %TRUE if the iterator was advanced,
- *   %FALSE if we were already on the  last cluster.
+ * Returns: %true if the iterator was advanced,
+ *   %false if we were already on the  last cluster.
  *
  * Since: 1.22
  */
-gboolean
+bool
 pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
 {
   int glyph_index = iter->end_glyph;
@@ -258,12 +258,12 @@ pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
   if (LTR (iter->glyph_item))
     {
       if (glyph_index == glyphs->num_glyphs)
-	return FALSE;
+	return false;
     }
   else
     {
       if (glyph_index < 0)
-	return FALSE;
+	return false;
     }
 
   iter->start_glyph = iter->end_glyph;
@@ -273,7 +273,7 @@ pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
   if (LTR (iter->glyph_item))
     {
       cluster = glyphs->log_clusters[glyph_index];
-      while (TRUE)
+      while (true)
 	{
 	  glyph_index++;
 
@@ -296,7 +296,7 @@ pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
   else			/* RTL */
     {
       cluster = glyphs->log_clusters[glyph_index];
-      while (TRUE)
+      while (true)
 	{
 	  glyph_index--;
 
@@ -322,7 +322,7 @@ pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
   pb_assert (iter->start_char <= iter->end_char);
   pb_assert (iter->end_char <= item->num_chars);
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -332,12 +332,12 @@ pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter)
  * Moves the iterator to the preceding cluster in the glyph item.
  * See `PangoGlyphItemIter` for details of cluster orders.
  *
- * Returns: %TRUE if the iterator was moved,
- *   %FALSE if we were already on the first cluster.
+ * Returns: %true if the iterator was moved,
+ *   %false if we were already on the first cluster.
  *
  * Since: 1.22
  */
-gboolean
+bool
 pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
 {
   int glyph_index = iter->start_glyph;
@@ -348,12 +348,12 @@ pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
   if (LTR (iter->glyph_item))
     {
       if (glyph_index == 0)
-	return FALSE;
+	return false;
     }
   else
     {
       if (glyph_index == glyphs->num_glyphs - 1)
-	return FALSE;
+	return false;
 
     }
 
@@ -364,7 +364,7 @@ pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
   if (LTR (iter->glyph_item))
     {
       cluster = glyphs->log_clusters[glyph_index - 1];
-      while (TRUE)
+      while (true)
 	{
 	  if (glyph_index == 0)
 	    {
@@ -388,7 +388,7 @@ pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
   else			/* RTL */
     {
       cluster = glyphs->log_clusters[glyph_index + 1];
-      while (TRUE)
+      while (true)
 	{
 	  if (glyph_index == glyphs->num_glyphs - 1)
 	    {
@@ -415,7 +415,7 @@ pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
   pb_assert (iter->start_char <= iter->end_char);
   pb_assert (0 <= iter->start_char);
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -429,11 +429,11 @@ pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter)
  *
  * See `PangoGlyphItemIter` for details of cluster orders.
  *
- * Returns: %FALSE if there are no clusters in the glyph item
+ * Returns: %false if there are no clusters in the glyph item
  *
  * Since: 1.22
  */
-gboolean
+bool
 pango_glyph_item_iter_init_start (PangoGlyphItemIter  *iter,
 				  PangoGlyphItem      *glyph_item,
 				  const char          *text)
@@ -468,11 +468,11 @@ pango_glyph_item_iter_init_start (PangoGlyphItemIter  *iter,
  *
  * See `PangoGlyphItemIter` for details of cluster orders.
  *
- * Returns: %FALSE if there are no clusters in the glyph item
+ * Returns: %false if there are no clusters in the glyph item
  *
  * Since: 1.22
  */
-gboolean
+bool
 pango_glyph_item_iter_init_end (PangoGlyphItemIter  *iter,
 				PangoGlyphItem      *glyph_item,
 				const char          *text)
@@ -607,10 +607,10 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
 {
   PangoSList *result = NULL;
   ApplyAttrsState state;
-  gboolean start_new_segment = FALSE;
-  gboolean have_cluster;
+  bool start_new_segment = false;
+  bool have_cluster;
   int range_start, range_end;
-  gboolean is_ellipsis;
+  bool is_ellipsis;
 
   /* This routine works by iterating through the item cluster by
    * cluster; we accumulate the attributes that we need to
@@ -651,7 +651,7 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
        have_cluster;
        have_cluster = pango_glyph_item_iter_next_cluster (&state.iter))
     {
-      gboolean have_next;
+      bool have_next;
 
       /* [range_start,range_end] is the first range that intersects
        * the current cluster.
@@ -667,7 +667,7 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
 	  state.segment_attrs = pango_attr_iterator_get_attrs (iter);
 	}
 
-      start_new_segment = FALSE;
+      start_new_segment = false;
 
       /* Loop over all ranges that intersect this cluster; exiting
        * leaving [range_start,range_end] being the first range that
@@ -681,7 +681,7 @@ _pango_glyph_item_apply_attrs (PangoGlyphItem    *glyph_item,
 	  /* Since ranges end in this cluster, the next cluster goes into a
 	   * separate segment
 	   */
-	  start_new_segment = TRUE;
+	  start_new_segment = true;
 
 	  have_next = pango_attr_iterator_next (iter);
 	  pango_attr_iterator_range (iter, &range_start, &range_end);
@@ -751,7 +751,7 @@ pango_glyph_item_letter_space (PangoGlyphItem *glyph_item,
 {
   PangoGlyphItemIter iter;
   PangoGlyphInfo *glyphs = glyph_item->glyphs->glyphs;
-  gboolean have_cluster;
+  bool have_cluster;
   int space_left, space_right;
 
   space_left = letter_spacing / 2;
@@ -834,7 +834,7 @@ pango_glyph_item_get_logical_widths (PangoGlyphItem *glyph_item,
 				     int            *logical_widths)
 {
   PangoGlyphItemIter iter;
-  gboolean has_cluster;
+  bool has_cluster;
   int dir;
 
   dir = glyph_item->item->analysis.level % 2 == 0 ? +1 : -1;

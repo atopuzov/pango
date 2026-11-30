@@ -34,7 +34,7 @@ break_latin (const char          *text,
 {
   int i;
   const char *p, *next;
-  gunichar wc, prev_wc;
+  uint32_t wc, prev_wc;
 
   if (!analysis || !analysis->language ||
       pb_ascii_strncasecmp (pango_language_to_string (analysis->language), "ca-", 3) != 0)
@@ -50,11 +50,11 @@ break_latin (const char          *text,
       /* Catalan middle dot does not break words */
       if (wc == 0x00b7)
         {
-          gunichar middle_next = pb_utf8_get_char (next);
+          uint32_t middle_next = pb_utf8_get_char (next);
           if (pb_unichar_tolower (middle_next) == 'l' && pb_unichar_tolower (prev_wc) == 'l')
             {
-              attrs[i].is_word_end = FALSE;
-              attrs[i+1].is_word_start = FALSE;
+              attrs[i].is_word_end = false;
+              attrs[i+1].is_word_start = false;
             }
         }
     }

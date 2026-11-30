@@ -22,12 +22,14 @@
 #ifndef __PANGO_GLYPH_ITEM_H__
 #define __PANGO_GLYPH_ITEM_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-attributes.h>
 #include <pango/pango-break.h>
 #include <pango/pango-item.h>
 #include <pango/pango-glyph.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /**
  * PangoGlyphItem:
@@ -68,7 +70,7 @@ PangoGlyphItem *pango_glyph_item_copy         (PangoGlyphItem *orig);
 PANGO_AVAILABLE_IN_1_6
 void            pango_glyph_item_free         (PangoGlyphItem *glyph_item);
 PANGO_AVAILABLE_IN_1_2
-GSList *        pango_glyph_item_apply_attrs  (PangoGlyphItem *glyph_item,
+PangoSList *        pango_glyph_item_apply_attrs  (PangoGlyphItem *glyph_item,
 					       const char     *text,
 					       PangoAttrList  *list);
 PANGO_AVAILABLE_IN_1_6
@@ -105,7 +107,7 @@ void 	  pango_glyph_item_get_logical_widths (PangoGlyphItem *glyph_item,
  *
  * ```
  * PangoGlyphItemIter cluster_iter;
- * gboolean have_cluster;
+ * bool have_cluster;
  *
  * for (have_cluster = pango_glyph_item_iter_init_start (&cluster_iter,
  *                                                       glyph_item, text);
@@ -133,7 +135,7 @@ typedef struct _PangoGlyphItemIter PangoGlyphItemIter;
 struct _PangoGlyphItemIter
 {
   PangoGlyphItem *glyph_item;
-  const gchar *text;
+  const char *text;
 
   int start_glyph;
   int start_index;
@@ -151,19 +153,19 @@ PANGO_AVAILABLE_IN_1_22
 void                pango_glyph_item_iter_free (PangoGlyphItemIter *iter);
 
 PANGO_AVAILABLE_IN_1_22
-gboolean pango_glyph_item_iter_init_start   (PangoGlyphItemIter *iter,
+bool pango_glyph_item_iter_init_start   (PangoGlyphItemIter *iter,
 					     PangoGlyphItem     *glyph_item,
 					     const char         *text);
 PANGO_AVAILABLE_IN_1_22
-gboolean pango_glyph_item_iter_init_end     (PangoGlyphItemIter *iter,
+bool pango_glyph_item_iter_init_end     (PangoGlyphItemIter *iter,
 					     PangoGlyphItem     *glyph_item,
 					     const char         *text);
 PANGO_AVAILABLE_IN_1_22
-gboolean pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter);
+bool pango_glyph_item_iter_next_cluster (PangoGlyphItemIter *iter);
 PANGO_AVAILABLE_IN_1_22
-gboolean pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter);
+bool pango_glyph_item_iter_prev_cluster (PangoGlyphItemIter *iter);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_GLYPH_ITEM_H__ */

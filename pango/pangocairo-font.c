@@ -97,7 +97,7 @@ static unsigned long
 pango_cairo_hex_box_encode_glyph (PangoCairoFontPrivate *cf_priv,
                                   PangoGlyph             glyph)
 {
-  gpointer value;
+  void * value;
 
   if (!(glyph & PANGO_GLYPH_UNKNOWN_FLAG))
     return glyph;
@@ -106,7 +106,7 @@ pango_cairo_hex_box_encode_glyph (PangoCairoFontPrivate *cf_priv,
     {
       cf_priv->hex_box_glyph_base = 1;
       cf_priv->hex_box_glyphs = pb_hash_table_new (pb_direct_hash, pb_direct_equal);
-      cf_priv->hex_box_pango_glyphs = pb_array_new (FALSE, FALSE, sizeof (PangoGlyph));
+      cf_priv->hex_box_pango_glyphs = pb_array_new (false, false, sizeof (PangoGlyph));
     }
 
   value = pb_hash_table_lookup (cf_priv->hex_box_glyphs, PB_UINT_TO_PTR (glyph));
@@ -146,7 +146,7 @@ pango_cairo_hex_box_draw_frame (cairo_t  *cr,
                                 double    width,
                                 double    height,
                                 double    line_width,
-                                gboolean  invalid)
+                                bool  invalid)
 {
   double half_line_width = 0.5 * line_width;
 
@@ -193,7 +193,7 @@ pango_cairo_hex_box_draw_frame (cairo_t  *cr,
 static void
 pango_cairo_hex_box_draw_box_glyph (cairo_t  *cr,
                                     double    width,
-                                    gboolean  invalid)
+                                    bool  invalid)
 {
   pango_cairo_hex_box_draw_frame (cr,
                                   1.5,
@@ -215,8 +215,8 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
   PangoRectangle logical_rect;
   const char *name;
   const char *p;
-  gunichar ch;
-  gboolean invalid_input;
+  uint32_t ch;
+  bool invalid_input;
   double width, lsb, x0, y0;
   int row, col;
   int rows, cols;
@@ -659,20 +659,20 @@ pango_cairo_font_get_font_options (PangoCairoFont       *cfont,
  * Makes @font the current font for rendering in the specified
  * Cairo context.
  *
- * Return value: %TRUE if font was installed successfully, %FALSE otherwise.
+ * Return value: %true if font was installed successfully, %false otherwise.
  */
-gboolean
+bool
 _pango_cairo_font_install (PangoFont *font,
 			   cairo_t   *cr)
 {
   cairo_scaled_font_t *scaled_font = pango_cairo_font_get_scaled_font ((PangoCairoFont *)font);
 
   if (PB_UNLIKELY (scaled_font == NULL || cairo_scaled_font_status (scaled_font) != CAIRO_STATUS_SUCCESS))
-    return FALSE;
+    return false;
 
   cairo_set_scaled_font (cr, scaled_font);
 
-  return TRUE;
+  return true;
 }
 
 
@@ -738,7 +738,7 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
       PangoRectangle extents;
       PangoFontDescription *desc;
       cairo_scaled_font_t *scaled_font;
-      glong sample_str_width;
+      long sample_str_width;
 
       int height, shift;
 
@@ -838,7 +838,7 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
 
   /* for metrics hinting */
   double scale_x = 1., scale_x_inv = 1., scale_y = 1., scale_y_inv = 1.;
-  gboolean is_hinted;
+  bool is_hinted;
 
   int i;
   int rows;
@@ -1123,7 +1123,7 @@ _pango_cairo_font_private_finalize (PangoCairoFontPrivate *cf_priv)
   cf_priv->hex_box_glyphs = NULL;
 
   if (cf_priv->hex_box_pango_glyphs)
-    pb_array_free (cf_priv->hex_box_pango_glyphs, TRUE);
+    pb_array_free (cf_priv->hex_box_pango_glyphs, true);
   cf_priv->hex_box_pango_glyphs = NULL;
   cf_priv->hex_box_glyph_base = 0;
 
@@ -1136,7 +1136,7 @@ _pango_cairo_font_private_finalize (PangoCairoFontPrivate *cf_priv)
   cf_priv->metrics_by_lang = NULL;
 }
 
-gboolean
+bool
 _pango_cairo_font_private_is_metrics_hinted (PangoCairoFontPrivate *cf_priv)
 {
   return cf_priv->is_hinted;
@@ -1180,8 +1180,8 @@ _pango_cairo_font_private_get_glyph_extents_missing (PangoCairoFontPrivate *cf_p
 						     PangoRectangle        *logical_rect)
 {
   PangoCairoFontHexBoxInfo *hbi;
-  gunichar ch;
-  gint rows, cols;
+  uint32_t ch;
+  int rows, cols;
 
   ch = glyph & ~PANGO_GLYPH_UNKNOWN_FLAG;
 
@@ -1244,7 +1244,7 @@ struct _PangoCairoFontGlyphExtentsCacheEntry
   PangoRectangle ink_rect;
 };
 
-static gboolean
+static bool
 _pango_cairo_font_private_glyph_extents_cache_init (PangoCairoFontPrivate *cf_priv)
 {
   hb_font_extents_t extents;
@@ -1302,7 +1302,7 @@ _pango_cairo_font_private_glyph_extents_cache_init (PangoCairoFontPrivate *cf_pr
       cf_priv->glyph_extents_cache[0].glyph = 1; /* glyph 1 cannot happen in bucket 0 */
     }
 
-  return TRUE;
+  return true;
 }
 
 
@@ -1339,7 +1339,7 @@ _pango_cairo_font_private_get_glyph_extents_cache_entry (PangoCairoFontPrivate  
 							 PangoGlyph              glyph)
 {
   PangoCairoFontGlyphExtentsCacheEntry *entry;
-  guint idx;
+  unsigned int idx;
 
   idx = glyph & GLYPH_CACHE_MASK;
   entry = cf_priv->glyph_extents_cache + idx;

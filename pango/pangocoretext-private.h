@@ -24,12 +24,14 @@
 #ifndef __PANGOCORETEXT_PRIVATE_H__
 #define __PANGOCORETEXT_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include "pango-base-private.h"
 #include "pangocoretext.h"
 #include "pango-font-private.h"
 #include "pango-fontmap-private.h"
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_CORE_TEXT_FONT_CLASS(klass)    (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CORE_TEXT_FONT, PangoCoreTextFontClass))
 #define PANGO_IS_CORE_TEXT_FONT_CLASS(klass) (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_CORE_TEXT_FONT))
@@ -78,7 +80,7 @@ struct _PangoCoreTextFontMap
 {
   PangoFontMap parent_instance;
 
-  guint serial;
+  unsigned int serial;
   PbHashTable *fontset_hash;
   PbHashTable *font_hash;
 
@@ -89,17 +91,17 @@ struct _PangoCoreTextFontMapClass
 {
   PangoFontMapClass parent_class;
 
-  gconstpointer (*context_key_get)   (PangoCoreTextFontMap   *ctfontmap,
+  const void * (*context_key_get)   (PangoCoreTextFontMap   *ctfontmap,
                                       PangoContext           *context);
-  gpointer     (*context_key_copy)   (PangoCoreTextFontMap   *ctfontmap,
-                                      gconstpointer           key);
+  void *     (*context_key_copy)   (PangoCoreTextFontMap   *ctfontmap,
+                                      const void *           key);
   void         (*context_key_free)   (PangoCoreTextFontMap   *ctfontmap,
-                                      gpointer                key);
-  guint32      (*context_key_hash)   (PangoCoreTextFontMap   *ctfontmap,
-                                      gconstpointer           key);
-  gboolean     (*context_key_equal)  (PangoCoreTextFontMap   *ctfontmap,
-                                      gconstpointer           key_a,
-                                      gconstpointer           key_b);
+                                      void *                key);
+  uint32_t      (*context_key_hash)   (PangoCoreTextFontMap   *ctfontmap,
+                                      const void *           key);
+  bool     (*context_key_equal)  (PangoCoreTextFontMap   *ctfontmap,
+                                      const void *           key_a,
+                                      const void *           key_b);
 
   PangoCoreTextFont * (* create_font)   (PangoCoreTextFontMap       *fontmap,
                                          PangoCoreTextFontKey       *key);
@@ -115,9 +117,9 @@ PangoType                 pango_core_text_font_map_get_type          (void);
 void                  _pango_core_text_font_set_font_map         (PangoCoreTextFont    *afont,
                                                                   PangoCoreTextFontMap *fontmap);
 PangoCoreTextFace *   _pango_core_text_font_get_face             (PangoCoreTextFont    *font);
-gpointer              _pango_core_text_font_get_context_key      (PangoCoreTextFont    *afont);
+void *              _pango_core_text_font_get_context_key      (PangoCoreTextFont    *afont);
 void                  _pango_core_text_font_set_context_key      (PangoCoreTextFont    *afont,
-                                                                  gpointer           context_key);
+                                                                  void *           context_key);
 void                  _pango_core_text_font_set_font_key         (PangoCoreTextFont    *font,
                                                                   PangoCoreTextFontKey *key);
 PangoCoreTextFontKey *_pango_core_text_font_get_font_key         (PangoCoreTextFont    *font);
@@ -133,11 +135,11 @@ int                   pango_core_text_font_key_get_size    (const PangoCoreTextF
 _PANGO_EXTERN
 double                pango_core_text_font_key_get_resolution       (const PangoCoreTextFontKey *key);
 _PANGO_EXTERN
-gboolean              pango_core_text_font_key_get_synthetic_italic (const PangoCoreTextFontKey *key);
+bool              pango_core_text_font_key_get_synthetic_italic (const PangoCoreTextFontKey *key);
 _PANGO_EXTERN
-gboolean              pango_core_text_font_key_get_synthetic_small_caps (const PangoCoreTextFontKey *key);
+bool              pango_core_text_font_key_get_synthetic_small_caps (const PangoCoreTextFontKey *key);
 _PANGO_EXTERN
-gpointer              pango_core_text_font_key_get_context_key      (const PangoCoreTextFontKey *key);
+void *              pango_core_text_font_key_get_context_key      (const PangoCoreTextFontKey *key);
 _PANGO_EXTERN
 const PangoMatrix    *pango_core_text_font_key_get_matrix           (const PangoCoreTextFontKey *key);
 _PANGO_EXTERN
@@ -152,6 +154,6 @@ const char *          pango_core_text_font_key_get_features          (const Pang
 PangoCoreTextFace *   pango_core_text_font_map_find_face (PangoCoreTextFontMap       *map,
                                                           const PangoCoreTextFontKey *key);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCORETEXT_PRIVATE_H__ */

@@ -21,12 +21,14 @@
 #ifndef __PANGO_ITEM_PRIVATE_H__
 #define __PANGO_ITEM_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-item.h>
 #include <pango/pango-break.h>
 
 #include "pango-base-private.h"
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /**
  * We have to do some extra work for adding the char_offset field
@@ -73,14 +75,14 @@ PB_STATIC_ASSERT (offsetof (PangoItem, analysis) == offsetof (PangoItemPrivate, 
 
 void               pango_analysis_collect_features    (const PangoAnalysis        *analysis,
                                                        hb_feature_t               *features,
-                                                       guint                       length,
-                                                       guint                      *num_features);
+                                                       unsigned int                       length,
+                                                       unsigned int                      *num_features);
 
 void               pango_analysis_set_size_font       (PangoAnalysis              *analysis,
                                                        PangoFont                  *font);
 PangoFont *        pango_analysis_get_size_font       (const PangoAnalysis        *analysis);
 
-GList *            pango_itemize_with_font            (PangoContext               *context,
+PangoList *            pango_itemize_with_font            (PangoContext               *context,
                                                        PangoDirection              base_dir,
                                                        const char                 *text,
                                                        int                         start_index,
@@ -89,16 +91,16 @@ GList *            pango_itemize_with_font            (PangoContext             
                                                        PangoAttrIterator          *cached_iter,
                                                        const PangoFontDescription *desc);
 
-GList *            pango_itemize_post_process_items   (PangoContext               *context,
+PangoList *            pango_itemize_post_process_items   (PangoContext               *context,
                                                        const char                 *text,
                                                        PangoLogAttr               *log_attrs,
-                                                       GList                      *items);
+                                                       PangoList                      *items);
 
 void               pango_item_unsplit                 (PangoItem *orig,
                                                        int        split_index,
                                                        int        split_offset);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_ITEM_PRIVATE_H__ */

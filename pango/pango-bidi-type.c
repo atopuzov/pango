@@ -49,11 +49,11 @@
  * Since: 1.22
  */
 PangoBidiType
-pango_bidi_type_for_unichar (gunichar ch)
+pango_bidi_type_for_unichar (uint32_t ch)
 {
-  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
+  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (uint32_t));
 
-  switch ((guint) fribidi_get_bidi_type (ch))
+  switch ((unsigned int) fribidi_get_bidi_type (ch))
     {
     case FRIBIDI_TYPE_LTR:  return PANGO_BIDI_TYPE_L;
     case FRIBIDI_TYPE_LRE:  return PANGO_BIDI_TYPE_LRE;
@@ -106,19 +106,19 @@ pango_bidi_type_for_unichar (gunichar ch)
  *
  * Since: 1.4
  */
-guint8 *
-pango_log2vis_get_embedding_levels (const gchar    *text,
+uint8_t *
+pango_log2vis_get_embedding_levels (const char    *text,
                                     int             length,
                                     PangoDirection *pbase_dir)
 {
   unsigned int n_chars;
-  guint8 *embedding_levels;
+  uint8_t *embedding_levels;
 
   if (length < 0)
     length = strlen (text);
 
   n_chars = pb_utf8_strlen (text, length);
-  embedding_levels = pb_new (guint8, n_chars);
+  embedding_levels = pb_new (uint8_t, n_chars);
 
   pango_log2vis_fill_embedding_levels (text, length, n_chars, embedding_levels, pbase_dir);
 
@@ -126,14 +126,14 @@ pango_log2vis_get_embedding_levels (const gchar    *text,
 }
 
 void
-pango_log2vis_fill_embedding_levels (const gchar    *text,
+pango_log2vis_fill_embedding_levels (const char    *text,
                                     int             length,
                                     unsigned int    n_chars,
-                                    guint8         *embedding_levels_list,
+                                    uint8_t         *embedding_levels_list,
                                     PangoDirection *pbase_dir)
 {
-  glong i;
-  const gchar *p;
+  long i;
+  const char *p;
   FriBidiParType fribidi_base_dir;
   FriBidiCharType *bidi_types;
   FriBidiCharType bidi_types_[64];
@@ -143,8 +143,8 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
   FriBidiCharType ored_types = 0;
   FriBidiCharType anded_strongs = FRIBIDI_TYPE_RLE;
 
-  PB_STATIC_ASSERT (sizeof (FriBidiLevel) == sizeof (guint8));
-  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
+  PB_STATIC_ASSERT (sizeof (FriBidiLevel) == sizeof (uint8_t));
+  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (uint32_t));
 
   switch (*pbase_dir)
     {
@@ -179,7 +179,7 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
 
   for (i = 0, p = text; p < text + length; p = pb_utf8_next_char(p), i++)
     {
-      gunichar ch = pb_utf8_get_char (p);
+      uint32_t ch = pb_utf8_get_char (p);
       FriBidiCharType char_type = fribidi_get_bidi_type (ch);
 
       if (i == n_chars)
@@ -281,11 +281,11 @@ resolved:
  * Return value: the direction of the character.
  */
 PangoDirection
-pango_unichar_direction (gunichar ch)
+pango_unichar_direction (uint32_t ch)
 {
   FriBidiCharType fribidi_ch_type;
 
-  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (gunichar));
+  PB_STATIC_ASSERT (sizeof (FriBidiChar) == sizeof (uint32_t));
 
   fribidi_ch_type = fribidi_get_bidi_type (ch);
 
@@ -307,15 +307,15 @@ pango_unichar_direction (gunichar ch)
  *
  * Mirror characters are determined by the Unicode mirrored property.
  *
- * Return value: %TRUE if @ch has a mirrored character and @mirrored_ch is
- * filled in, %FALSE otherwise
+ * Return value: %true if @ch has a mirrored character and @mirrored_ch is
+ * filled in, %false otherwise
  *
  * Deprecated: 1.30: Use [func@GLib.unichar_get_mirror_char] instead;
  *   the docs for that function provide full details.
  */
-gboolean
-pango_get_mirror_char (gunichar  ch,
-		       gunichar *mirrored_ch)
+bool
+pango_get_mirror_char (uint32_t  ch,
+		       uint32_t *mirrored_ch)
 {
   return pb_unichar_get_mirror_char (ch, mirrored_ch);
 }

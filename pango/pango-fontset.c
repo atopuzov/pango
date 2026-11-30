@@ -60,7 +60,7 @@ pango_fontset_class_init (PangoFontsetClass *class)
  */
 PangoFont *
 pango_fontset_get_font (PangoFontset  *fontset,
-                        guint          wc)
+                        unsigned int          wc)
 {
 
   pb_return_val_if_fail (PANGO_IS_FONTSET (fontset), NULL);
@@ -93,14 +93,14 @@ pango_fontset_get_metrics (PangoFontset  *fontset)
  * Iterates through all the fonts in a fontset, calling @func for
  * each one.
  *
- * If @func returns %TRUE, that stops the iteration.
+ * If @func returns %true, that stops the iteration.
  *
  * Since: 1.4
  */
 void
 pango_fontset_foreach (PangoFontset           *fontset,
                        PangoFontsetForeachFunc func,
-                       gpointer                data)
+                       void *                data)
 {
   pb_return_if_fail (PANGO_IS_FONTSET (fontset));
   pb_return_if_fail (func != NULL);
@@ -108,15 +108,15 @@ pango_fontset_foreach (PangoFontset           *fontset,
   PANGO_FONTSET_GET_CLASS (fontset)->foreach (fontset, func, data);
 }
 
-static gboolean
+static bool
 get_first_metrics_foreach (PangoFontset  *fontset,
                            PangoFont     *font,
-                           gpointer       data)
+                           void *       data)
 {
   PangoFontMetrics *fontset_metrics = data;
   PangoLanguage *language = PANGO_FONTSET_GET_CLASS (fontset)->get_language (fontset);
   PangoFontMetrics *font_metrics = pango_font_get_metrics (font, language);
-  guint save_ref_count;
+  unsigned int save_ref_count;
 
   /* Initialize the fontset metrics to metrics of the first font in the
    * fontset; saving the refcount and restoring it is a bit of hack but avoids
@@ -128,7 +128,7 @@ get_first_metrics_foreach (PangoFontset  *fontset,
 
   pango_font_metrics_unref (font_metrics);
 
-  return TRUE;                  /* Stops iteration */
+  return true;                  /* Stops iteration */
 }
 
 static PangoFontMetrics *
@@ -155,7 +155,7 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
   p = sample_str;
   while (*p)
     {
-      gunichar wc = pb_utf8_get_char (p);
+      uint32_t wc = pb_utf8_get_char (p);
       font = pango_fontset_get_font (fontset, wc);
       if (font)
         {

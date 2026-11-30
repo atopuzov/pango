@@ -42,10 +42,10 @@ struct _PangoFcFontPrivate
   PangoFontFace *face;
 };
 
-static gboolean pango_fc_font_real_has_char  (PangoFcFont *font,
-					      gunichar     wc);
-static guint    pango_fc_font_real_get_glyph (PangoFcFont *font,
-					      gunichar     wc);
+static bool pango_fc_font_real_has_char  (PangoFcFont *font,
+					      uint32_t     wc);
+static unsigned int    pango_fc_font_real_get_glyph (PangoFcFont *font,
+					      uint32_t     wc);
 
 static void                  pango_fc_font_finalize     (PangoObject          *object);
 static PangoCoverage *       pango_fc_font_get_coverage (PangoFont        *font,
@@ -57,11 +57,11 @@ static PangoFontDescription *pango_fc_font_describe     (PangoFont        *font)
 static PangoFontDescription *pango_fc_font_describe_absolute (PangoFont        *font);
 static void                  pango_fc_font_get_features (PangoFont        *font,
                                                          hb_feature_t     *features,
-                                                         guint             len,
-                                                         guint            *num_features);
+                                                         unsigned int             len,
+                                                         unsigned int            *num_features);
 static hb_font_t *           pango_fc_font_create_hb_font (PangoFont        *font);
 static PangoLanguage **     _pango_fc_font_get_languages  (PangoFont        *font);
-static gboolean             _pango_fc_font_is_hinted      (PangoFont        *font);
+static bool             _pango_fc_font_is_hinted      (PangoFont        *font);
 static void                 _pango_fc_font_get_scale_factors (PangoFont     *font,
                                                               double        *x_scale,
                                                               double        *y_scale);
@@ -133,7 +133,7 @@ pango_fc_font_finalize (PangoObject *object)
   fontmap = fcfont->fontmap;
   if (fontmap)
     {
-      pango_object_remove_weak_pointer (PANGO_OBJECT (fontmap), (gpointer *) &fcfont->fontmap);
+      pango_object_remove_weak_pointer (PANGO_OBJECT (fontmap), (void * *) &fcfont->fontmap);
       _pango_fc_font_map_remove (PANGO_FC_FONT_MAP (fontmap), fcfont);
     }
 
@@ -148,7 +148,7 @@ pango_fc_font_finalize (PangoObject *object)
   PANGO_OBJECT_CLASS (pango_fc_font_parent_class)->finalize (object);
 }
 
-static gboolean
+static bool
 pattern_is_hinted (FcPattern *pattern)
 {
   FcBool hinting;
@@ -160,7 +160,7 @@ pattern_is_hinted (FcPattern *pattern)
   return hinting;
 }
 
-static gboolean
+static bool
 pattern_is_transformed (FcPattern *pattern)
 {
   FcMatrix *fc_matrix;
@@ -171,7 +171,7 @@ pattern_is_transformed (FcPattern *pattern)
              fc_matrix->yx != 0 || fc_matrix->yy != 1;
     }
   else
-    return FALSE;
+    return false;
 }
 
 void
@@ -185,7 +185,7 @@ _pango_fc_font_init_internal (PangoFcFont    *fcfont,
 
       FcPatternReference (pattern);
       fcfont->font_pattern = pattern;
-      fcfont->description = font_description_from_pattern (pattern, TRUE, TRUE);
+      fcfont->description = font_description_from_pattern (pattern, true, true);
       fcfont->is_hinted = pattern_is_hinted (pattern);
       fcfont->is_transformed = pattern_is_transformed (pattern);
     }
@@ -195,7 +195,7 @@ _pango_fc_font_init_internal (PangoFcFont    *fcfont,
       pb_return_if_fail (fcfont->fontmap == NULL);
 
       fcfont->fontmap = (PangoFontMap *) fcfontmap;
-      pango_object_add_weak_pointer (PANGO_OBJECT (fcfontmap), (gpointer *) &fcfont->fontmap);
+      pango_object_add_weak_pointer (PANGO_OBJECT (fcfontmap), (void * *) &fcfont->fontmap);
     }
 
   /* set the decoder if both pattern and fontmap are set now */
@@ -281,7 +281,7 @@ get_face_metrics (PangoFcFont      *fcfont,
   hb_position_t position;
 
   FcMatrix *fc_matrix;
-  gboolean have_transform = FALSE;
+  bool have_transform = false;
 
   hb_font_get_extents_for_direction (hb_font, HB_DIRECTION_LTR, &extents);
 
@@ -418,7 +418,7 @@ pango_fc_font_get_metrics (PangoFont     *font,
           PangoLayout *layout;
           PangoRectangle extents;
           PangoFontDescription *desc = pango_font_describe_with_absolute_size (font);
-          gulong sample_str_width;
+          unsigned long sample_str_width;
 
           in_get_metrics = 1;
 
@@ -456,22 +456,22 @@ pango_fc_font_get_font_map (PangoFont *font)
   return fcfont->fontmap;
 }
 
-static gboolean
+static bool
 pango_fc_font_real_has_char (PangoFcFont *font,
-			     gunichar     wc)
+			     uint32_t     wc)
 {
   FcCharSet *charset;
 
   if (FcPatternGetCharSet (font->font_pattern,
 			   FC_CHARSET, 0, &charset) != FcResultMatch)
-    return FALSE;
+    return false;
 
   return FcCharSetHasChar (charset, wc);
 }
 
-static guint
+static unsigned int
 pango_fc_font_real_get_glyph (PangoFcFont *font,
-			      gunichar     wc)
+			      uint32_t     wc)
 {
   hb_font_t *hb_font = pango_font_get_hb_font (PANGO_FONT (font));
   hb_codepoint_t glyph = PANGO_GET_UNKNOWN_GLYPH (wc);
@@ -528,19 +528,19 @@ pango_fc_font_unlock_face (PangoFcFont *font)
  *
  * Determines whether @font has a glyph for the codepoint @wc.
  *
- * Return value: %TRUE if @font has the requested codepoint.
+ * Return value: %true if @font has the requested codepoint.
  *
  * Since: 1.4
  * Deprecated: 1.44: Use [method@Pango.Font.has_char]
  */
-gboolean
+bool
 pango_fc_font_has_char (PangoFcFont *font,
-			gunichar     wc)
+			uint32_t     wc)
 {
   PangoFcFontPrivate *priv = font->priv;
   FcCharSet *charset;
 
-  pb_return_val_if_fail (PANGO_IS_FC_FONT (font), FALSE);
+  pb_return_val_if_fail (PANGO_IS_FC_FONT (font), false);
 
   if (priv->decoder)
     {
@@ -569,7 +569,7 @@ pango_fc_font_has_char (PangoFcFont *font,
  */
 PangoGlyph
 pango_fc_font_get_glyph (PangoFcFont *font,
-			 gunichar     wc)
+			 uint32_t     wc)
 {
   PangoFcFontPrivate *priv = font->priv;
 
@@ -602,7 +602,7 @@ pango_fc_font_get_glyph (PangoFcFont *font,
  */
 PangoGlyph
 pango_fc_font_get_unknown_glyph (PangoFcFont *font,
-				 gunichar     wc)
+				 uint32_t     wc)
 {
   if (font && PANGO_FC_FONT_GET_CLASS (font)->get_unknown_glyph)
     return PANGO_FC_FONT_GET_CLASS (font)->get_unknown_glyph (font, wc);
@@ -784,8 +784,8 @@ pango_fc_font_get_raw_extents (PangoFcFont    *fcfont,
 static void
 pango_fc_font_get_features (PangoFont    *font,
                             hb_feature_t *features,
-                            guint         len,
-                            guint        *num_features)
+                            unsigned int         len,
+                            unsigned int        *num_features)
 {
   /* Setup features from fontconfig pattern. */
   PangoFcFont *fc_font = PANGO_FC_FONT (font);
@@ -798,7 +798,7 @@ pango_fc_font_get_features (PangoFont    *font,
                                                   *num_features,
                                                   (FcChar8 **) &s))
         {
-          gboolean ret = hb_feature_from_string (s, -1, &features[*num_features]);
+          bool ret = hb_feature_from_string (s, -1, &features[*num_features]);
           features[*num_features].start = 0;
           features[*num_features].end   = (unsigned int) -1;
           if (ret)
@@ -1017,7 +1017,7 @@ pango_fc_font_get_pattern (PangoFcFont *font)
   return font->font_pattern;
 }
 
-gboolean
+bool
 _pango_fc_font_is_hinted (PangoFont *font)
 {
   PangoFcFont *fcfont = PANGO_FC_FONT (font);

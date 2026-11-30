@@ -26,8 +26,6 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
-#include <glib.h>
-#include <glib/gprintf.h>
 
 #include "pangoft2.h"
 #include "pangoft2-private.h"
@@ -91,7 +89,7 @@ load_fallback_face (PangoFT2Font *ft2font,
   FcResult result;
   FT_Error error;
   FcChar8 *filename2 = NULL;
-  gchar *name;
+  char *name;
   int id;
 
   sans = FcPatternBuild (NULL,
@@ -285,7 +283,7 @@ pango_ft2_font_class_init (PangoFT2FontClass *class)
 static PangoFT2GlyphInfo *
 pango_ft2_font_get_glyph_info (PangoFont   *font,
 			       PangoGlyph   glyph,
-			       gboolean     create)
+			       bool     create)
 {
   PangoFT2Font *ft2font = (PangoFT2Font *)font;
   PangoFcFont *fcfont = (PangoFcFont *)font;
@@ -315,12 +313,12 @@ pango_ft2_font_get_glyph_extents (PangoFont      *font,
 				  PangoRectangle *logical_rect)
 {
   PangoFT2GlyphInfo *info;
-  gboolean empty = FALSE;
+  bool empty = false;
 
   if (glyph == PANGO_GLYPH_EMPTY)
     {
       glyph = pango_fc_font_get_glyph ((PangoFcFont *) font, ' ');
-      empty = TRUE;
+      empty = true;
     }
 
   if (glyph & PANGO_GLYPH_UNKNOWN_FLAG)
@@ -356,7 +354,7 @@ pango_ft2_font_get_glyph_extents (PangoFont      *font,
       return;
     }
 
-  info = pango_ft2_font_get_glyph_info (font, glyph, TRUE);
+  info = pango_ft2_font_get_glyph_info (font, glyph, true);
 
   if (ink_rect)
     *ink_rect = info->ink_rect;
@@ -430,9 +428,9 @@ pango_ft2_font_real_unlock_face (PangoFcFont *font PB_UNUSED)
 }
 
 static bool
-pango_ft2_free_glyph_info_callback (gpointer key PB_UNUSED,
-				    gpointer value,
-				    gpointer data)
+pango_ft2_free_glyph_info_callback (void * key PB_UNUSED,
+				    void * value,
+				    void * data)
 {
   PangoFT2Font *font = PANGO_FT2_FONT (data);
   PangoFT2GlyphInfo *info = value;
@@ -516,7 +514,7 @@ _pango_ft2_font_get_cache_glyph_data (PangoFont *font,
   if (!PANGO_FT2_IS_FONT (font))
     return NULL;
 
-  info = pango_ft2_font_get_glyph_info (font, glyph_index, FALSE);
+  info = pango_ft2_font_get_glyph_info (font, glyph_index, false);
 
   if (info == NULL)
     return NULL;
@@ -534,7 +532,7 @@ _pango_ft2_font_set_cache_glyph_data (PangoFont     *font,
   if (!PANGO_FT2_IS_FONT (font))
     return;
 
-  info = pango_ft2_font_get_glyph_info (font, glyph_index, TRUE);
+  info = pango_ft2_font_get_glyph_info (font, glyph_index, true);
 
   info->cached_glyph = cached_glyph;
 

@@ -85,7 +85,7 @@
  * Deprecated: 1.44. Use hb_unicode_script()
  **/
 PangoScript
-pango_script_for_unichar (gunichar ch)
+pango_script_for_unichar (uint32_t ch)
 {
   return (PangoScript)pb_unichar_get_script (ch);
 }
@@ -198,7 +198,7 @@ pango_script_iter_get_range (PangoScriptIter  *iter,
     *script = iter->script_code;
 }
 
-static const gunichar paired_chars[] = {
+static const uint32_t paired_chars[] = {
   0x0028, 0x0029, /* ascii paired punctuation */
   0x003c, 0x003e,
   0x005b, 0x005d,
@@ -260,7 +260,7 @@ static const gunichar paired_chars[] = {
 };
 
 static int
-get_pair_index (gunichar ch)
+get_pair_index (uint32_t ch)
 {
   int lower = 0;
   int upper = PB_N_ELEMENTS (paired_chars) - 1;
@@ -280,8 +280,8 @@ get_pair_index (gunichar ch)
   return -1;
 }
 
-static gboolean
-is_cluster_extender (gunichar ch)
+static bool
+is_cluster_extender (uint32_t ch)
 {
   PbUnicodeType type = pb_unichar_type (ch);
   return (type >= PB_UNICODE_SPACING_MARK && type <= PB_UNICODE_NON_SPACING_MARK) ||
@@ -313,19 +313,19 @@ is_cluster_extender (gunichar ch)
  * Advances a `PangoScriptIter` to the next range.
  *
  * If @iter is already at the end, it is left unchanged
- * and %FALSE is returned.
+ * and %false is returned.
  *
- * Return value: %TRUE if @iter was successfully advanced
+ * Return value: %true if @iter was successfully advanced
  *
  * Since: 1.4
  */
-gboolean
+bool
 pango_script_iter_next (PangoScriptIter *iter)
 {
   int start_sp;
 
   if (iter->script_end == iter->text_end)
-    return FALSE;
+    return false;
 
   start_sp = iter->paren_sp;
   iter->script_code = PANGO_SCRIPT_COMMON;
@@ -333,7 +333,7 @@ pango_script_iter_next (PangoScriptIter *iter)
 
   for (; iter->script_end < iter->text_end; iter->script_end = pb_utf8_next_char (iter->script_end))
     {
-      gunichar ch = pb_utf8_get_char (iter->script_end);
+      uint32_t ch = pb_utf8_get_char (iter->script_end);
       PangoScript sc;
       int pair_index;
 
@@ -416,7 +416,7 @@ pango_script_iter_next (PangoScriptIter *iter)
 	}
     }
 
-  return TRUE;
+  return true;
 }
 
 /**********************************************************

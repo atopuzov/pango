@@ -107,15 +107,15 @@ typedef struct _LastTabState LastTabState;
  */
 struct _ItemProperties
 {
-  guint uline_single   : 1;
-  guint uline_double   : 1;
-  guint uline_low      : 1;
-  guint uline_error    : 1;
-  guint strikethrough  : 1;
-  guint oline_single   : 1;
-  guint showing_space  : 1;
-  gint            letter_spacing;
-  gboolean        shape_set;
+  unsigned int uline_single   : 1;
+  unsigned int uline_double   : 1;
+  unsigned int uline_low      : 1;
+  unsigned int uline_error    : 1;
+  unsigned int strikethrough  : 1;
+  unsigned int oline_single   : 1;
+  unsigned int showing_space  : 1;
+  int            letter_spacing;
+  bool        shape_set;
   PangoRectangle *shape_ink_rect;
   PangoRectangle *shape_logical_rect;
   double line_height;
@@ -127,7 +127,7 @@ typedef struct _PangoLayoutLinePrivate PangoLayoutLinePrivate;
 struct _PangoLayoutLinePrivate
 {
   PangoLayoutLine line;
-  guint ref_count;
+  unsigned int ref_count;
 
   /* Extents cache status:
    *
@@ -155,21 +155,21 @@ struct _PangoLayoutClass
 #define LINE_IS_VALID(line) ((line) && (line)->layout != NULL)
 
 #ifdef PANGO_DISABLE_CHECKS
-#define ITER_IS_INVALID(iter) FALSE
+#define ITER_IS_INVALID(iter) false
 #else
 #define ITER_IS_INVALID(iter) PB_UNLIKELY (check_invalid ((iter), PB_STRLOC))
-static gboolean
+static bool
 check_invalid (PangoLayoutIter *iter,
                const char      *loc)
 {
   if (iter->line->layout == NULL)
     {
       pb_warning ("%s: PangoLayout changed since PangoLayoutIter was created, iterator invalid", loc);
-      return TRUE;
+      return true;
     }
   else
     {
-      return FALSE;
+      return false;
     }
 }
 #endif
@@ -185,7 +185,7 @@ static PangoAttrList *pango_layout_get_effective_attributes (PangoLayout *layout
 static PangoLayoutLine * pango_layout_line_new         (PangoLayout     *layout);
 static void              pango_layout_line_postprocess (PangoLayoutLine *line,
                                                         ParaBreakState  *state,
-                                                        gboolean         wrapped);
+                                                        bool         wrapped);
 
 static void pango_layout_line_leaked (PangoLayoutLine *line);
 
@@ -199,7 +199,7 @@ static void pango_layout_get_item_properties (PangoItem      *item,
 static void pango_layout_get_empty_extents_and_height_at_index (PangoLayout    *layout,
                                                                 int             index,
                                                                 PangoRectangle *logical_rect,
-                                                                gboolean        apply_line_height,
+                                                                bool        apply_line_height,
                                                                 int            *height);
 
 static void pango_layout_finalize    (PangoObject          *object);
@@ -221,10 +221,10 @@ pango_layout_init (PangoLayout *layout)
   layout->line_spacing = 0.0;
 
   layout->alignment = PANGO_ALIGN_LEFT;
-  layout->justify = FALSE;
-  layout->justify_last_line = FALSE;
-  layout->auto_dir = TRUE;
-  layout->single_paragraph = FALSE;
+  layout->justify = false;
+  layout->justify_last_line = false;
+  layout->auto_dir = true;
+  layout->single_paragraph = false;
 
   layout->log_attrs = NULL;
   layout->lines = NULL;
@@ -235,9 +235,9 @@ pango_layout_init (PangoLayout *layout)
   layout->unknown_glyphs_count = -1;
 
   layout->wrap = PANGO_WRAP_WORD;
-  layout->is_wrapped = FALSE;
+  layout->is_wrapped = false;
   layout->ellipsize = PANGO_ELLIPSIZE_NONE;
-  layout->is_ellipsized = FALSE;
+  layout->is_ellipsized = false;
 }
 
 static void
@@ -445,8 +445,8 @@ pango_layout_set_height (PangoLayout *layout,
        * Bug 549003
        */
       if (layout->ellipsize != PANGO_ELLIPSIZE_NONE &&
-          !(layout->lines && layout->is_ellipsized == FALSE &&
-            height < 0 && layout->line_count <= (guint) -height))
+          !(layout->lines && layout->is_ellipsized == false &&
+            height < 0 && layout->line_count <= (unsigned int) -height))
         layout_changed (layout);
     }
 }
@@ -524,19 +524,19 @@ pango_layout_get_wrap (PangoLayout *layout)
  *
  * Queries whether the layout had to wrap any paragraphs.
  *
- * This returns %TRUE if a positive width is set on @layout,
+ * This returns %true if a positive width is set on @layout,
  * and there are paragraphs exceeding the layout width that have
  * to be wrapped.
  *
- * Returns: %TRUE if any paragraphs had to be wrapped, %FALSE
+ * Returns: %true if any paragraphs had to be wrapped, %false
  *   otherwise
  *
  * Since: 1.16
  */
-gboolean
+bool
 pango_layout_is_wrapped (PangoLayout *layout)
 {
-  pb_return_val_if_fail (layout != NULL, FALSE);
+  pb_return_val_if_fail (layout != NULL, false);
 
   pango_layout_check_lines (layout);
 
@@ -820,13 +820,13 @@ pango_layout_get_font_description (PangoLayout *layout)
  * Justification will move content away from its tab-aligned
  * positions.
  *
- * The default value is %FALSE.
+ * The default value is %false.
  *
  * Also see [method@Pango.Layout.set_justify_last_line].
  */
 void
 pango_layout_set_justify (PangoLayout *layout,
-                          gboolean     justify)
+                          bool     justify)
 {
   pb_return_if_fail (layout != NULL);
 
@@ -850,10 +850,10 @@ pango_layout_set_justify (PangoLayout *layout,
  *
  * Returns: the justify value
  */
-gboolean
+bool
 pango_layout_get_justify (PangoLayout *layout)
 {
-  pb_return_val_if_fail (layout != NULL, FALSE);
+  pb_return_val_if_fail (layout != NULL, false);
   return layout->justify;
 }
 
@@ -868,13 +868,13 @@ pango_layout_get_justify (PangoLayout *layout)
  * This only has an effect if [method@Pango.Layout.set_justify] has
  * been called as well.
  *
- * The default value is %FALSE.
+ * The default value is %false.
  *
  * Since: 1.50
  */
 void
 pango_layout_set_justify_last_line (PangoLayout *layout,
-                                    gboolean     justify)
+                                    bool     justify)
 {
   pb_return_if_fail (layout != NULL);
 
@@ -898,17 +898,17 @@ pango_layout_set_justify_last_line (PangoLayout *layout,
  *
  * Since: 1.50
  */
-gboolean
+bool
 pango_layout_get_justify_last_line (PangoLayout *layout)
 {
-  pb_return_val_if_fail (layout != NULL, FALSE);
+  pb_return_val_if_fail (layout != NULL, false);
   return layout->justify_last_line;
 }
 
 /**
  * pango_layout_set_auto_dir:
  * @layout: a `PangoLayout`
- * @auto_dir: if %TRUE, compute the bidirectional base direction
+ * @auto_dir: if %true, compute the bidirectional base direction
  *   from the layout's contents
  *
  * Sets whether to calculate the base direction
@@ -920,7 +920,7 @@ pango_layout_get_justify_last_line (PangoLayout *layout)
  * will have left-to-right layout. Paragraphs with only neutral characters
  * get their direction from the surrounding paragraphs.
  *
- * When %FALSE, the choice between left-to-right and right-to-left
+ * When %false, the choice between left-to-right and right-to-left
  * layout is done according to the base direction of the layout's
  * `PangoContext`. (See [method@Pango.Context.set_base_dir]).
  *
@@ -932,11 +932,11 @@ pango_layout_get_justify_last_line (PangoLayout *layout)
  */
 void
 pango_layout_set_auto_dir (PangoLayout *layout,
-                           gboolean     auto_dir)
+                           bool     auto_dir)
 {
   pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
-  auto_dir = auto_dir != FALSE;
+  auto_dir = auto_dir != false;
 
   if (auto_dir != layout->auto_dir)
     {
@@ -954,15 +954,15 @@ pango_layout_set_auto_dir (PangoLayout *layout,
  *
  * See [method@Pango.Layout.set_auto_dir].
  *
- * Returns: %TRUE if the bidirectional base direction
- *   is computed from the layout's contents, %FALSE otherwise
+ * Returns: %true if the bidirectional base direction
+ *   is computed from the layout's contents, %false otherwise
  *
  * Since: 1.4
  */
-gboolean
+bool
 pango_layout_get_auto_dir (PangoLayout *layout)
 {
-  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), TRUE);
+  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), true);
 
   return layout->auto_dir;
 }
@@ -1078,20 +1078,20 @@ pango_layout_get_tabs (PangoLayout *layout)
  *
  * Sets the single paragraph mode of @layout.
  *
- * If @setting is %TRUE, do not treat newlines and similar characters
+ * If @setting is %true, do not treat newlines and similar characters
  * as paragraph separators; instead, keep all text in a single paragraph,
  * and display a glyph for paragraph separator characters. Used when
  * you want to allow editing of newlines on a single text line.
  *
- * The default value is %FALSE.
+ * The default value is %false.
  */
 void
 pango_layout_set_single_paragraph_mode (PangoLayout *layout,
-                                        gboolean     setting)
+                                        bool     setting)
 {
   pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
-  setting = setting != FALSE;
+  setting = setting != false;
 
   if (layout->single_paragraph != setting)
     {
@@ -1108,13 +1108,13 @@ pango_layout_set_single_paragraph_mode (PangoLayout *layout,
  *
  * See [method@Pango.Layout.set_single_paragraph_mode].
  *
- * Returns: %TRUE if the layout does not break paragraphs
- *   at paragraph separator characters, %FALSE otherwise
+ * Returns: %true if the layout does not break paragraphs
+ *   at paragraph separator characters, %false otherwise
  */
-gboolean
+bool
 pango_layout_get_single_paragraph_mode (PangoLayout *layout)
 {
-  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), FALSE);
+  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), false);
 
   return layout->single_paragraph;
 }
@@ -1186,20 +1186,20 @@ pango_layout_get_ellipsize (PangoLayout *layout)
  *
  * Queries whether the layout had to ellipsize any paragraphs.
  *
- * This returns %TRUE if the ellipsization mode for @layout
+ * This returns %true if the ellipsization mode for @layout
  * is not %PANGO_ELLIPSIZE_NONE, a positive width is set on @layout,
  * and there are paragraphs exceeding that width that have to be
  * ellipsized.
  *
- * Returns: %TRUE if any paragraphs had to be ellipsized,
- *   %FALSE otherwise
+ * Returns: %true if any paragraphs had to be ellipsized,
+ *   %false otherwise
  *
  * Since: 1.16
  */
-gboolean
+bool
 pango_layout_is_ellipsized (PangoLayout *layout)
 {
-  pb_return_val_if_fail (layout != NULL, FALSE);
+  pb_return_val_if_fail (layout != NULL, false);
 
   pango_layout_check_lines (layout);
 
@@ -1259,7 +1259,7 @@ pango_layout_set_text (PangoLayout *layout,
   /* validate it, and replace invalid bytes with -1 */
   start = layout->text;
   for (;;) {
-    gboolean valid;
+    bool valid;
 
     valid = pb_utf8_validate (start, -1, (const char **)&end);
 
@@ -1267,7 +1267,7 @@ pango_layout_set_text (PangoLayout *layout,
       break;
 
     /* Replace invalid bytes with -1.  The -1 will be converted to
-     * ((gunichar) -1) by glib, and that in turn yields a glyph value of
+     * ((uint32_t) -1) by glib, and that in turn yields a glyph value of
      * ((PangoGlyph) -1) by PANGO_GET_UNKNOWN_GLYPH(-1),
      * and that's PANGO_GLYPH_INVALID_INPUT.
      */
@@ -1325,7 +1325,7 @@ pango_layout_get_text (PangoLayout *layout)
  *
  * Since: 1.30
  */
-gint
+int
 pango_layout_get_character_count (PangoLayout *layout)
 {
   pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), 0);
@@ -1385,8 +1385,8 @@ void
 pango_layout_set_markup_with_accel (PangoLayout *layout,
                                     const char  *markup,
                                     int          length,
-                                    gunichar     accel_marker,
-                                    gunichar    *accel_char)
+                                    uint32_t     accel_marker,
+                                    uint32_t    *accel_char)
 {
   PangoAttrList *list = NULL;
   char *text = NULL;
@@ -1472,7 +1472,7 @@ pango_layout_get_unknown_glyphs_count (PangoLayout *layout)
 static void
 check_context_changed (PangoLayout *layout)
 {
-  guint old_serial = layout->context_serial;
+  unsigned int old_serial = layout->context_serial;
 
   layout->context_serial = pango_context_get_serial (layout->context);
 
@@ -1530,7 +1530,7 @@ pango_layout_context_changed (PangoLayout *layout)
  *
  * Since: 1.32.4
  */
-guint
+unsigned int
 pango_layout_get_serial (PangoLayout *layout)
 {
   check_context_changed (layout);
@@ -1555,7 +1555,7 @@ pango_layout_get_serial (PangoLayout *layout)
 void
 pango_layout_get_log_attrs (PangoLayout   *layout,
                             PangoLogAttr **attrs,
-                            gint          *n_attrs)
+                            int          *n_attrs)
 {
   pb_return_if_fail (layout != NULL);
 
@@ -1595,7 +1595,7 @@ pango_layout_get_log_attrs (PangoLayout   *layout,
  */
 const PangoLogAttr *
 pango_layout_get_log_attrs_readonly (PangoLayout *layout,
-                                     gint        *n_attrs)
+                                     int        *n_attrs)
 {
   if (n_attrs)
     *n_attrs = 0;
@@ -1903,7 +1903,7 @@ pango_layout_index_to_line_and_extents (PangoLayout     *layout,
   _pango_layout_get_iter (layout, &iter);
 
   if (!ITER_IS_INVALID (&iter))
-    while (TRUE)
+    while (true)
       {
         PangoLayoutLine *tmp_line = _pango_layout_iter_get_line (&iter);
 
@@ -1919,7 +1919,7 @@ pango_layout_index_to_line_and_extents (PangoLayout     *layout,
           {
             if (run_rect)
               {
-                while (TRUE)
+                while (true)
                   {
                     PangoLayoutRun *run = _pango_layout_iter_get_run (&iter);
 
@@ -1967,7 +1967,7 @@ pango_layout_index_to_line_and_extents (PangoLayout     *layout,
 void
 pango_layout_index_to_line_x (PangoLayout *layout,
                               int          index,
-                              gboolean     trailing,
+                              bool     trailing,
                               int         *line,
                               int         *x_pos)
 {
@@ -2009,8 +2009,8 @@ typedef struct {
 } CursorPos;
 
 static int
-compare_cursor (gconstpointer v1,
-                gconstpointer v2)
+compare_cursor (const void * v1,
+                const void * v2)
 {
   const CursorPos *c1 = v1;
   const CursorPos *c2 = v2;
@@ -2020,7 +2020,7 @@ compare_cursor (gconstpointer v1,
 
 static void
 pango_layout_line_get_cursors (PangoLayoutLine *line,
-                               gboolean         strong,
+                               bool         strong,
                                PbArray          *cursors)
 {
   PangoLayout *layout = line->layout;
@@ -2104,7 +2104,7 @@ pango_layout_line_get_cursors (PangoLayoutLine *line,
  */
 void
 pango_layout_move_cursor_visually (PangoLayout *layout,
-                                   gboolean     strong,
+                                   bool     strong,
                                    int          old_index,
                                    int          old_trailing,
                                    int          direction,
@@ -2118,8 +2118,8 @@ pango_layout_move_cursor_visually (PangoLayout *layout,
   int n_vis;
   int vis_pos;
   int start_offset;
-  gboolean off_start = FALSE;
-  gboolean off_end = FALSE;
+  bool off_start = false;
+  bool off_end = false;
   PangoRectangle pos;
   int j;
 
@@ -2144,7 +2144,7 @@ pango_layout_move_cursor_visually (PangoLayout *layout,
   if (old_index > (line->start_index + line->length))
     old_index = line->start_index + line->length;
 
-  cursors = pb_array_new (FALSE, FALSE, sizeof (CursorPos));
+  cursors = pb_array_new (false, false, sizeof (CursorPos));
   pango_layout_line_get_cursors (line, strong, cursors);
 
   pango_layout_get_cursor_pos (layout, old_index, strong ? &pos : NULL, strong ? NULL : &pos);
@@ -2178,16 +2178,16 @@ pango_layout_move_cursor_visually (PangoLayout *layout,
   if (line->resolved_dir == PANGO_DIRECTION_LTR)
     {
       if (old_index == line->start_index && direction < 0)
-        off_start = TRUE;
+        off_start = true;
       if (old_index == line->start_index + line->length && direction > 0)
-        off_end = TRUE;
+        off_end = true;
     }
   else
     {
       if (old_index == line->start_index + line->length && direction < 0)
-        off_end = TRUE;
+        off_end = true;
       if (old_index == line->start_index && direction > 0)
-        off_start = TRUE;
+        off_start = true;
     }
 
   if (off_start || off_end)
@@ -2195,7 +2195,7 @@ pango_layout_move_cursor_visually (PangoLayout *layout,
       /* If we move over a paragraph boundary, count that as
        * an extra position in the motion
        */
-      gboolean paragraph_boundary;
+      bool paragraph_boundary;
 
       if (off_start)
         {
@@ -2290,16 +2290,16 @@ pango_layout_move_cursor_visually (PangoLayout *layout,
  * is not within the layout, then the start or the end of the line is
  * chosen as described for [method@Pango.LayoutLine.x_to_index]. If either
  * the X or Y positions were not inside the layout, then the function returns
- * %FALSE; on an exact hit, it returns %TRUE.
+ * %false; on an exact hit, it returns %true.
  *
- * Returns: %TRUE if the coordinates were inside text, %FALSE otherwise
+ * Returns: %true if the coordinates were inside text, %false otherwise
  */
-gboolean
+bool
 pango_layout_xy_to_index (PangoLayout *layout,
                           int          x,
                           int          y,
                           int         *index,
-                          gint        *trailing)
+                          int        *trailing)
 {
   PangoLayoutIter iter;
   PangoLayoutLine *prev_line = NULL;
@@ -2307,10 +2307,10 @@ pango_layout_xy_to_index (PangoLayout *layout,
   int found_line_x = 0;
   int prev_last = 0;
   int prev_line_x = 0;
-  gboolean retval = FALSE;
-  gboolean outside = FALSE;
+  bool retval = false;
+  bool outside = false;
 
-  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), FALSE);
+  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), false);
 
   _pango_layout_get_iter (layout, &iter);
 
@@ -2334,7 +2334,7 @@ pango_layout_xy_to_index (PangoLayout *layout,
           else
             {
               if (prev_line == NULL)
-                outside = TRUE; /* off the top */
+                outside = true; /* off the top */
 
               found = _pango_layout_iter_get_line (&iter);
               found_line_x = x - line_logical.x;
@@ -2361,7 +2361,7 @@ pango_layout_xy_to_index (PangoLayout *layout,
   if (found == NULL)
     {
       /* Off the bottom of the layout */
-      outside = TRUE;
+      outside = true;
 
       found = prev_line;
       found_line_x = prev_line_x;
@@ -2372,7 +2372,7 @@ pango_layout_xy_to_index (PangoLayout *layout,
                                          index, trailing);
 
   if (outside)
-    retval = FALSE;
+    retval = false;
 
   return retval;
 }
@@ -2410,7 +2410,7 @@ pango_layout_index_to_pos (PangoLayout    *layout,
 
   if (!ITER_IS_INVALID (&iter))
     {
-      while (TRUE)
+      while (true)
         {
           PangoLayoutLine *tmp_line = _pango_layout_iter_get_line (&iter);
 
@@ -2613,10 +2613,10 @@ pango_layout_get_cursor_pos (PangoLayout    *layout,
     }
   else
     {
-      gint prev_index = pb_utf8_prev_char (layout->text + index) - layout->text;
+      int prev_index = pb_utf8_prev_char (layout->text + index) - layout->text;
       level1 = pango_layout_line_get_char_level (layout_line, prev_index);
       dir1 = level1 % 2 ? PANGO_DIRECTION_RTL : PANGO_DIRECTION_LTR;
-      pango_layout_line_index_to_x (layout_line, prev_index, TRUE, &x1_trailing);
+      pango_layout_line_index_to_x (layout_line, prev_index, true, &x1_trailing);
     }
 
   /* Examine the leading edge of the character after the cursor */
@@ -2631,7 +2631,7 @@ pango_layout_get_cursor_pos (PangoLayout    *layout,
     }
   else
     {
-      pango_layout_line_index_to_x (layout_line, index, FALSE, &x2);
+      pango_layout_line_index_to_x (layout_line, index, false, &x2);
       level2 = pango_layout_line_get_char_level (layout_line, index);
       dir2 = level2 % 2 ? PANGO_DIRECTION_RTL : PANGO_DIRECTION_LTR;
     }
@@ -2866,14 +2866,14 @@ get_line_extents_layout_coords (PangoLayout     *layout,
   /* Line extents in line coords (origin at line baseline) */
   PangoRectangle line_ink;
   PangoRectangle line_logical;
-  gboolean first_line;
+  bool first_line;
   int new_baseline;
   int height;
 
   if (layout->lines->data == line)
-    first_line = TRUE;
+    first_line = true;
   else
-    first_line = FALSE;
+    first_line = false;
 
   pango_layout_line_get_extents_and_height (line, line_ink_layout ? &line_ink : NULL,
                                             &line_logical,
@@ -2917,7 +2917,7 @@ pango_layout_get_extents_internal (PangoLayout    *layout,
   PangoSList *line_list;
   int y_offset = 0;
   int width;
-  gboolean need_width = FALSE;
+  bool need_width = false;
   int line_index = 0;
   int baseline;
 
@@ -2956,13 +2956,13 @@ pango_layout_get_extents_internal (PangoLayout    *layout,
           PangoLayoutLine *line = line_list->data;
 
           if (get_alignment (layout, line) != PANGO_ALIGN_LEFT)
-            need_width = TRUE;
+            need_width = true;
 
           line_list = line_list->next;
         }
     }
   else if (layout->alignment != PANGO_ALIGN_LEFT)
-    need_width = TRUE;
+    need_width = true;
 
   if (width == -1 && need_width && (ink_rect || line_extents))
     {
@@ -3081,12 +3081,12 @@ pango_layout_get_extents_internal (PangoLayout    *layout,
   if (ink_rect)
     {
       layout->ink_rect = *ink_rect;
-      layout->ink_rect_cached = TRUE;
+      layout->ink_rect_cached = true;
     }
   if (logical_rect)
     {
       layout->logical_rect = *logical_rect;
-      layout->logical_rect_cached = TRUE;
+      layout->logical_rect_cached = true;
     }
 }
 
@@ -3247,10 +3247,10 @@ pango_layout_clear_lines (PangoLayout *layout)
     }
 
   layout->unknown_glyphs_count = -1;
-  layout->logical_rect_cached = FALSE;
-  layout->ink_rect_cached = FALSE;
-  layout->is_ellipsized = FALSE;
-  layout->is_wrapped = FALSE;
+  layout->logical_rect_cached = false;
+  layout->ink_rect_cached = false;
+  layout->is_ellipsized = false;
+  layout->is_wrapped = false;
 }
 
 static void
@@ -3262,8 +3262,8 @@ pango_layout_line_leaked (PangoLayoutLine *line)
 
   if (line->layout)
     {
-      line->layout->logical_rect_cached = FALSE;
-      line->layout->ink_rect_cached = FALSE;
+      line->layout->logical_rect_cached = false;
+      line->layout->ink_rect_cached = false;
     }
 }
 
@@ -3280,9 +3280,9 @@ static void shape_tab (PangoLayoutLine  *line,
                        PangoGlyphString *glyphs);
 
 static void
-free_run (PangoLayoutRun *run, gpointer data)
+free_run (PangoLayoutRun *run, void * data)
 {
-  gboolean free_item = data != NULL;
+  bool free_item = data != NULL;
   if (free_item)
     pango_item_free (run->item);
 
@@ -3305,7 +3305,7 @@ uninsert_run (PangoLayoutLine *line)
   line->length -= item->length;
 
   pb_slist_free_1 (tmp_node);
-  free_run (run, (gpointer)FALSE);
+  free_run (run, (void *)false);
 
   return item;
 }
@@ -3387,12 +3387,12 @@ get_tab_pos (PangoLayoutLine *line,
              int              index,
              int             *tab_pos,
              PangoTabAlign   *alignment,
-             gunichar        *decimal,
-             gboolean        *is_default)
+             uint32_t        *decimal,
+             bool        *is_default)
 {
   PangoLayout *layout = line->layout;
   int n_tabs;
-  gboolean in_pixels;
+  bool in_pixels;
   int offset = 0;
 
   if (layout->alignment != PANGO_ALIGN_CENTER)
@@ -3407,13 +3407,13 @@ get_tab_pos (PangoLayoutLine *line,
     {
       n_tabs = pango_tab_array_get_size (layout->tabs);
       in_pixels = pango_tab_array_get_positions_in_pixels (layout->tabs);
-      *is_default = FALSE;
+      *is_default = false;
     }
   else
     {
       n_tabs = 0;
-      in_pixels = FALSE;
-      *is_default = TRUE;
+      in_pixels = false;
+      *is_default = true;
     }
 
   if (index < n_tabs)
@@ -3483,7 +3483,7 @@ struct _LastTabState {
   int width;
   int pos;
   PangoTabAlign align;
-  gunichar decimal;
+  uint32_t decimal;
 };
 
 static void
@@ -3497,7 +3497,7 @@ shape_tab (PangoLayoutLine  *line,
   int i, space_width;
   int tab_pos;
   PangoTabAlign tab_align;
-  gunichar tab_decimal;
+  uint32_t tab_decimal;
 
   pango_glyph_string_set_size (glyphs, 1);
 
@@ -3517,7 +3517,7 @@ shape_tab (PangoLayoutLine  *line,
 
   for (i = tab_state->index; ; i++)
     {
-      gboolean is_default;
+      bool is_default;
 
       get_tab_pos (line, i, &tab_pos, &tab_align, &tab_decimal, &is_default);
 
@@ -3548,34 +3548,34 @@ shape_tab (PangoLayoutLine  *line,
   tab_state->decimal = tab_decimal;
 }
 
-static inline gboolean
+static inline bool
 can_break_at (PangoLayout   *layout,
-              gint           offset,
+              int           offset,
               PangoWrapMode  wrap)
 {
   if (offset == layout->n_chars)
-    return TRUE;
+    return true;
   else if (wrap == PANGO_WRAP_NONE)
-    return FALSE;
+    return false;
   else if (wrap == PANGO_WRAP_CHAR)
     return layout->log_attrs[offset].is_char_break;
   else
     return layout->log_attrs[offset].is_line_break;
 }
 
-static inline gboolean
+static inline bool
 can_break_in (PangoLayout *layout,
               int          start_offset,
               int          num_chars,
-              gboolean     allow_break_at_start)
+              bool     allow_break_at_start)
 {
   int i;
 
   for (i = allow_break_at_start ? 0 : 1; i < num_chars; i++)
     if (can_break_at (layout, start_offset + i, layout->wrap))
-      return TRUE;
+      return true;
 
-  return FALSE;
+  return false;
 }
 
 static inline void
@@ -3606,8 +3606,8 @@ typedef struct
   int byte_offset;
   int char_offset;
   int glyph_index;
-  guint unsafe_to_break : 1;
-  guint unsafe_to_concat : 1;
+  unsigned int unsafe_to_break : 1;
+  unsigned int unsafe_to_concat : 1;
 } GlyphBoundary;
 
 struct _ParaBreakState
@@ -3629,13 +3629,13 @@ struct _ParaBreakState
   int glyph_start_offset;
   int glyph_length;
   int glyph_num_chars;
-  gboolean can_reuse;
-  gboolean disable_reuse;
+  bool can_reuse;
+  bool disable_reuse;
   int start_offset;             /* Character offset of first item in state->items in layout->text */
   ItemProperties properties;    /* Properties for the first item in state->items */
   int *log_widths;              /* Logical widths for first item in state->items.. */
   int num_log_widths;           /* Length of log_widths */
-  gint64 item_width;
+  int64_t item_width;
   int log_widths_offset;        /* Offset into log_widths to the point corresponding
                                  * to the remaining portion of the first item */
 
@@ -3653,7 +3653,7 @@ struct _ParaBreakState
   LastTabState last_tab;
 };
 
-static gboolean
+static bool
 should_ellipsize_current_line (PangoLayout    *layout,
                                ParaBreakState *state);
 
@@ -3661,9 +3661,9 @@ static void
 get_decimal_prefix_width (PangoItem        *item,
                           PangoGlyphString *glyphs,
                           const char       *text,
-                          gunichar          decimal,
+                          uint32_t          decimal,
                           int              *width,
-                          gboolean         *found)
+                          bool         *found)
 {
   PangoGlyphItem glyph_item = { item, glyphs, 0, 0, 0 };
   int *log_widths;
@@ -3675,14 +3675,14 @@ get_decimal_prefix_width (PangoItem        *item,
   pango_glyph_item_get_logical_widths (&glyph_item, text, log_widths);
 
   *width = 0;
-  *found = FALSE;
+  *found = false;
 
   for (i = 0, p = text + item->offset; i < item->num_chars; i++, p = pb_utf8_next_char (p))
     {
       if (pb_utf8_get_char (p) == decimal)
         {
           *width += log_widths[i] / 2;
-          *found = TRUE;
+          *found = true;
           break;
         }
 
@@ -3782,7 +3782,7 @@ shape_run (PangoLayoutLine *line,
           else if (state->last_tab.align == PANGO_TAB_DECIMAL)
             {
               int width;
-              gboolean found;
+              bool found;
 
               get_decimal_prefix_width (item, glyphs, layout->text, state->last_tab.decimal, &width, &found);
 
@@ -3815,7 +3815,7 @@ steal_glyph_cache (ParaBreakState *state)
   return glyphs;
 }
 
-static gboolean
+static bool
 can_reuse_glyphs (PangoLayout    *layout,
                   ParaBreakState *state,
                   PangoItem      *item)
@@ -3827,7 +3827,7 @@ can_reuse_glyphs (PangoLayout    *layout,
       layout->text[item->offset] == '\t' ||
       layout->ellipsize != PANGO_ELLIPSIZE_NONE ||
       (state->last_tab.glyphs && state->last_tab.align != PANGO_TAB_LEFT))
-    return FALSE;
+    return false;
 
   switch (item->analysis.script)
     {
@@ -3841,7 +3841,7 @@ can_reuse_glyphs (PangoLayout    *layout,
 
     case PANGO_SCRIPT_ARABIC:
     default:
-      return FALSE;
+      return false;
     }
 
   for (PangoSList *l = item->analysis.extra_attrs; l; l = l->next)
@@ -3850,16 +3850,16 @@ can_reuse_glyphs (PangoLayout    *layout,
 
       if (attr->klass->type == PANGO_ATTR_TEXT_TRANSFORM &&
           ((PangoAttrInt *) attr)->value != PANGO_TEXT_TRANSFORM_NONE)
-        return FALSE;
+        return false;
     }
 
-  return TRUE;
+  return true;
 }
 
 static void
 ensure_glyph_boundaries (PangoLayout    *layout,
                          ParaBreakState *state,
-                         gboolean        rtl)
+                         bool        rtl)
 {
   PangoGlyphString *glyphs = state->glyphs;
   const char *text = layout->text + state->glyph_offset;
@@ -3885,7 +3885,7 @@ ensure_glyph_boundaries (PangoLayout    *layout,
           char_offset++;
         }
 
-      *boundary = (GlyphBoundary) { cluster, char_offset, rtl ? i + 1 : i, FALSE, FALSE };
+      *boundary = (GlyphBoundary) { cluster, char_offset, rtl ? i + 1 : i, false, false };
       do
         {
           boundary->unsafe_to_break |= glyphs->glyphs[i].attr.unsafe_to_break;
@@ -3896,7 +3896,7 @@ ensure_glyph_boundaries (PangoLayout    *layout,
     }
 
   state->boundaries[state->n_boundaries++] = (GlyphBoundary) {
-    state->glyph_length, state->glyph_num_chars, rtl ? 0 : glyphs->num_glyphs, FALSE, FALSE
+    state->glyph_length, state->glyph_num_chars, rtl ? 0 : glyphs->num_glyphs, false, false
   };
 }
 
@@ -3920,7 +3920,7 @@ find_glyph_boundary (ParaBreakState *state,
   return left;
 }
 
-static gboolean
+static bool
 boundary_is_safe (ParaBreakState *state,
                   int             boundary,
                   int             byte_offset)
@@ -3948,13 +3948,13 @@ copy_glyph_range (PangoGlyphString *source,
   return glyphs;
 }
 
-static gboolean
+static bool
 find_concat_boundary (PangoGlyphString *glyphs,
                       int               byte_offset,
-                      gboolean          rtl,
+                      bool          rtl,
                       int              *glyph_index)
 {
-  gboolean found = FALSE;
+  bool found = false;
 
   for (int i = 0; i < glyphs->num_glyphs; i++)
     {
@@ -3962,11 +3962,11 @@ find_concat_boundary (PangoGlyphString *glyphs,
         continue;
 
       if (glyphs->glyphs[i].attr.unsafe_to_concat)
-        return FALSE;
+        return false;
 
       if (!found || rtl)
         *glyph_index = rtl ? i + 1 : i;
-      found = TRUE;
+      found = true;
     }
 
   return found;
@@ -4030,8 +4030,8 @@ repair_run_fragment (PangoLayoutLine *line,
                      PangoItem       *item,
                      int              a,
                      int              b,
-                     gboolean         repair_start,
-                     gboolean         repair_end)
+                     bool         repair_start,
+                     bool         repair_end)
 {
   int start = item->offset - state->glyph_offset;
   int end = start + item->length;
@@ -4041,13 +4041,13 @@ repair_run_fragment (PangoLayoutLine *line,
   int right = b;
   int left_step = 1;
   int right_step = 1;
-  gboolean rtl = item->analysis.level & 1;
+  bool rtl = item->analysis.level & 1;
   PangoGlyphString *prefix = NULL;
   PangoGlyphString *suffix = NULL;
   PangoGlyphString *result = NULL;
   int prefix_end = 0;
 
-  while (TRUE)
+  while (true)
     {
       if (repair_start && !prefix)
         {
@@ -4140,7 +4140,7 @@ shape_run_fragment (PangoLayoutLine *line,
       int start = item->offset - state->glyph_offset;
       int end = start + item->length;
       int a, b;
-      gboolean safe_start, safe_end;
+      bool safe_start, safe_end;
 
       pb_assert (start >= 0 && end <= state->glyph_length);
       ensure_glyph_boundaries (line->layout, state, item->analysis.level & 1);
@@ -4199,7 +4199,7 @@ insert_run (PangoLayoutLine  *line,
             ParaBreakState   *state,
             PangoItem        *run_item,
             PangoGlyphString *glyphs,
-            gboolean          last_run)
+            bool          last_run)
 {
   PangoLayoutRun *run = pb_new (PangoLayoutRun, 1);
 
@@ -4224,7 +4224,7 @@ insert_run (PangoLayoutLine  *line,
 
   if (state->last_tab.glyphs && run->glyphs != state->last_tab.glyphs)
     {
-      gboolean found_decimal = FALSE;
+      bool found_decimal = false;
       int width;
 
       /* Adjust the tab position so placing further runs will continue to
@@ -4253,7 +4253,7 @@ insert_run (PangoLayoutLine  *line,
     }
 }
 
-static gboolean
+static bool
 break_needs_hyphen (PangoLayout    *layout,
                     ParaBreakState *state,
                     int             pos)
@@ -4381,12 +4381,12 @@ tab_width_change (ParaBreakState *state)
  *  %BREAK_EMPTY_FIT: Nothing fit, but that was ok, as we can break at the first char.
  *  %BREAK_LINE_SEPARATOR: Item begins with a line separator.
  *
- * If @force_fit is %TRUE, then %BREAK_NONE_FIT will never
+ * If @force_fit is %true, then %BREAK_NONE_FIT will never
  * be returned, a run will be added even if inserting the minimum amount
  * will cause the line to overflow. This is used at the start of a line
  * and until we've found at least some place to break.
  *
- * If @no_break_at_end is %TRUE, then %BREAK_ALL_FIT will never be
+ * If @no_break_at_end is %true, then %BREAK_ALL_FIT will never be
  * returned even when everything fits; the run will be broken earlier,
  * or %BREAK_NONE_FIT returned. This is used when the end of the
  * run is not a break position.
@@ -4428,23 +4428,23 @@ static BreakResult
 process_item (PangoLayout     *layout,
               PangoLayoutLine *line,
               ParaBreakState  *state,
-              gboolean         force_fit,
-              gboolean         no_break_at_end,
-              gboolean         is_last_item)
+              bool         force_fit,
+              bool         no_break_at_end,
+              bool         is_last_item)
 {
   PangoItem *item = state->items->data;
-  gboolean shape_set = FALSE;
-  gint64 width;
+  bool shape_set = false;
+  int64_t width;
   int extra_width;
   int orig_extra_width;
   int length;
   int i;
   int processing_new_item;
   int num_chars;
-  gint64 orig_width;
+  int64_t orig_width;
   PangoWrapMode wrap;
   int break_num_chars;
-  gint64 break_width;
+  int64_t break_width;
   int break_extra_width;
   PangoGlyphString *break_glyphs;
   PangoFontMetrics *metrics;
@@ -4478,10 +4478,10 @@ process_item (PangoLayout     *layout,
       state->item_width = 0;
       for (i = 0; i < state->glyphs->num_glyphs; i++)
         state->item_width += state->glyphs->glyphs[i].geometry.width;
-      processing_new_item = TRUE;
+      processing_new_item = true;
     }
   else
-    processing_new_item = FALSE;
+    processing_new_item = false;
 
   /* Only one character has type PB_UNICODE_LINE_SEPARATOR in Unicode 5.0;
    * update this if that changes.
@@ -4492,7 +4492,7 @@ process_item (PangoLayout     *layout,
       pb_utf8_get_char (layout->text + item->offset) == LINE_SEPARATOR &&
       !should_ellipsize_current_line (layout, state))
     {
-      insert_run (line, state, item, NULL, TRUE);
+      insert_run (line, state, item, NULL, true);
       state->log_widths_offset += item->num_chars;
 
       return BREAK_LINE_SEPARATOR;
@@ -4500,7 +4500,7 @@ process_item (PangoLayout     *layout,
 
   if (state->remaining_width < 0 && !no_break_at_end)  /* Wrapping off */
     {
-      insert_run (line, state, item, NULL, TRUE);
+      insert_run (line, state, item, NULL, true);
       DEBUG1 ("no wrapping, all-fit");
       return BREAK_ALL_FIT;
     }
@@ -4509,7 +4509,7 @@ process_item (PangoLayout     *layout,
 
   if (layout->text[item->offset] == '\t')
     {
-      insert_run (line, state, item, NULL, TRUE);
+      insert_run (line, state, item, NULL, true);
       state->remaining_width -= width;
       state->remaining_width = PB_MAX (state->remaining_width, 0);
 
@@ -4525,7 +4525,7 @@ process_item (PangoLayout     *layout,
       if (processing_new_item)
         {
           compute_log_widths (layout, state);
-          processing_new_item = FALSE;
+          processing_new_item = false;
         }
 
       if (!is_last_item)
@@ -4555,7 +4555,7 @@ process_item (PangoLayout     *layout,
           if (glyphs == state->glyphs)
             glyphs = steal_glyph_cache (state);
 
-          insert_run (line, state, item, glyphs, TRUE);
+          insert_run (line, state, item, glyphs, true);
 
           state->remaining_width -= width;
           state->remaining_width = PB_MAX (state->remaining_width, 0);
@@ -4591,7 +4591,7 @@ process_item (PangoLayout     *layout,
   if (processing_new_item)
     {
       compute_log_widths (layout, state);
-      processing_new_item = FALSE;
+      processing_new_item = false;
     }
 
 retry_break:
@@ -4729,7 +4729,7 @@ retry_break:
               break_needs_hyphen (layout, state, break_num_chars))
             item->analysis.flags |= PANGO_ANALYSIS_FLAG_NEED_HYPHEN;
 
-          insert_run (line, state, item, NULL, TRUE);
+          insert_run (line, state, item, NULL, true);
 
           if (break_glyphs)
             pango_glyph_string_free (break_glyphs);
@@ -4755,7 +4755,7 @@ retry_break:
 
           new_item = pango_item_split (item, length, break_num_chars);
 
-          insert_run (line, state, new_item, break_glyphs, FALSE);
+          insert_run (line, state, new_item, break_glyphs, false);
 
           for (i = 0; i < break_num_chars; i++)
             state->item_width -= state->log_widths[state->log_widths_offset + i];
@@ -4840,15 +4840,15 @@ line_set_resolved_dir (PangoLayoutLine *line,
     }
 }
 
-static gboolean
+static bool
 should_ellipsize_current_line (PangoLayout    *layout,
                                ParaBreakState *state)
 {
   if (PB_LIKELY (layout->ellipsize == PANGO_ELLIPSIZE_NONE || layout->width < 0))
-    return FALSE;
+    return false;
 
   if (layout->wrap == PANGO_WRAP_NONE)
-    return TRUE;
+    return true;
 
   if (layout->height >= 0)
     {
@@ -4892,11 +4892,11 @@ process_line (PangoLayout    *layout,
 {
   PangoLayoutLine *line;
 
-  gboolean have_break = FALSE;      /* If we've seen a possible break yet */
+  bool have_break = false;      /* If we've seen a possible break yet */
   int break_remaining_width = 0;    /* Remaining width before adding run with break */
   int break_start_offset = 0;       /* Start offset before adding run with break */
   PangoSList *break_link = NULL;        /* Link holding run before break */
-  gboolean wrapped = FALSE;         /* If we had to wrap the line */
+  bool wrapped = false;         /* If we had to wrap the line */
 
   line = pango_layout_line_new (layout);
   line->start_index = state->line_start_index;
@@ -4932,15 +4932,15 @@ process_line (PangoLayout    *layout,
       BreakResult result;
       int old_num_chars;
       int old_remaining_width;
-      gboolean first_item_in_line;
-      gboolean last_item_in_line;
+      bool first_item_in_line;
+      bool last_item_in_line;
 
       old_num_chars = item->num_chars;
       old_remaining_width = state->remaining_width;
       first_item_in_line = line->runs == NULL;
       last_item_in_line = state->items->next == NULL;
 
-      result = process_item (layout, line, state, !have_break, FALSE, last_item_in_line);
+      result = process_item (layout, line, state, !have_break, false, last_item_in_line);
 
       switch (result)
         {
@@ -4948,7 +4948,7 @@ process_line (PangoLayout    *layout,
           if (layout->text[item->offset] != '\t' &&
               can_break_in (layout, state->start_offset, old_num_chars, !first_item_in_line))
             {
-              have_break = TRUE;
+              have_break = true;
               break_remaining_width = old_remaining_width;
               break_start_offset = state->start_offset;
               break_link = line->runs->next;
@@ -4961,12 +4961,12 @@ process_line (PangoLayout    *layout,
           break;
 
         case BREAK_EMPTY_FIT:
-          wrapped = TRUE;
+          wrapped = true;
           goto done;
 
         case BREAK_SOME_FIT:
           state->start_offset += old_num_chars - item->num_chars;
-          wrapped = TRUE;
+          wrapped = true;
           goto done;
 
         case BREAK_NONE_FIT:
@@ -4996,7 +4996,7 @@ process_line (PangoLayout    *layout,
           item = state->items->data;
 
           old_num_chars = item->num_chars;
-          result = process_item (layout, line, state, TRUE, TRUE, last_item_in_line);
+          result = process_item (layout, line, state, true, true, last_item_in_line);
           switch (result)
             {
             case BREAK_ALL_FIT:
@@ -5005,12 +5005,12 @@ process_line (PangoLayout    *layout,
               break;
 
             case BREAK_EMPTY_FIT:
-              wrapped = TRUE;
+              wrapped = true;
               break;
 
             case BREAK_SOME_FIT:
               state->start_offset += old_num_chars - item->num_chars;
-              wrapped = TRUE;
+              wrapped = true;
               break;
 
             case BREAK_NONE_FIT:
@@ -5024,7 +5024,7 @@ process_line (PangoLayout    *layout,
           state->items = pb_list_delete_link (state->items, state->items);
           state->start_offset += old_num_chars;
           /* A line-separate is just a forced break.  Set wrapped, so we do justification */
-          wrapped = TRUE;
+          wrapped = true;
           goto done;
 
         default:
@@ -5111,9 +5111,9 @@ pango_layout_get_effective_attributes (PangoLayout *layout)
   return attrs;
 }
 
-static gboolean
+static bool
 affects_itemization (PangoAttribute *attr,
-                     gpointer        data)
+                     void *        data)
 {
   switch ((int)attr->klass->type)
     {
@@ -5141,15 +5141,15 @@ affects_itemization (PangoAttribute *attr,
     case PANGO_ATTR_LINE_HEIGHT:
     case PANGO_ATTR_ABSOLUTE_LINE_HEIGHT:
     case PANGO_ATTR_TEXT_TRANSFORM:
-      return TRUE;
+      return true;
     default:
-      return FALSE;
+      return false;
     }
 }
 
-static gboolean
+static bool
 affects_break_or_shape (PangoAttribute *attr,
-                        gpointer        data)
+                        void *        data)
 {
   switch ((int)attr->klass->type)
     {
@@ -5161,9 +5161,9 @@ affects_break_or_shape (PangoAttribute *attr,
     case PANGO_ATTR_INSERT_HYPHENS:
     case PANGO_ATTR_FONT_FEATURES:
     case PANGO_ATTR_SHOW:
-      return TRUE;
+      return true;
     default:
-      return FALSE;
+      return false;
     }
 }
 
@@ -5189,8 +5189,8 @@ apply_attributes_to_items (PangoList         *items,
 }
 
 static int
-compare_run_offset (gconstpointer a,
-                    gconstpointer b)
+compare_run_offset (const void * a,
+                    const void * b)
 {
   const PangoSList *a_link = *(PangoSList * const *)a;
   const PangoSList *b_link = *(PangoSList * const *)b;
@@ -5223,12 +5223,12 @@ apply_attributes_to_runs (PangoLayout   *layout,
   pb_ptr_array_sort (runs, compare_run_offset);
 
   _pango_attr_list_get_iterator (attrs, &iter);
-  for (guint i = 0; i < runs->len; i++)
+  for (unsigned int i = 0; i < runs->len; i++)
     {
       PangoSList *link = pb_ptr_array_index (runs, i);
       PangoGlyphItem *glyph_item = link->data;
 
-      if ((guint) glyph_item->item->offset < iter.start_index)
+      if ((unsigned int) glyph_item->item->offset < iter.start_index)
         {
           _pango_attr_iterator_destroy (&iter);
           _pango_attr_list_get_iterator (attrs, &iter);
@@ -5263,7 +5263,7 @@ static void
 pango_layout_check_lines (PangoLayout *layout)
 {
   const char *start;
-  gboolean done = FALSE;
+  bool done = false;
   int start_offset;
   PangoAttrList *attrs;
   PangoAttrList *itemize_attrs;
@@ -5272,7 +5272,7 @@ pango_layout_check_lines (PangoLayout *layout)
   PangoDirection prev_base_dir = PANGO_DIRECTION_NEUTRAL;
   PangoDirection base_dir = PANGO_DIRECTION_NEUTRAL;
   ParaBreakState state;
-  gboolean need_log_attrs;
+  bool need_log_attrs;
 
   check_context_changed (layout);
 
@@ -5303,11 +5303,11 @@ pango_layout_check_lines (PangoLayout *layout)
   if (!layout->log_attrs)
     {
       layout->log_attrs = pb_new0 (PangoLogAttr, layout->n_chars + 1);
-      need_log_attrs = TRUE;
+      need_log_attrs = true;
     }
   else
     {
-      need_log_attrs = FALSE;
+      need_log_attrs = false;
     }
 
   start_offset = 0;
@@ -5330,11 +5330,11 @@ pango_layout_check_lines (PangoLayout *layout)
     {
       PangoRectangle logical = { 0, };
       int height = 0;
-      pango_layout_get_empty_extents_and_height_at_index (layout, 0, &logical, TRUE, &height);
+      pango_layout_get_empty_extents_and_height_at_index (layout, 0, &logical, true, &height);
       state.line_height = layout->line_spacing == 0.0 ? logical.height : layout->line_spacing * height;
     }
 
-  state.disable_reuse = FALSE;
+  state.disable_reuse = false;
 #ifdef PANGO_LAYOUT_VERIFY_REUSE
   state.disable_reuse = pango_object_get_data (PANGO_OBJECT (layout), "pango-no-reuse") != NULL;
 #endif
@@ -5380,7 +5380,7 @@ pango_layout_check_lines (PangoLayout *layout)
       delim_len = next_para_index - delimiter_index;
 
       if (end == (layout->text + layout->length))
-        done = TRUE;
+        done = true;
 
       pb_assert (end <= (layout->text + layout->length));
       pb_assert (start <= (layout->text + layout->length));
@@ -5441,7 +5441,7 @@ pango_layout_check_lines (PangoLayout *layout)
 
           empty_line = pango_layout_line_new (layout);
           empty_line->start_index = state.line_start_index;
-          empty_line->is_paragraph_start = TRUE;
+          empty_line->is_paragraph_start = true;
           line_set_resolved_dir (empty_line, base_dir);
 
           add_line (empty_line, &state);
@@ -5450,7 +5450,7 @@ pango_layout_check_lines (PangoLayout *layout)
       clear_glyph_cache (&state);
 
       if (layout->height >= 0 && state.remaining_height < state.line_height)
-        done = TRUE;
+        done = true;
 
       if (!done)
         start_offset += pango_utf8_strlen (start, (end - start) + delim_len);
@@ -5572,11 +5572,11 @@ pango_layout_line_get_length (PangoLayoutLine *line)
  *
  * Returns whether this is the first line of the paragraph.
  *
- * Returns: %TRUE if this is the first line
+ * Returns: %true if this is the first line
  *
  * Since: 1.50
  */
-gboolean
+bool
 pango_layout_line_is_paragraph_start (PangoLayoutLine *line)
 {
   return line->is_paragraph_start;
@@ -5620,27 +5620,27 @@ pango_layout_line_get_resolved_direction (PangoLayoutLine *line)
  * in the line and @trailing being set to the number of characters in that
  * grapheme. The reverse is true for a left-to-right line.
  *
- * Returns: %FALSE if @x_pos was outside the line, %TRUE if inside
+ * Returns: %false if @x_pos was outside the line, %true if inside
  */
-gboolean
+bool
 pango_layout_line_x_to_index (PangoLayoutLine *line,
                               int              x_pos,
                               int             *index,
                               int             *trailing)
 {
   PangoSList *tmp_list;
-  gint start_pos = 0;
-  gint first_index = 0; /* line->start_index */
-  gint first_offset;
-  gint last_index;      /* start of last grapheme in line */
-  gint last_offset;
-  gint end_index;       /* end iterator for line */
-  gint end_offset;      /* end iterator for line */
+  int start_pos = 0;
+  int first_index = 0; /* line->start_index */
+  int first_offset;
+  int last_index;      /* start of last grapheme in line */
+  int last_offset;
+  int end_index;       /* end iterator for line */
+  int end_offset;      /* end iterator for line */
   PangoLayout *layout;
-  gint last_trailing;
-  gboolean suppress_last_trailing;
+  int last_trailing;
+  bool suppress_last_trailing;
 
-  pb_return_val_if_fail (LINE_IS_VALID (line), FALSE);
+  pb_return_val_if_fail (LINE_IS_VALID (line), false);
 
   layout = line->layout;
 
@@ -5655,7 +5655,7 @@ pango_layout_line_x_to_index (PangoLayoutLine *line,
       if (trailing)
         *trailing = 0;
 
-      return FALSE;
+      return false;
     }
 
   pb_assert (line->length > 0);
@@ -5706,9 +5706,9 @@ pango_layout_line_x_to_index (PangoLayoutLine *line,
 
   if (tmp_list->next &&
       line->start_index + line->length == ((PangoLayoutLine *)tmp_list->next->data)->start_index)
-    suppress_last_trailing = TRUE;
+    suppress_last_trailing = true;
   else
-    suppress_last_trailing = FALSE;
+    suppress_last_trailing = false;
 
   if (x_pos < 0)
     {
@@ -5719,7 +5719,7 @@ pango_layout_line_x_to_index (PangoLayoutLine *line,
       if (trailing)
         *trailing = (line->resolved_dir == PANGO_DIRECTION_LTR || suppress_last_trailing) ? 0 : last_trailing;
 
-      return FALSE;
+      return false;
     }
 
   tmp_list = line->runs;
@@ -5733,7 +5733,7 @@ pango_layout_line_x_to_index (PangoLayoutLine *line,
       if (x_pos >= start_pos && x_pos < start_pos + logical_width)
         {
           int offset;
-          gboolean char_trailing;
+          int char_trailing;
           int grapheme_start_index;
           int grapheme_start_offset;
           int grapheme_end_offset;
@@ -5781,7 +5781,7 @@ pango_layout_line_x_to_index (PangoLayoutLine *line,
                 *trailing = grapheme_end_offset - grapheme_start_offset;
             }
 
-          return TRUE;
+          return true;
         }
 
       start_pos += logical_width;
@@ -5796,7 +5796,7 @@ pango_layout_line_x_to_index (PangoLayoutLine *line,
   if (trailing)
     *trailing = (line->resolved_dir == PANGO_DIRECTION_LTR && !suppress_last_trailing) ? last_trailing : 0;
 
-  return FALSE;
+  return false;
 }
 
 static int
@@ -5850,7 +5850,7 @@ pango_layout_line_get_x_ranges (PangoLayoutLine  *line,
                                 int             **ranges,
                                 int              *n_ranges)
 {
-  gint line_start_index = 0;
+  int line_start_index = 0;
   PangoSList *tmp_list;
   int range_count = 0;
   int accumulated_width = 0;
@@ -5936,14 +5936,14 @@ pango_layout_line_get_x_ranges (PangoLayoutLine  *line,
                                                   run->item->length,
                                                   &run->item->analysis,
                                                   line->layout->log_attrs + attr_offset,
-                                                  run_start_index - run->item->offset, FALSE,
+                                                  run_start_index - run->item->offset, false,
                                                   &run_start_x);
               pango_glyph_string_index_to_x_full (run->glyphs,
                                                   line->layout->text + run->item->offset,
                                                   run->item->length,
                                                   &run->item->analysis,
                                                   line->layout->log_attrs + attr_offset,
-                                                  run_end_index - run->item->offset, TRUE,
+                                                  run_end_index - run->item->offset, true,
                                                   &run_end_x);
 
               (*ranges)[2*range_count] = x_offset + accumulated_width + PB_MIN (run_start_x, run_end_x);
@@ -5980,14 +5980,14 @@ static void
 pango_layout_get_empty_extents_and_height_at_index (PangoLayout    *layout,
                                                     int             index,
                                                     PangoRectangle *logical_rect,
-                                                    gboolean        apply_line_height,
+                                                    bool        apply_line_height,
                                                     int             *height)
 {
   if (logical_rect)
     {
       PangoFont *font;
       PangoFontDescription *font_desc = NULL;
-      gboolean free_font_desc = FALSE;
+      bool free_font_desc = false;
       double line_height_factor = 0.0;
       int absolute_line_height = 0;
 
@@ -5996,8 +5996,8 @@ pango_layout_get_empty_extents_and_height_at_index (PangoLayout    *layout,
       if (layout->font_desc)
         {
           font_desc = pango_font_description_copy_static (font_desc);
-          pango_font_description_merge (font_desc, layout->font_desc, TRUE);
-          free_font_desc = TRUE;
+          pango_font_description_merge (font_desc, layout->font_desc, true);
+          free_font_desc = true;
         }
 
       /* Find the font description for this line
@@ -6020,7 +6020,7 @@ pango_layout_get_empty_extents_and_height_at_index (PangoLayout    *layout,
                   if (!free_font_desc)
                     {
                       font_desc = pango_font_description_copy_static (font_desc);
-                      free_font_desc = TRUE;
+                      free_font_desc = true;
                     }
 
                   pango_attr_iterator_get_font (&iter, font_desc, NULL, NULL);
@@ -6102,8 +6102,8 @@ pango_layout_run_get_extents_and_height (PangoLayoutRun *run,
   PangoRectangle logical;
   ItemProperties properties;
   PangoFontMetrics *metrics = NULL;
-  gboolean has_underline;
-  gboolean has_overline;
+  bool has_underline;
+  bool has_overline;
   int y_offset;
 
   if (PB_UNLIKELY (!run_ink && !run_logical && !line_logical && !height))
@@ -6221,7 +6221,7 @@ pango_layout_run_get_extents_and_height (PangoLayoutRun *run,
 
   if (run->item->analysis.flags & PANGO_ANALYSIS_FLAG_CENTERED_BASELINE)
     {
-      gboolean is_hinted = (run_logical->y & run_logical->height & (PANGO_SCALE - 1)) == 0;
+      bool is_hinted = (run_logical->y & run_logical->height & (PANGO_SCALE - 1)) == 0;
       int adjustment = run_logical->y + run_logical->height / 2;
 
       if (is_hinted)
@@ -6265,7 +6265,7 @@ pango_layout_line_get_extents_and_height (PangoLayoutLine *line,
   PangoLayoutLinePrivate *private = (PangoLayoutLinePrivate *)line;
   PangoSList *tmp_list;
   int x_pos = 0;
-  gboolean caching = FALSE;
+  bool caching = false;
 
   pb_return_if_fail (LINE_IS_VALID (line));
 
@@ -6284,7 +6284,7 @@ pango_layout_line_get_extents_and_height (PangoLayoutLine *line,
       return;
 
     case NOT_CACHED:
-      caching = TRUE;
+      caching = true;
       if (!ink_rect)
         ink_rect = &private->ink_rect;
       if (!logical_rect)
@@ -6378,7 +6378,7 @@ pango_layout_line_get_extents_and_height (PangoLayoutLine *line,
       PangoRectangle r, *rect;
 
       rect = logical_rect ? logical_rect : &r;
-      pango_layout_get_empty_extents_and_height_at_index (line->layout, line->start_index, rect, TRUE, height);
+      pango_layout_get_empty_extents_and_height_at_index (line->layout, line->start_index, rect, true, height);
     }
 
   if (caching)
@@ -6554,8 +6554,8 @@ pango_layout_line_reorder (PangoLayoutLine *line)
 {
   PangoSList *logical_runs = line->runs;
   PangoSList *tmp_list;
-  gboolean all_even, all_odd;
-  guint8 level_or = 0, level_and = 1;
+  bool all_even, all_odd;
+  uint8_t level_or = 0, level_and = 1;
   int length = 0;
 
   /* Check if all items are in the same direction, in that case, the
@@ -6637,7 +6637,7 @@ pad_glyphstring_left (PangoGlyphString *glyphs,
   glyphs->glyphs[glyph].geometry.x_offset += adjustment;
 }
 
-static gboolean
+static bool
 is_tab_run (PangoLayout    *layout,
             PangoLayoutRun *run)
 {
@@ -6773,7 +6773,7 @@ adjust_line_letter_spacing (PangoLayoutLine *line,
                             ParaBreakState  *state)
 {
   PangoLayout *layout = line->layout;
-  gboolean reversed;
+  bool reversed;
   PangoLayoutRun *last_run;
   int tab_adjustment;
   PangoSList *l;
@@ -6783,14 +6783,14 @@ adjust_line_letter_spacing (PangoLayoutLine *line,
    * in reverse direction to figure out the corrections for
    * tab stops.
    */
-  reversed = FALSE;
+  reversed = false;
   if (line->resolved_dir == PANGO_DIRECTION_RTL)
     {
       for (l = line->runs; l; l = l->next)
         if (is_tab_run (layout, l->data))
           {
             line->runs = pb_slist_reverse (line->runs);
-            reversed = TRUE;
+            reversed = true;
             break;
           }
     }
@@ -6861,12 +6861,12 @@ static void
 justify_clusters (PangoLayoutLine *line,
                   ParaBreakState  *state)
 {
-  const gchar *text = line->layout->text;
+  const char *text = line->layout->text;
   const PangoLogAttr *log_attrs = line->layout->log_attrs;
 
   int total_remaining_width, total_gaps = 0;
   int added_so_far, gaps_so_far;
-  gboolean is_hinted;
+  bool is_hinted;
   PangoSList *run_iter;
   enum {
     MEASURE,
@@ -6882,7 +6882,7 @@ justify_clusters (PangoLayoutLine *line,
 
   for (mode = MEASURE; mode <= ADJUST; mode++)
     {
-      gboolean leftedge = TRUE;
+      bool leftedge = true;
       PangoGlyphString *rightmost_glyphs = NULL;
       int rightmost_space = 0;
       int residual = 0;
@@ -6895,7 +6895,7 @@ justify_clusters (PangoLayoutLine *line,
           PangoLayoutRun *run = run_iter->data;
           PangoGlyphString *glyphs = run->glyphs;
           PangoGlyphItemIter cluster_iter;
-          gboolean have_cluster;
+          bool have_cluster;
           int dir;
           int offset;
 
@@ -6960,7 +6960,7 @@ justify_clusters (PangoLayoutLine *line,
                   }
                   /* Don't add to left-side of left-most glyph of left-most non-zero run. */
                   if (leftedge)
-                    leftedge = FALSE;
+                    leftedge = false;
                   else
                   {
                     glyphs->glyphs[leftmost].geometry.width    += space_left ;
@@ -7007,12 +7007,12 @@ static void
 justify_words (PangoLayoutLine *line,
                ParaBreakState  *state)
 {
-  const gchar *text = line->layout->text;
+  const char *text = line->layout->text;
   const PangoLogAttr *log_attrs = line->layout->log_attrs;
 
   int total_remaining_width, total_space_width = 0;
   int added_so_far, spaces_so_far;
-  gboolean is_hinted;
+  bool is_hinted;
   PangoSList *run_iter;
   enum {
     MEASURE,
@@ -7036,7 +7036,7 @@ justify_words (PangoLayoutLine *line,
           PangoLayoutRun *run = run_iter->data;
           PangoGlyphString *glyphs = run->glyphs;
           PangoGlyphItemIter cluster_iter;
-          gboolean have_cluster;
+          bool have_cluster;
           int offset;
 
           /* Note: we simply assert here, since our items are all internally
@@ -7069,7 +7069,7 @@ justify_words (PangoLayoutLine *line,
                     {
                       int adjustment;
 
-                      adjustment = ((guint64) spaces_so_far * total_remaining_width) / total_space_width - added_so_far;
+                      adjustment = ((uint64_t) spaces_so_far * total_remaining_width) / total_space_width - added_so_far;
                       if (is_hinted)
                         adjustment = PANGO_UNITS_ROUND (adjustment);
 
@@ -7324,9 +7324,9 @@ apply_baseline_shift (PangoLayoutLine *line,
 static void
 pango_layout_line_postprocess (PangoLayoutLine *line,
                                ParaBreakState  *state,
-                               gboolean         wrapped)
+                               bool         wrapped)
 {
-  gboolean ellipsized = FALSE;
+  bool ellipsized = false;
   
   DEBUG1 ("postprocessing line, %s", wrapped ? "wrapped" : "not wrapped");
 
@@ -7388,15 +7388,15 @@ pango_layout_get_item_properties (PangoItem      *item,
 {
   PangoSList *tmp_list = item->analysis.extra_attrs;
 
-  properties->uline_single = FALSE;
-  properties->uline_double = FALSE;
-  properties->uline_low = FALSE;
-  properties->uline_error = FALSE;
-  properties->oline_single = FALSE;
-  properties->strikethrough = FALSE;
-  properties->showing_space = FALSE;
+  properties->uline_single = false;
+  properties->uline_double = false;
+  properties->uline_low = false;
+  properties->uline_error = false;
+  properties->oline_single = false;
+  properties->strikethrough = false;
+  properties->showing_space = false;
   properties->letter_spacing = 0;
-  properties->shape_set = FALSE;
+  properties->shape_set = false;
   properties->shape_ink_rect = NULL;
   properties->shape_logical_rect = NULL;
   properties->line_height = 0.0;
@@ -7415,18 +7415,18 @@ pango_layout_get_item_properties (PangoItem      *item,
               break;
             case PANGO_UNDERLINE_SINGLE:
             case PANGO_UNDERLINE_SINGLE_LINE:
-              properties->uline_single = TRUE;
+              properties->uline_single = true;
               break;
             case PANGO_UNDERLINE_DOUBLE:
             case PANGO_UNDERLINE_DOUBLE_LINE:
-              properties->uline_double = TRUE;
+              properties->uline_double = true;
               break;
             case PANGO_UNDERLINE_LOW:
-              properties->uline_low = TRUE;
+              properties->uline_low = true;
               break;
             case PANGO_UNDERLINE_ERROR:
             case PANGO_UNDERLINE_ERROR_LINE:
-              properties->uline_error = TRUE;
+              properties->uline_error = true;
               break;
             default:
               pb_assert_not_reached ();
@@ -7440,7 +7440,7 @@ pango_layout_get_item_properties (PangoItem      *item,
             case PANGO_OVERLINE_NONE:
               break;
             case PANGO_OVERLINE_SINGLE:
-              properties->oline_single = TRUE;
+              properties->oline_single = true;
               break;
             default:
               pb_assert_not_reached ();
@@ -7457,7 +7457,7 @@ pango_layout_get_item_properties (PangoItem      *item,
           break;
 
         case PANGO_ATTR_SHAPE:
-          properties->shape_set = TRUE;
+          properties->shape_set = true;
           properties->shape_logical_rect = &((PangoAttrShape *)attr)->logical_rect;
           properties->shape_ink_rect = &((PangoAttrShape *)attr)->ink_rect;
           break;
@@ -7612,7 +7612,7 @@ update_run (PangoLayoutIter *iter,
   if (iter->run)
     iter->ltr = (iter->run->item->analysis.level % 2) == 0;
   else
-    iter->ltr = TRUE;
+    iter->ltr = true;
 
   iter->cluster_start = 0;
   iter->cluster_x = iter->run_x;
@@ -7935,13 +7935,13 @@ pango_layout_iter_get_line_readonly (PangoLayoutIter *iter)
  *
  * Determines whether @iter is on the last line of the layout.
  *
- * Returns: %TRUE if @iter is on the last line
+ * Returns: %true if @iter is on the last line
  */
-gboolean
+bool
 pango_layout_iter_at_last_line (PangoLayoutIter *iter)
 {
   if (ITER_IS_INVALID (iter))
-    return FALSE;
+    return false;
 
   return iter->line_index == iter->layout->line_count - 1;
 }
@@ -7966,7 +7966,7 @@ pango_layout_iter_get_layout (PangoLayoutIter *iter)
   return iter->layout;
 }
 
-static gboolean
+static bool
 line_is_terminated (PangoLayoutIter *iter)
 {
   /* There is a real terminator at the end of each paragraph other
@@ -7976,23 +7976,23 @@ line_is_terminated (PangoLayoutIter *iter)
     {
       PangoLayoutLine *next_line = iter->line_list_link->next->data;
       if (next_line->is_paragraph_start)
-        return TRUE;
+        return true;
     }
 
-  return FALSE;
+  return false;
 }
 
 /* Moves to the next non-empty line. If @include_terminators
  * is set, a line with just an explicit paragraph separator
  * is considered non-empty.
  */
-static gboolean
+static bool
 next_nonempty_line (PangoLayoutIter *iter,
-                    gboolean         include_terminators)
+                    bool         include_terminators)
 {
-  gboolean result;
+  bool result;
 
-  while (TRUE)
+  while (true)
     {
       result = pango_layout_iter_next_line (iter);
       if (!result)
@@ -8012,13 +8012,13 @@ next_nonempty_line (PangoLayoutIter *iter,
  * is set, the trailing run at the end of a line with an explicit
  * paragraph separator is considered non-empty.
  */
-static gboolean
+static bool
 next_nonempty_run (PangoLayoutIter *iter,
-                    gboolean         include_terminators)
+                    bool         include_terminators)
 {
-  gboolean result;
+  bool result;
 
-  while (TRUE)
+  while (true)
     {
       result = pango_layout_iter_next_run (iter);
       if (!result)
@@ -8038,15 +8038,15 @@ next_nonempty_run (PangoLayoutIter *iter,
  * is set, includes the fake runs/clusters for empty lines.
  * (But not positions introduced by line wrapping).
  */
-static gboolean
+static bool
 next_cluster_internal (PangoLayoutIter *iter,
-                       gboolean         include_terminators)
+                       bool         include_terminators)
 {
   PangoGlyphString *gs;
   int               next_start;
 
   if (ITER_IS_INVALID (iter))
-    return FALSE;
+    return false;
 
   if (iter->run == NULL)
     return next_nonempty_line (iter, include_terminators);
@@ -8064,7 +8064,7 @@ next_cluster_internal (PangoLayoutIter *iter,
       iter->cluster_x += iter->cluster_width;
       update_cluster(iter, gs->log_clusters[iter->cluster_start]);
 
-      return TRUE;
+      return true;
     }
 }
 
@@ -8074,17 +8074,17 @@ next_cluster_internal (PangoLayoutIter *iter,
  *
  * Moves @iter forward to the next character in visual order.
  *
- * If @iter was already at the end of the layout, returns %FALSE.
+ * If @iter was already at the end of the layout, returns %false.
  *
  * Returns: whether motion was possible
  */
-gboolean
+bool
 pango_layout_iter_next_char (PangoLayoutIter *iter)
 {
   const char *text;
 
   if (ITER_IS_INVALID (iter))
-    return FALSE;
+    return false;
 
   if (iter->run == NULL)
     {
@@ -8094,15 +8094,15 @@ pango_layout_iter_next_char (PangoLayoutIter *iter)
           iter->character_position == 0)
         {
           iter->character_position++;
-          return TRUE;
+          return true;
         }
 
-      return next_nonempty_line (iter, TRUE);
+      return next_nonempty_line (iter, true);
     }
 
   iter->character_position++;
   if (iter->character_position >= iter->cluster_num_chars)
-    return next_cluster_internal (iter, TRUE);
+    return next_cluster_internal (iter, true);
 
   text = iter->layout->text;
   if (iter->ltr)
@@ -8110,7 +8110,7 @@ pango_layout_iter_next_char (PangoLayoutIter *iter)
   else
     iter->index = pb_utf8_prev_char (text + iter->index) - text;
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -8119,14 +8119,14 @@ pango_layout_iter_next_char (PangoLayoutIter *iter)
  *
  * Moves @iter forward to the next cluster in visual order.
  *
- * If @iter was already at the end of the layout, returns %FALSE.
+ * If @iter was already at the end of the layout, returns %false.
  *
  * Returns: whether motion was possible
  */
-gboolean
+bool
 pango_layout_iter_next_cluster (PangoLayoutIter *iter)
 {
-  return next_cluster_internal (iter, FALSE);
+  return next_cluster_internal (iter, false);
 }
 
 /**
@@ -8135,18 +8135,18 @@ pango_layout_iter_next_cluster (PangoLayoutIter *iter)
  *
  * Moves @iter forward to the next run in visual order.
  *
- * If @iter was already at the end of the layout, returns %FALSE.
+ * If @iter was already at the end of the layout, returns %false.
  *
  * Returns: whether motion was possible
  */
-gboolean
+bool
 pango_layout_iter_next_run (PangoLayoutIter *iter)
 {
   int next_run_start; /* byte index */
   PangoSList *next_link;
 
   if (ITER_IS_INVALID (iter))
-    return FALSE;
+    return false;
 
   if (iter->run == NULL)
     return pango_layout_iter_next_line (iter);
@@ -8171,7 +8171,7 @@ pango_layout_iter_next_run (PangoLayoutIter *iter)
 
   update_run (iter, next_run_start);
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -8180,22 +8180,22 @@ pango_layout_iter_next_run (PangoLayoutIter *iter)
  *
  * Moves @iter forward to the start of the next line.
  *
- * If @iter is already on the last line, returns %FALSE.
+ * If @iter is already on the last line, returns %false.
  *
  * Returns: whether motion was possible
  */
-gboolean
+bool
 pango_layout_iter_next_line (PangoLayoutIter *iter)
 {
   PangoSList *next_link;
 
   if (ITER_IS_INVALID (iter))
-    return FALSE;
+    return false;
 
   next_link = iter->line_list_link->next;
 
   if (next_link == NULL)
-    return FALSE;
+    return false;
 
   iter->line_list_link = next_link;
 
@@ -8216,7 +8216,7 @@ pango_layout_iter_next_line (PangoLayoutIter *iter)
 
   update_run (iter, iter->line->start_index);
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -8371,7 +8371,7 @@ pango_layout_iter_get_run_extents (PangoLayoutIter *iter,
         {
           PangoRectangle r;
 
-          pango_layout_get_empty_extents_and_height_at_index (iter->layout, 0, &r, FALSE, NULL);
+          pango_layout_get_empty_extents_and_height_at_index (iter->layout, 0, &r, false, NULL);
 
           if (ink_rect)
             *ink_rect = r;

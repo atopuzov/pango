@@ -89,7 +89,7 @@ pango_color_free (PangoColor *color)
  *
  * Since: 1.16
  */
-gchar *
+char *
 pango_color_to_string (const PangoColor *color)
 {
   pb_return_val_if_fail (color != NULL, NULL);
@@ -153,25 +153,25 @@ pango_color_to_string (const PangoColor *color)
 static int
 compare_xcolor_entries (const void *a, const void *b)
 {
-  const guchar *s1 = (const guchar *) a;
-  const guchar *s2 = (const guchar *) (color_names + ((const ColorEntry *) b)->name_offset);
+  const unsigned char *s1 = (const unsigned char *) a;
+  const unsigned char *s2 = (const unsigned char *) (color_names + ((const ColorEntry *) b)->name_offset);
 
   while (*s1 && *s2)
     {
       int c1, c2;
       while (*s1 == ' ') s1++;
       while (*s2 == ' ') s1++;
-      c1 = (gint)(guchar) TOLOWER (*s1);
-      c2 = (gint)(guchar) TOLOWER (*s2);
+      c1 = (int)(unsigned char) TOLOWER (*s1);
+      c2 = (int)(unsigned char) TOLOWER (*s2);
       if (c1 != c2)
         return (c1 - c2);
       s1++; s2++;
     }
 
-  return ((gint) *s1) - ((gint) *s2);
+  return ((int) *s1) - ((int) *s2);
 }
 
-static gboolean
+static bool
 find_color(const char *name,
 	   PangoColor *color)
 {
@@ -181,7 +181,7 @@ find_color(const char *name,
 		   sizeof (ColorEntry),
 		   compare_xcolor_entries);
   if (found == NULL)
-    return FALSE;
+    return false;
 
   if (color)
     {
@@ -190,10 +190,10 @@ find_color(const char *name,
       color->blue = (found->blue * 65535) / 255;
     }
 
-  return TRUE;
+  return true;
 }
 
-static gboolean
+static bool
 hex (const char *spec,
     int len,
     unsigned int *c)
@@ -204,8 +204,8 @@ hex (const char *spec,
     if (pb_ascii_isxdigit (*spec))
       *c = (*c << 4) | pb_ascii_xdigit_value (*spec);
     else
-      return FALSE;
-  return TRUE;
+      return false;
+  return true;
 }
 
 
@@ -232,17 +232,17 @@ hex (const char *spec,
  * component is found in @spec, @alpha is set to 0xffff (for a
  * solid color).
  *
- * Return value: %TRUE if parsing of the specifier succeeded,
- *   otherwise %FALSE
+ * Return value: %true if parsing of the specifier succeeded,
+ *   otherwise %false
  *
  * Since: 1.46
  */
-gboolean
+bool
 pango_color_parse_with_alpha (PangoColor *color,
-                              guint16    *alpha,
+                              uint16_t    *alpha,
                               const char *spec)
 {
-  pb_return_val_if_fail (spec != NULL, FALSE);
+  pb_return_val_if_fail (spec != NULL, false);
 
   if (alpha)
     *alpha = 0xffff;
@@ -251,7 +251,7 @@ pango_color_parse_with_alpha (PangoColor *color,
     {
       size_t len;
       unsigned int r, g, b, a;
-      gboolean has_alpha;
+      bool has_alpha;
 
       spec++;
       len = strlen (spec);
@@ -262,25 +262,25 @@ pango_color_parse_with_alpha (PangoColor *color,
         case 9:
         case 12:
           len /= 3;
-          has_alpha = FALSE;
+          has_alpha = false;
           break;
         case 4:
         case 8:
         case 16:
           if (!alpha)
-            return FALSE;
+            return false;
           len /= 4;
-          has_alpha = TRUE;
+          has_alpha = true;
           break;
         default:
-          return FALSE;
+          return false;
         }
 
       if (!hex (spec, len, &r) ||
           !hex (spec + len, len, &g) ||
           !hex (spec + len * 2, len, &b) ||
           (has_alpha && !hex (spec + len * 3, len, &a)))
-        return FALSE;
+        return false;
 
       if (color)
         {
@@ -315,9 +315,9 @@ pango_color_parse_with_alpha (PangoColor *color,
   else
     {
       if (!find_color (spec, color))
-        return FALSE;
+        return false;
     }
-  return TRUE;
+  return true;
 }
 
 /**
@@ -336,10 +336,10 @@ pango_color_parse_with_alpha (PangoColor *color,
  * of the color, respectively. (White in the four forms is
  * `#fff`, `#ffffff`, `#fffffffff` and `#ffffffffffff`.)
  *
- * Return value: %TRUE if parsing of the specifier succeeded,
- *   otherwise %FALSE
+ * Return value: %true if parsing of the specifier succeeded,
+ *   otherwise %false
  */
-gboolean
+bool
 pango_color_parse (PangoColor *color,
                    const char *spec)
 {

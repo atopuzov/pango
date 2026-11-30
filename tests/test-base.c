@@ -408,7 +408,11 @@ test_lists (void)
   g_assert_cmpuint (pb_list_length (d), ==, 4);
   for (int i = 0; i < 4; i++)
     {
-      g_assert_cmpint (PB_PTR_TO_INT (g_list_nth_data (d, i)), ==, i);
+      PangoList *nth = d;
+
+      for (int k = 0; k < i; k++)
+        nth = nth->next;
+      g_assert_cmpint (PB_PTR_TO_INT (nth->data), ==, i);
     }
   d = pb_list_reverse (d);
   g_assert_cmpint (PB_PTR_TO_INT (d->data), ==, 3);

@@ -22,35 +22,37 @@
 #ifndef __PANGO_UTILS_H__
 #define __PANGO_UTILS_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <stdio.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 #include <pango/pango-font.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /* Functions for parsing textual representations
- * of PangoFontDescription fields. They return TRUE if the input string
+ * of PangoFontDescription fields. They return true if the input string
  * contains a valid value, which then has been assigned to the corresponding
- * field in the PangoFontDescription. If the warn parameter is TRUE,
+ * field in the PangoFontDescription. If the warn parameter is true,
  * a warning is printed (with g_warning) if the string does not
  * contain a valid value.
  */
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_parse_style   (const char   *str,
+bool pango_parse_style   (const char   *str,
 			      PangoStyle   *style,
-			      gboolean      warn);
+			      bool      warn);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_parse_variant (const char   *str,
+bool pango_parse_variant (const char   *str,
 			      PangoVariant *variant,
-			      gboolean      warn);
+			      bool      warn);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_parse_weight  (const char   *str,
+bool pango_parse_weight  (const char   *str,
 			      PangoWeight  *weight,
-			      gboolean      warn);
+			      bool      warn);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_parse_stretch (const char   *str,
+bool pango_parse_stretch (const char   *str,
 			      PangoStretch *stretch,
-			      gboolean      warn);
+			      bool      warn);
 
 
 /* Hint line position and thickness.
@@ -62,7 +64,7 @@ void pango_quantize_line_geometry (int *thickness,
 /* A routine from fribidi that we either wrap or provide ourselves.
  */
 PANGO_AVAILABLE_IN_1_4
-guint8 * pango_log2vis_get_embedding_levels (const gchar    *text,
+uint8_t * pango_log2vis_get_embedding_levels (const char    *text,
 					     int             length,
 					     PangoDirection *pbase_dir);
 
@@ -70,7 +72,7 @@ guint8 * pango_log2vis_get_embedding_levels (const gchar    *text,
  * normally.
  */
 PANGO_AVAILABLE_IN_1_10
-gboolean pango_is_zero_width (gunichar ch) G_GNUC_CONST;
+bool pango_is_zero_width (uint32_t ch) PANGO_GNUC_CONST;
 
 PANGO_AVAILABLE_IN_ALL
 void     pango_find_paragraph_boundary (const char *text,
@@ -143,18 +145,18 @@ void     pango_find_paragraph_boundary (const char *text,
 
 /* Return encoded version of Pango at run-time */
 PANGO_AVAILABLE_IN_1_16
-int pango_version (void) G_GNUC_CONST;
+int pango_version (void) PANGO_GNUC_CONST;
 
 /* Return run-time Pango version as an string */
 PANGO_AVAILABLE_IN_1_16
-const char * pango_version_string (void) G_GNUC_CONST;
+const char * pango_version_string (void) PANGO_GNUC_CONST;
 
 /* Check that run-time Pango is as new as required */
 PANGO_AVAILABLE_IN_1_16
 const char * pango_version_check (int required_major,
                                   int required_minor,
-                                  int required_micro) G_GNUC_CONST;
+                                  int required_micro) PANGO_GNUC_CONST;
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_UTILS_H__ */

@@ -54,13 +54,13 @@
 #include "pango-emoji-private.h"
 #include "pango-emoji-table.h"
 
-static inline gboolean
-bsearch_interval (gunichar              c,
+static inline bool
+bsearch_interval (uint32_t              c,
                   const struct Interval table[],
-                  guint                 n)
+                  unsigned int                 n)
 {
-  guint lower = 0;
-  guint upper = n - 1;
+  unsigned int lower = 0;
+  unsigned int upper = n - 1;
 
   while (lower <= upper)
     {
@@ -71,15 +71,15 @@ bsearch_interval (gunichar              c,
       else if (c > table[mid].end)
         lower = mid + 1;
       else
-        return TRUE;
+        return true;
     }
 
-  return FALSE;
+  return false;
 }
 
 #define DEFINE_pango_Is_(name) \
-static inline gboolean \
-_pango_Is_##name (gunichar ch) \
+static inline bool \
+_pango_Is_##name (uint32_t ch) \
 { \
   return ch >= _pango_##name##_table[0].start && \
          bsearch_interval (ch, \
@@ -93,32 +93,32 @@ DEFINE_pango_Is_(Emoji_Modifier)
 DEFINE_pango_Is_(Emoji_Modifier_Base)
 DEFINE_pango_Is_(Extended_Pictographic)
 
-gboolean
-_pango_Is_Emoji_Base_Character (gunichar ch)
+bool
+_pango_Is_Emoji_Base_Character (uint32_t ch)
 {
 	return _pango_Is_Emoji (ch);
 }
 
-gboolean
-_pango_Is_Emoji_Extended_Pictographic (gunichar ch)
+bool
+_pango_Is_Emoji_Extended_Pictographic (uint32_t ch)
 {
 	return _pango_Is_Extended_Pictographic (ch);
 }
 
-static inline gboolean
-_pango_Is_Emoji_Emoji_Default (gunichar ch)
+static inline bool
+_pango_Is_Emoji_Emoji_Default (uint32_t ch)
 {
   return _pango_Is_Emoji_Presentation (ch);
 }
 
-static inline gboolean
-_pango_Is_Emoji_Keycap_Base (gunichar ch)
+static inline bool
+_pango_Is_Emoji_Keycap_Base (uint32_t ch)
 {
   return (ch >= '0' && ch <= '9') || ch == '#' || ch == '*';
 }
 
-static inline gboolean
-_pango_Is_Regional_Indicator (gunichar ch)
+static inline bool
+_pango_Is_Regional_Indicator (uint32_t ch)
 {
   return (ch >= 0x1F1E6 && ch <= 0x1F1FF);
 }
@@ -151,7 +151,7 @@ enum PangoEmojiScannerCategory {
 };
 
 static inline unsigned char
-_pango_EmojiSegmentationCategory (gunichar codepoint)
+_pango_EmojiSegmentationCategory (uint32_t codepoint)
 {
   /* Specific ones first. */
   if (('a' <= codepoint && codepoint <= 'z') ||
@@ -238,8 +238,8 @@ _pango_emoji_iter_init (PangoEmojiIter *iter,
     iter->text_end = text + length;
   else
     iter->text_end = text + strlen (text);
-  iter->is_emoji = FALSE;
-  iter->has_vs = FALSE;
+  iter->is_emoji = false;
+  iter->has_vs = false;
 
   iter->types = types;
   iter->n_chars = n_chars;
@@ -257,7 +257,7 @@ _pango_emoji_iter_fini (PangoEmojiIter *iter)
     pb_free (iter->types);
 }
 
-gboolean
+bool
 _pango_emoji_iter_next (PangoEmojiIter *iter)
 {
   unsigned int old_cursor, cursor;
@@ -265,7 +265,7 @@ _pango_emoji_iter_next (PangoEmojiIter *iter)
   bool has_vs;
 
   if (iter->end >= iter->text_end)
-    return FALSE;
+    return false;
 
   iter->start = iter->end;
 
@@ -293,7 +293,7 @@ _pango_emoji_iter_next (PangoEmojiIter *iter)
 
   iter->end = pb_utf8_offset_to_pointer (iter->start, iter->cursor - old_cursor);
 
-  return TRUE;
+  return true;
 }
 
 

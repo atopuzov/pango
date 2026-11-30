@@ -40,7 +40,7 @@ struct _PangoCairoFcFontMapClass
   PangoCairoFontMapIface cairo_iface;
 };
 
-static guint
+static unsigned int
 pango_cairo_fc_font_map_get_serial (PangoFontMap *fontmap)
 {
   PangoCairoFcFontMap *cffontmap = (PangoCairoFcFontMap *) (fontmap);
@@ -140,39 +140,39 @@ pango_cairo_fc_font_map_get_resolution_fc (PangoFcFontMap *fcfontmap,
   return dpi;
 }
 
-static gconstpointer
+static const void *
 pango_cairo_fc_font_map_context_key_get (PangoFcFontMap *fcfontmap PB_UNUSED,
 					 PangoContext   *context)
 {
   return _pango_cairo_context_get_merged_font_options (context);
 }
 
-static gpointer
+static void *
 pango_cairo_fc_font_map_context_key_copy (PangoFcFontMap *fcfontmap PB_UNUSED,
-					  gconstpointer   key)
+					  const void *   key)
 {
   return cairo_font_options_copy (key);
 }
 
 static void
 pango_cairo_fc_font_map_context_key_free (PangoFcFontMap *fcfontmap PB_UNUSED,
-					  gpointer        key)
+					  void *        key)
 {
   cairo_font_options_destroy (key);
 }
 
 
-static guint32
+static uint32_t
 pango_cairo_fc_font_map_context_key_hash (PangoFcFontMap *fcfontmap PB_UNUSED,
-					  gconstpointer        key)
+					  const void *        key)
 {
-  return (guint32)cairo_font_options_hash (key);
+  return (uint32_t)cairo_font_options_hash (key);
 }
 
-static gboolean
+static bool
 pango_cairo_fc_font_map_context_key_equal (PangoFcFontMap *fcfontmap PB_UNUSED,
-					   gconstpointer   key_a,
-					   gconstpointer   key_b)
+					   const void *   key_a,
+					   const void *   key_b)
 {
   return cairo_font_options_equal (key_a, key_b);
 }

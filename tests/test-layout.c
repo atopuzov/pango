@@ -41,7 +41,7 @@ generate_font_map (void)
   FcConfig *config;
   PangoFontMap *map;
   char *path;
-  gsize len;
+  size_t len;
   char *conf;
 
   map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
@@ -49,9 +49,9 @@ generate_font_map (void)
   config = FcConfigCreate ();
 
   path = g_build_filename (opt_fonts, "fonts.conf", NULL);
-  g_file_get_contents (path, &conf, &len, NULL);
+  test_get_file_contents (path, &conf, &len, NULL);
 
-  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, TRUE))
+  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
     g_error ("Failed to parse fontconfig configuration");
 
   g_free (conf);
@@ -84,17 +84,17 @@ strip_shape_flags (hb_blob_t *bytes)
 }
 
 static void
-test_layout (gconstpointer d)
+test_layout (const void * d)
 {
   hb_blob_t *filtered_orig;
   hb_blob_t *filtered_bytes;
   const char *filename = d;
   PangoFontMap *fontmap;
-  GError *error = NULL;
+  PangoError *error = NULL;
   char *diff;
   hb_blob_t *bytes;
   char *contents;
-  gsize length;
+  size_t length;
   hb_blob_t *orig;
   PangoContext *context;
   PangoLayout *layout;
@@ -119,13 +119,13 @@ test_layout (gconstpointer d)
       return;
     }
 
-  g_file_get_contents (filename, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (filename, &contents, &length, &error);
+  pango_assert_no_error (error);
   orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
 
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
@@ -136,7 +136,7 @@ test_layout (gconstpointer d)
   filtered_orig = strip_shape_flags (orig);
   filtered_bytes = strip_shape_flags (bytes);
   diff = diff_bytes (filtered_orig, filtered_bytes, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   hb_blob_destroy (filtered_bytes);
   hb_blob_destroy (filtered_orig);
@@ -169,8 +169,8 @@ generate_expected_output (const char *path)
 {
   PangoFontMap *fontmap;
   char *contents;
-  gsize length;
-  GError *error = NULL;
+  size_t length;
+  PangoError *error = NULL;
   hb_blob_t *orig;
   hb_blob_t *bytes;
   PangoContext *context;
@@ -178,12 +178,12 @@ generate_expected_output (const char *path)
 
   fontmap = generate_font_map ();
 
-  g_file_get_contents (path, &contents, &length, &error);
-  g_assert_no_error (error);
+  test_get_file_contents (path, &contents, &length, &error);
+  pango_assert_no_error (error);
   orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, g_free);
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_deserialize (context, orig, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
 
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
@@ -202,8 +202,8 @@ main (int argc, char *argv[])
 {
   int result = 0;
   GDir *dir;
-  GError *error = NULL;
-  const gchar *name;
+  PangoError *error = NULL;
+  const char *name;
   char *path;
   GOptionContext *option_context;
   GOptionEntry entries[] = {
@@ -214,12 +214,16 @@ main (int argc, char *argv[])
   setlocale (LC_ALL, "");
   option_context = g_option_context_new ("");
   g_option_context_add_main_entries (option_context, entries, NULL);
-  g_option_context_set_ignore_unknown_options (option_context, TRUE);
-  if (!g_option_context_parse (option_context, &argc, &argv, &error))
-    {
-      g_error ("failed to parse options: %s", error->message);
-      return 1;
-    }
+  g_option_context_set_ignore_unknown_options (option_context, true);
+  {
+    GError *gerror = NULL;
+
+    if (!g_option_context_parse (option_context, &argc, &argv, &gerror))
+      {
+        g_error ("failed to parse options: %s", gerror->message);
+        return 1;
+      }
+  }
   g_option_context_free (option_context);
 
   /* allow to easily generate expected output for new test cases */
@@ -235,9 +239,9 @@ main (int argc, char *argv[])
     opt_fonts = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
 
   path = g_test_build_filename (G_TEST_DIST, "layouts", NULL);
-  dir = g_dir_open (path, 0, &error);
+  dir = test_dir_open (path, &error);
   g_free (path);
-  g_assert_no_error (error);
+  pango_assert_no_error (error);
   while ((name = g_dir_read_name (dir)) != NULL)
     {
       if (!g_str_has_suffix (name, ".layout"))

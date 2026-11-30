@@ -22,10 +22,11 @@
 #ifndef __PANGO_MATRIX_H__
 #define __PANGO_MATRIX_H__
 
-#include <glib.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
+#include <pango/pango-version-macros.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoMatrix    PangoMatrix;
 
@@ -113,14 +114,14 @@ PANGO_AVAILABLE_IN_1_16
 void pango_matrix_transform_pixel_rectangle (const PangoMatrix *matrix,
 					     PangoRectangle    *rect);
 PANGO_AVAILABLE_IN_1_12
-double pango_matrix_get_font_scale_factor (const PangoMatrix *matrix) G_GNUC_PURE;
+double pango_matrix_get_font_scale_factor (const PangoMatrix *matrix) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_38
 void pango_matrix_get_font_scale_factors (const PangoMatrix *matrix,
 					  double *xscale, double *yscale);
 PANGO_AVAILABLE_IN_1_50
-double pango_matrix_get_slant_ratio (const PangoMatrix *matrix) G_GNUC_PURE;
+double pango_matrix_get_slant_ratio (const PangoMatrix *matrix) PANGO_GNUC_PURE;
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_MATRIX_H__ */

@@ -1,3 +1,4 @@
+#include <glib.h>
 #include <stdlib.h>
 #include <string.h>
 #include <pango/pango.h>
@@ -42,8 +43,8 @@ draw (cairo_t *cr, PangoLayout *layout, unsigned int i)
   pango_cairo_show_layout (cr, layout);
 }
 
-static gpointer
-thread_func (gpointer data)
+static void *
+thread_func (void * data)
 {
   cairo_surface_t *surface = data;
   PangoLayout *layout;

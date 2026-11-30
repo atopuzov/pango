@@ -35,12 +35,6 @@
 
 /* {{{ Error handling */
 
-PbQuark
-pango_layout_deserialize_error_quark (void)
-{
-  return pb_quark_from_static_string ("pango-layout-deserialize-error-quark");
-}
-
 /* }}} */
 /* {{{ Enum names */
 
@@ -548,35 +542,35 @@ add_log_attrs (GtkJsonPrinter *printer,
     {
       gtk_json_printer_start_object (printer, NULL);
       if (log_attrs[i].is_line_break)
-        gtk_json_printer_add_boolean (printer, "line-break", TRUE);
+        gtk_json_printer_add_boolean (printer, "line-break", true);
       if (log_attrs[i].is_mandatory_break)
-        gtk_json_printer_add_boolean (printer, "mandatory-break", TRUE);
+        gtk_json_printer_add_boolean (printer, "mandatory-break", true);
       if (log_attrs[i].is_char_break)
-        gtk_json_printer_add_boolean (printer, "char-break", TRUE);
+        gtk_json_printer_add_boolean (printer, "char-break", true);
       if (log_attrs[i].is_white)
-        gtk_json_printer_add_boolean (printer, "white", TRUE);
+        gtk_json_printer_add_boolean (printer, "white", true);
       if (log_attrs[i].is_cursor_position)
-        gtk_json_printer_add_boolean (printer, "cursor-position", TRUE);
+        gtk_json_printer_add_boolean (printer, "cursor-position", true);
       if (log_attrs[i].is_word_start)
-        gtk_json_printer_add_boolean (printer, "word-start", TRUE);
+        gtk_json_printer_add_boolean (printer, "word-start", true);
       if (log_attrs[i].is_word_end)
-        gtk_json_printer_add_boolean (printer, "word-end", TRUE);
+        gtk_json_printer_add_boolean (printer, "word-end", true);
       if (log_attrs[i].is_sentence_boundary)
-        gtk_json_printer_add_boolean (printer, "sentence-boundary", TRUE);
+        gtk_json_printer_add_boolean (printer, "sentence-boundary", true);
       if (log_attrs[i].is_sentence_start)
-        gtk_json_printer_add_boolean (printer, "sentence-start", TRUE);
+        gtk_json_printer_add_boolean (printer, "sentence-start", true);
       if (log_attrs[i].is_sentence_end)
-        gtk_json_printer_add_boolean (printer, "sentence-end", TRUE);
+        gtk_json_printer_add_boolean (printer, "sentence-end", true);
       if (log_attrs[i].backspace_deletes_character)
-        gtk_json_printer_add_boolean (printer, "backspace-deletes-character", TRUE);
+        gtk_json_printer_add_boolean (printer, "backspace-deletes-character", true);
       if (log_attrs[i].is_expandable_space)
-        gtk_json_printer_add_boolean (printer, "expandable-space", TRUE);
+        gtk_json_printer_add_boolean (printer, "expandable-space", true);
       if (log_attrs[i].is_word_boundary)
-        gtk_json_printer_add_boolean (printer, "word-boundary", TRUE);
+        gtk_json_printer_add_boolean (printer, "word-boundary", true);
       if (log_attrs[i].break_inserts_hyphen)
-        gtk_json_printer_add_boolean (printer, "break-inserts-hyphen", TRUE);
+        gtk_json_printer_add_boolean (printer, "break-inserts-hyphen", true);
       if (log_attrs[i].break_removes_preceding)
-        gtk_json_printer_add_boolean (printer, "break-removes-preceding", TRUE);
+        gtk_json_printer_add_boolean (printer, "break-removes-preceding", true);
       gtk_json_printer_end (printer);
     }
 
@@ -594,7 +588,7 @@ add_font (GtkJsonPrinter *printer,
   hb_face_t *face;
   hb_blob_t *blob;
   const char *data;
-  guint length;
+  unsigned int length;
   const int *coords;
   hb_feature_t features[32];
   PangoMatrix matrix;
@@ -622,7 +616,7 @@ add_font (GtkJsonPrinter *printer,
   coords = hb_font_get_var_coords_normalized (hb_font, &length);
   if (length > 0)
     {
-      guint count;
+      unsigned int count;
       hb_ot_var_axis_info_t *axes;
 
       count = hb_ot_var_get_axis_count (face);
@@ -739,16 +733,16 @@ add_run (GtkJsonPrinter *printer,
         gtk_json_printer_add_integer (printer, "y-offset", run->glyphs->glyphs[i].geometry.y_offset);
 
       if (run->glyphs->glyphs[i].attr.is_cluster_start)
-        gtk_json_printer_add_boolean (printer, "is-cluster-start", TRUE);
+        gtk_json_printer_add_boolean (printer, "is-cluster-start", true);
 
       if (run->glyphs->glyphs[i].attr.is_color)
-        gtk_json_printer_add_boolean (printer, "is-color", TRUE);
+        gtk_json_printer_add_boolean (printer, "is-color", true);
 
       if (run->glyphs->glyphs[i].attr.unsafe_to_break)
-        gtk_json_printer_add_boolean (printer, "unsafe-to-break", TRUE);
+        gtk_json_printer_add_boolean (printer, "unsafe-to-break", true);
 
       if (run->glyphs->glyphs[i].attr.unsafe_to_concat)
-        gtk_json_printer_add_boolean (printer, "unsafe-to-concat", TRUE);
+        gtk_json_printer_add_boolean (printer, "unsafe-to-concat", true);
 
       gtk_json_printer_add_integer (printer, "log-cluster", run->glyphs->log_clusters[i]);
 
@@ -842,16 +836,16 @@ layout_to_json (GtkJsonPrinter            *printer,
   add_tab_array (printer, layout->tabs);
 
   if (layout->justify)
-    gtk_json_printer_add_boolean (printer, "justify", TRUE);
+    gtk_json_printer_add_boolean (printer, "justify", true);
 
   if (layout->justify_last_line)
-    gtk_json_printer_add_boolean (printer, "justify-last-line", TRUE);
+    gtk_json_printer_add_boolean (printer, "justify-last-line", true);
 
   if (layout->single_paragraph)
-    gtk_json_printer_add_boolean (printer, "single-paragraph", TRUE);
+    gtk_json_printer_add_boolean (printer, "single-paragraph", true);
 
   if (!layout->auto_dir)
-    gtk_json_printer_add_boolean (printer, "auto-dir", FALSE);
+    gtk_json_printer_add_boolean (printer, "auto-dir", false);
 
   if (layout->alignment != PANGO_ALIGN_LEFT)
     gtk_json_printer_add_string (printer, "alignment", alignment_names[layout->alignment]);
@@ -886,7 +880,7 @@ layout_to_json (GtkJsonPrinter            *printer,
 static void
 gstring_write (GtkJsonPrinter *printer,
                const char     *s,
-               gpointer        data)
+               void *        data)
 {
   PbString *str = data;
   pb_string_append (str, s);
@@ -1168,8 +1162,8 @@ json_to_attribute (GtkJsonParser *parser)
 {
   PangoAttribute *attr = NULL;
   PangoAttrType type = PANGO_ATTR_INVALID;
-  guint start = PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING;
-  guint end = PANGO_ATTR_INDEX_TO_TEXT_END;
+  unsigned int start = PANGO_ATTR_INDEX_FROM_TEXT_BEGINNING;
+  unsigned int end = PANGO_ATTR_INDEX_TO_TEXT_END;
 
   gtk_json_parser_start_object (parser);
 
@@ -1251,7 +1245,7 @@ json_parser_fill_tabs (GtkJsonParser *parser,
     {
       int pos = 0;
       PangoTabAlign align = PANGO_TAB_LEFT;
-      gunichar ch = 0;
+      uint32_t ch = 0;
 
       if (gtk_json_parser_get_node (parser) == GTK_JSON_OBJECT)
         {
@@ -1518,7 +1512,7 @@ json_parser_fill_layout (GtkJsonParser               *parser,
 
         case LAYOUT_TABS:
           {
-            PangoTabArray *tabs = pango_tab_array_new (0, FALSE);
+            PangoTabArray *tabs = pango_tab_array_new (0, false);
             json_parser_fill_tab_array (parser, tabs);
             pango_layout_set_tabs (layout, tabs);
             pango_tab_array_free (tabs);
@@ -1658,7 +1652,7 @@ pango_layout_serialize (PangoLayout               *layout,
   PbString *str;
   GtkJsonPrinter *printer;
   char *data;
-  gsize size;
+  size_t size;
 
   pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), NULL);
 
@@ -1672,7 +1666,7 @@ pango_layout_serialize (PangoLayout               *layout,
   pb_string_append_c (str, '\n');
 
   size = str->len;
-  data = pb_string_free (str, FALSE);
+  data = pb_string_free (str, false);
 
   return hb_blob_create (data, (unsigned int) size, HB_MEMORY_MODE_WRITABLE, data, pb_free);
 }
@@ -1694,24 +1688,24 @@ pango_layout_serialize (PangoLayout               *layout,
  * It is mostly intended for use inside a debugger to quickly dump
  * a layout to a file for later inspection.
  *
- * Returns: %TRUE if saving was successful
+ * Returns: %true if saving was successful
  *
  * Since: 1.50
  */
-gboolean
+bool
 pango_layout_write_to_file (PangoLayout                *layout,
                             PangoLayoutSerializeFlags   flags,
                             const char                 *filename,
                             PangoError                    **error)
 {
   hb_blob_t *bytes;
-  gboolean result;
+  bool result;
   unsigned int length;
   const char *contents;
 
-  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), FALSE);
-  pb_return_val_if_fail (filename != NULL, FALSE);
-  pb_return_val_if_fail (error == NULL || *error == NULL, FALSE);
+  pb_return_val_if_fail (PANGO_IS_LAYOUT (layout), false);
+  pb_return_val_if_fail (filename != NULL, false);
+  pb_return_val_if_fail (error == NULL || *error == NULL, false);
 
   bytes = pango_layout_serialize (layout, flags);
   contents = hb_blob_get_data (bytes, &length);
@@ -1762,7 +1756,7 @@ pango_layout_deserialize (PangoContext                 *context,
 
   if (parser_error)
     {
-      gsize start, end;
+      size_t start, end;
       int code;
 
       gtk_json_parser_get_error_offset (parser, &start, &end);
@@ -1809,7 +1803,7 @@ pango_font_serialize (PangoFont *font)
   PbString *str;
   GtkJsonPrinter *printer;
   char *data;
-  gsize size;
+  size_t size;
 
   pb_return_val_if_fail (PANGO_IS_FONT (font), NULL);
 
@@ -1821,7 +1815,7 @@ pango_font_serialize (PangoFont *font)
   gtk_json_printer_free (printer);
 
   size = str->len;
-  data = pb_string_free (str, FALSE);
+  data = pb_string_free (str, false);
 
   return hb_blob_create (data, (unsigned int) size, HB_MEMORY_MODE_WRITABLE, data, pb_free);
 }

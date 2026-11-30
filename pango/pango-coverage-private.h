@@ -22,10 +22,12 @@
 #ifndef __PANGO_COVERAGE_PRIVATE_H__
 #define __PANGO_COVERAGE_PRIVATE_H__
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
+
+#include <pango/pango-version-macros.h>
 #include <pango-coverage.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_COVERAGE              (pango_coverage_get_type ())
 #define PANGO_COVERAGE(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_COVERAGE, PangoCoverage))
@@ -57,6 +59,6 @@ struct _PangoCoverageClass
   PangoCoverage *    (* copy) (PangoCoverage      *coverage);
 };
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_COVERAGE_PRIVATE_H__ */

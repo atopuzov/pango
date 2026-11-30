@@ -57,21 +57,10 @@ typedef enum
    */
 } BreakOpportunity;
 
-#if !GLIB_CHECK_VERSION(2, 87, 0)
-#define PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN (PB_UNICODE_BREAK_VIRAMA + 1)
-
-#define FIX_BREAK_TYPE(bt, wc)                              \
-    do {                                                    \
-        if (wc == 0x058A || wc == 0x05BE || wc == 0x1400 || \
-            wc == 0x2010 || wc == 0x2012 || wc == 0x2013 || \
-            wc == 0x2E17 || wc == 0x2E40 || wc == 0x2E5D || \
-            wc == 0x10D6E || wc == 0x10EAD)                 \
-            bt = PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN;        \
-    } while (0)
-
-#else
+/* The line break tables are for Unicode 17, so they have the break class for the
+ * unambiguous hyphen. Nothing has to be fixed.
+ */
 #define FIX_BREAK_TYPE(bt, wc) do { } while (0)
-#endif
 
 /* need to sync the break range to glib/gunicode.h . */
 #define LAST_BREAK_TYPE PB_UNICODE_BREAK_UNAMBIGUOUS_HYPHEN
@@ -180,17 +169,17 @@ default_break (const char    *text,
    */
 
   /* FIXME one cheesy optimization here would be to memset attrs to 0
-   * before we start, and then never assign %FALSE to anything
+   * before we start, and then never assign %false to anything
    */
 
-  const gchar *next;
-  const gchar *next_next;
-  gint i;
+  const char *next;
+  const char *next_next;
+  int i;
 
-  gunichar prev_wc;
-  gunichar prev_prev_wc;
-  gunichar next_wc;
-  gunichar next_next_wc;
+  uint32_t prev_wc;
+  uint32_t prev_prev_wc;
+  uint32_t next_wc;
+  uint32_t next_next_wc;
 
   JamoType prev_jamo;
 
@@ -217,11 +206,11 @@ default_break (const char    *text,
     GB_RI_Even, /* Meets even number of RI */
   } GraphemeBreakType;
   GraphemeBreakType prev_GB_type = GB_Other;
-  gboolean met_Extended_Pictographic = FALSE;
+  bool met_Extended_Pictographic = false;
 
   /* Rule GB9c */
-  gboolean met_InCB_Consonant = FALSE;
-  gboolean met_InCB_Consonant_Linker = FALSE;
+  bool met_InCB_Consonant = false;
+  bool met_InCB_Consonant_Linker = false;
 
   /* See Word_Break Property Values table of UAX#29 */
   typedef enum
@@ -242,7 +231,7 @@ default_break (const char    *text,
     WB_WSegSpace,
   } WordBreakType;
   WordBreakType prev_prev_WB_type = WB_Other, prev_WB_type = WB_Other;
-  gint prev_WB_i = -1;
+  int prev_WB_i = -1;
 
   /* See Sentence_Break Property Values table of UAX#29 */
   typedef enum
@@ -264,7 +253,7 @@ default_break (const char    *text,
     SB_STerm_Close_Sp,
   } SentenceBreakType;
   SentenceBreakType prev_prev_SB_type = SB_Other, prev_SB_type = SB_Other;
-  gint prev_SB_i = -1;
+  int prev_SB_i = -1;
 
   /* Rule LB25 with Example 7 of Customization */
   typedef enum
@@ -279,21 +268,21 @@ default_break (const char    *text,
   } LineBreakType;
   LineBreakType prev_prev_LB_type PB_UNUSED = LB_Other;
   LineBreakType prev_LB_type = LB_Other;
-  gboolean met_LB15a = FALSE;
-  gint prev_LB_i = -1;
-  gboolean met_Ext_Pict_Unassigned = FALSE;
+  bool met_LB15a = false;
+  int prev_LB_i = -1;
+  bool met_Ext_Pict_Unassigned = false;
 
   WordType current_word_type = WordNone;
-  gunichar last_word_letter = 0;
-  gunichar base_character = 0;
+  uint32_t last_word_letter = 0;
+  uint32_t base_character = 0;
 
-  gint last_sentence_start = -1;
-  gint last_non_space = -1;
+  int last_sentence_start = -1;
+  int last_non_space = -1;
 
-  gboolean prev_space_or_hyphen;
+  bool prev_space_or_hyphen;
 
-  gboolean almost_done = FALSE;
-  gboolean done = FALSE;
+  bool almost_done = false;
+  bool done = false;
 
   pb_return_if_fail (length == 0 || text != NULL);
   pb_return_if_fail (attrs != NULL);
@@ -307,7 +296,7 @@ default_break (const char    *text,
   prev_prev_wc = 0;
   prev_script = PANGO_SCRIPT_COMMON;
   prev_jamo = NO_JAMO;
-  prev_space_or_hyphen = FALSE;
+  prev_space_or_hyphen = false;
 
 #ifdef ENABLE_UNICODE_ZERO_CODE_POINT_TEST_CASE
   if (length == 0 || (length == -1 && *text == '\0'))
@@ -316,7 +305,7 @@ default_break (const char    *text,
 #endif
     {
       next_wc = PARAGRAPH_SEPARATOR;
-      almost_done = TRUE;
+      almost_done = true;
     }
   else
     next_wc = pb_utf8_get_char (next);
@@ -328,20 +317,20 @@ default_break (const char    *text,
   for (i = 0; !done ; i++)
     {
       PbUnicodeType type;
-      gunichar wc;
+      uint32_t wc;
       PbUnicodeBreakType break_type;
       PbUnicodeBreakType row_break_type;
       BreakOpportunity break_op;
       JamoType jamo;
-      gboolean makes_hangul_syllable;
+      bool makes_hangul_syllable;
 
       /* UAX#29 boundaries */
-      gboolean is_grapheme_boundary;
-      gboolean is_word_boundary;
-      gboolean is_sentence_boundary;
+      bool is_grapheme_boundary;
+      bool is_word_boundary;
+      bool is_sentence_boundary;
 
       /* Emoji extended pictographics */
-      gboolean is_Extended_Pictographic;
+      bool is_Extended_Pictographic;
 
       PangoScript script;
 
@@ -356,7 +345,7 @@ default_break (const char    *text,
 	   */
 	  next_wc = 0;
 	  next_break_type = PB_UNICODE_BREAK_UNKNOWN;
-	  done = TRUE;
+	  done = true;
 	}
       else
 	{
@@ -374,7 +363,7 @@ default_break (const char    *text,
 	       */
 	      next_wc = PARAGRAPH_SEPARATOR;
 	      next_next_wc = PARAGRAPH_SEPARATOR;
-	      almost_done = TRUE;
+	      almost_done = true;
 	    }
 	  else
 	    {
@@ -405,7 +394,7 @@ default_break (const char    *text,
 
       /* Determine wheter this forms a Hangul syllable with prev. */
       if (jamo == NO_JAMO)
-	makes_hangul_syllable = FALSE;
+	makes_hangul_syllable = false;
       else
 	{
 	  JamoType prev_end   = HangulJamoProps[prev_jamo].end  ;
@@ -420,16 +409,16 @@ default_break (const char    *text,
         case PB_UNICODE_SPACE_SEPARATOR:
         case PB_UNICODE_LINE_SEPARATOR:
         case PB_UNICODE_PARAGRAPH_SEPARATOR:
-          attrs[i].is_white = TRUE;
+          attrs[i].is_white = true;
           break;
         case PB_UNICODE_CONTROL:
           if (wc == '\t' || wc == '\n' || wc == '\r' || wc == '\f')
-            attrs[i].is_white = TRUE;
+            attrs[i].is_white = true;
           else
-            attrs[i].is_white = FALSE;
+            attrs[i].is_white = false;
           break;
         default:
-          attrs[i].is_white = FALSE;
+          attrs[i].is_white = false;
           break;
         }
 
@@ -558,28 +547,28 @@ default_break (const char    *text,
 	if (met_Extended_Pictographic)
 	  {
 	    if (GB_type == GB_Extend)
-	      met_Extended_Pictographic = TRUE;
+	      met_Extended_Pictographic = true;
 	    else if (_pango_Is_Emoji_Extended_Pictographic (prev_wc) &&
 		     GB_type == GB_ZWJ)
-	      met_Extended_Pictographic = TRUE;
+	      met_Extended_Pictographic = true;
 	    else if (prev_GB_type == GB_Extend && GB_type == GB_ZWJ)
-	      met_Extended_Pictographic = TRUE;
+	      met_Extended_Pictographic = true;
 	    else if (prev_GB_type == GB_ZWJ && is_Extended_Pictographic)
-	      met_Extended_Pictographic = TRUE;
+	      met_Extended_Pictographic = true;
 	    else
-	      met_Extended_Pictographic = FALSE;
+	      met_Extended_Pictographic = false;
 	  }
 
 	/* Grapheme Cluster Boundary Rules */
-	is_grapheme_boundary = TRUE; /* Rule GB999 */
+	is_grapheme_boundary = true; /* Rule GB999 */
 
 	if (prev_GB_type == GB_RI_Odd && GB_type == GB_RI_Even)
-	  is_grapheme_boundary = FALSE; /* Rule GB12 and GB13 */
+	  is_grapheme_boundary = false; /* Rule GB12 and GB13 */
 
 	if (is_Extended_Pictographic)
 	  { /* Rule GB11 */
 	    if (prev_GB_type == GB_ZWJ && met_Extended_Pictographic)
-	      is_grapheme_boundary = FALSE;
+	      is_grapheme_boundary = false;
 	  }
 
 	if (met_InCB_Consonant || met_InCB_Consonant_Linker)
@@ -587,49 +576,49 @@ default_break (const char    *text,
 	    if (met_InCB_Consonant_Linker &&
 		_pango_is_Indic_Conjunct_Break_Consonant(wc))
 	      {
-	        met_InCB_Consonant = TRUE;
-		met_InCB_Consonant_Linker = FALSE;
-		is_grapheme_boundary = FALSE;
+	        met_InCB_Consonant = true;
+		met_InCB_Consonant_Linker = false;
+		is_grapheme_boundary = false;
 	      }
 
 	    if (!(_pango_is_Indic_Conjunct_Break_Extend(wc) ||
 		  _pango_is_Indic_Conjunct_Break_Linker(wc)))
 	      {
-	        met_InCB_Consonant = FALSE;
-		met_InCB_Consonant_Linker = FALSE;
+	        met_InCB_Consonant = false;
+		met_InCB_Consonant_Linker = false;
 	      }
 	  }
 
 	if (prev_GB_type == GB_Prepend)
-	  is_grapheme_boundary = FALSE; /* Rule GB9b */
+	  is_grapheme_boundary = false; /* Rule GB9b */
 
 	if (GB_type == GB_SpacingMark)
-	  is_grapheme_boundary = FALSE; /* Rule GB9a */
+	  is_grapheme_boundary = false; /* Rule GB9a */
 
 	if (GB_type == GB_Extend || GB_type == GB_ZWJ)
-	  is_grapheme_boundary = FALSE; /* Rule GB9 */
+	  is_grapheme_boundary = false; /* Rule GB9 */
 
 	if (GB_type == GB_InHangulSyllable)
-	  is_grapheme_boundary = FALSE; /* Rules GB6, GB7, GB8 */
+	  is_grapheme_boundary = false; /* Rules GB6, GB7, GB8 */
 
 	if (prev_GB_type == GB_ControlCRLF || GB_type == GB_ControlCRLF)
-	  is_grapheme_boundary = TRUE; /* Rules GB4 and GB5 */
+	  is_grapheme_boundary = true; /* Rules GB4 and GB5 */
 
 	if (wc == '\n' && prev_wc == '\r')
-          is_grapheme_boundary = FALSE; /* Rule GB3 */
+          is_grapheme_boundary = false; /* Rule GB3 */
 
 	/* We apply Rules GB1 and GB2 at the end of the function */
 
 	if (is_Extended_Pictographic)
-	  met_Extended_Pictographic = TRUE;
+	  met_Extended_Pictographic = true;
 
 	if (met_InCB_Consonant && !met_InCB_Consonant_Linker &&
 	    _pango_is_Indic_Conjunct_Break_Linker(wc))
-	      met_InCB_Consonant_Linker = TRUE; /* Rule GB9c */
+	      met_InCB_Consonant_Linker = true; /* Rule GB9c */
 
 	if (!met_InCB_Consonant && !met_InCB_Consonant_Linker &&
 	    _pango_is_Indic_Conjunct_Break_Consonant(wc))
-	      met_InCB_Consonant = TRUE; /* Rule GB9c */
+	      met_InCB_Consonant = true; /* Rule GB9c */
 
 	attrs[i].is_cursor_position = is_grapheme_boundary;
 	/* If this is a grapheme boundary, we have to decide if backspace
@@ -641,10 +630,10 @@ default_break (const char    *text,
 	    /* Dependent Vowels for Indic language */
 	    if (_pango_is_Virama (prev_wc) ||
 		_pango_is_Vowel_Dependent (prev_wc))
-	      attrs[i].backspace_deletes_character = TRUE;
+	      attrs[i].backspace_deletes_character = true;
           }
 	else
-	  attrs[i].backspace_deletes_character = FALSE;
+	  attrs[i].backspace_deletes_character = false;
 
 	prev_GB_type = GB_type;
       }
@@ -652,7 +641,7 @@ default_break (const char    *text,
       script = (PangoScript)pb_unichar_get_script (wc);
       /* ---- UAX#29 Word Boundaries ---- */
       {
-	is_word_boundary = FALSE;
+	is_word_boundary = false;
 	if (is_grapheme_boundary ||
 	    PB_UNLIKELY(wc >=0x1F1E6 && wc <=0x1F1FF)) /* Rules WB3 and WB4 */
 	  {
@@ -816,39 +805,39 @@ default_break (const char    *text,
 		 * Newline ÷ Extend × Extend
 		 * since we have not skipped ExtendFormat yet.
 		 */
-	        is_word_boundary = TRUE; /* Rule WB3a */
+	        is_word_boundary = true; /* Rule WB3a */
 	      }
 	    else if (WB_type == WB_NewlineCRLF)
-	      is_word_boundary = TRUE; /* Rule WB3b */
+	      is_word_boundary = true; /* Rule WB3b */
 	    else if (prev_wc == 0x200D && is_Extended_Pictographic)
-	      is_word_boundary = FALSE; /* Rule WB3c */
+	      is_word_boundary = false; /* Rule WB3c */
 	    else if (prev_WB_type == WB_WSegSpace &&
 		     WB_type == WB_WSegSpace && prev_WB_i + 1 == i)
-	      is_word_boundary = FALSE; /* Rule WB3d */
+	      is_word_boundary = false; /* Rule WB3d */
 	    else if (WB_type == WB_ExtendFormat)
-	      is_word_boundary = FALSE; /* Rules WB4? */
+	      is_word_boundary = false; /* Rules WB4? */
 	    else if ((prev_WB_type == WB_ALetter  ||
                   prev_WB_type == WB_Hebrew_Letter ||
                   prev_WB_type == WB_Numeric) &&
                  (WB_type == WB_ALetter  ||
                   WB_type == WB_Hebrew_Letter ||
                   WB_type == WB_Numeric))
-	      is_word_boundary = FALSE; /* Rules WB5, WB8, WB9, WB10 */
+	      is_word_boundary = false; /* Rules WB5, WB8, WB9, WB10 */
 	    else if (prev_WB_type == WB_Katakana && WB_type == WB_Katakana)
-	      is_word_boundary = FALSE; /* Rule WB13 */
+	      is_word_boundary = false; /* Rule WB13 */
 	    else if ((prev_WB_type == WB_ALetter ||
                   prev_WB_type == WB_Hebrew_Letter ||
                   prev_WB_type == WB_Numeric ||
                   prev_WB_type == WB_Katakana ||
                   prev_WB_type == WB_ExtendNumLet) &&
                  WB_type == WB_ExtendNumLet)
-	      is_word_boundary = FALSE; /* Rule WB13a */
+	      is_word_boundary = false; /* Rule WB13a */
 	    else if (prev_WB_type == WB_ExtendNumLet &&
                  (WB_type == WB_ALetter ||
                   WB_type == WB_Hebrew_Letter ||
                   WB_type == WB_Numeric ||
                   WB_type == WB_Katakana))
-	      is_word_boundary = FALSE; /* Rule WB13b */
+	      is_word_boundary = false; /* Rule WB13b */
 	    else if (((prev_prev_WB_type == WB_ALetter ||
                    prev_prev_WB_type == WB_Hebrew_Letter) &&
                   (WB_type == WB_ALetter ||
@@ -857,27 +846,27 @@ default_break (const char    *text,
               prev_WB_type == WB_MidNumLet ||
               prev_wc == 0x0027))
 	      {
-		attrs[prev_WB_i].is_word_boundary = FALSE; /* Rule WB6 */
-		is_word_boundary = FALSE; /* Rule WB7 */
+		attrs[prev_WB_i].is_word_boundary = false; /* Rule WB6 */
+		is_word_boundary = false; /* Rule WB7 */
 	      }
 	    else if (prev_WB_type == WB_Hebrew_Letter && wc == 0x0027)
-          is_word_boundary = FALSE; /* Rule WB7a */
+          is_word_boundary = false; /* Rule WB7a */
 	    else if (prev_prev_WB_type == WB_Hebrew_Letter && prev_wc == 0x0022 &&
                  WB_type == WB_Hebrew_Letter) {
-          attrs[prev_WB_i].is_word_boundary = FALSE; /* Rule WB7b */
-          is_word_boundary = FALSE; /* Rule WB7c */
+          attrs[prev_WB_i].is_word_boundary = false; /* Rule WB7b */
+          is_word_boundary = false; /* Rule WB7c */
         }
 	    else if ((prev_prev_WB_type == WB_Numeric && WB_type == WB_Numeric) &&
                  (prev_WB_type == WB_MidNum || prev_WB_type == WB_MidNumLet ||
                   prev_wc == 0x0027))
 	      {
-		is_word_boundary = FALSE; /* Rule WB11 */
-		attrs[prev_WB_i].is_word_boundary = FALSE; /* Rule WB12 */
+		is_word_boundary = false; /* Rule WB11 */
+		attrs[prev_WB_i].is_word_boundary = false; /* Rule WB12 */
 	      }
 	    else if (prev_WB_type == WB_RI_Odd && WB_type == WB_RI_Even)
-	      is_word_boundary = FALSE; /* Rule WB15 and WB16 */
+	      is_word_boundary = false; /* Rule WB15 and WB16 */
 	    else
-	      is_word_boundary = TRUE; /* Rule WB999 */
+	      is_word_boundary = true; /* Rule WB999 */
 
 	    if (WB_type != WB_ExtendFormat)
 	      {
@@ -892,7 +881,7 @@ default_break (const char    *text,
 
       /* ---- UAX#29 Sentence Boundaries ---- */
       {
-	is_sentence_boundary = FALSE;
+	is_sentence_boundary = false;
 	if (is_word_boundary ||
 	    wc == '\r' || wc == '\n') /* Rules SB3 and SB5 */
 	  {
@@ -1026,7 +1015,7 @@ default_break (const char    *text,
 
 
 	    if (wc == '\n' && prev_wc == '\r')
-	      is_sentence_boundary = FALSE; /* Rule SB3 */
+	      is_sentence_boundary = false; /* Rule SB3 */
 	    else if (prev_SB_type == SB_ParaSep && prev_SB_i + 1 == i)
 	      {
 		/* The extra check for prev_SB_i is to correctly handle sequences like
@@ -1034,17 +1023,17 @@ default_break (const char    *text,
 		 * since we have not skipped ExtendFormat yet.
 		 */
 
-		is_sentence_boundary = TRUE; /* Rule SB4 */
+		is_sentence_boundary = true; /* Rule SB4 */
 	      }
 	    else if (SB_type == SB_ExtendFormat)
-	      is_sentence_boundary = FALSE; /* Rule SB5? */
+	      is_sentence_boundary = false; /* Rule SB5? */
 	    else if (prev_SB_type == SB_ATerm && SB_type == SB_Numeric)
-	      is_sentence_boundary = FALSE; /* Rule SB6 */
+	      is_sentence_boundary = false; /* Rule SB6 */
 	    else if ((prev_prev_SB_type == SB_Upper ||
 		      prev_prev_SB_type == SB_Lower) &&
 		     prev_SB_type == SB_ATerm &&
 		     SB_type == SB_Upper)
-	      is_sentence_boundary = FALSE; /* Rule SB7 */
+	      is_sentence_boundary = false; /* Rule SB7 */
 	    else if (prev_SB_type == SB_ATerm && SB_type == SB_Close)
 		SB_type = SB_ATerm;
 	    else if (prev_SB_type == SB_STerm && SB_type == SB_Close)
@@ -1057,18 +1046,18 @@ default_break (const char    *text,
 	    else if ((prev_SB_type == SB_ATerm ||
 		      prev_SB_type == SB_ATerm_Close_Sp) &&
 		     SB_type == SB_Lower)
-	      is_sentence_boundary = FALSE;
+	      is_sentence_boundary = false;
 	    else if ((prev_prev_SB_type == SB_ATerm ||
 		      prev_prev_SB_type == SB_ATerm_Close_Sp) &&
 		     IS_OTHER_TERM(prev_SB_type) &&
 		     SB_type == SB_Lower)
               {
-	        attrs[prev_SB_i].is_sentence_boundary = FALSE;
-	        attrs[prev_SB_i].is_sentence_end = FALSE;
+	        attrs[prev_SB_i].is_sentence_boundary = false;
+	        attrs[prev_SB_i].is_sentence_end = false;
                 last_sentence_start = -1;
                 for (int j = prev_SB_i - 1; j >= 0; j--)
                   {
-                    attrs[j].is_sentence_end = FALSE;
+                    attrs[j].is_sentence_end = false;
                     if (attrs[j].is_sentence_boundary)
                       {
                         last_sentence_start = j;
@@ -1082,26 +1071,26 @@ default_break (const char    *text,
 		      prev_SB_type == SB_STerm_Close_Sp) &&
 		     (SB_type == SB_SContinue ||
 		      SB_type == SB_ATerm || SB_type == SB_STerm))
-	      is_sentence_boundary = FALSE; /* Rule SB8a */
+	      is_sentence_boundary = false; /* Rule SB8a */
 	    else if ((prev_SB_type == SB_ATerm ||
 		      prev_SB_type == SB_STerm) &&
 		     (SB_type == SB_Close || SB_type == SB_Sp ||
 		      SB_type == SB_ParaSep))
-	      is_sentence_boundary = FALSE; /* Rule SB9 */
+	      is_sentence_boundary = false; /* Rule SB9 */
 	    else if ((prev_SB_type == SB_ATerm ||
 		      prev_SB_type == SB_ATerm_Close_Sp ||
 		      prev_SB_type == SB_STerm ||
 		      prev_SB_type == SB_STerm_Close_Sp) &&
 		     (SB_type == SB_Sp || SB_type == SB_ParaSep))
-	      is_sentence_boundary = FALSE; /* Rule SB10 */
+	      is_sentence_boundary = false; /* Rule SB10 */
 	    else if ((prev_SB_type == SB_ATerm ||
 		      prev_SB_type == SB_ATerm_Close_Sp ||
 		      prev_SB_type == SB_STerm ||
 		      prev_SB_type == SB_STerm_Close_Sp) &&
 		     SB_type != SB_ParaSep)
-	      is_sentence_boundary = TRUE; /* Rule SB11 */
+	      is_sentence_boundary = true; /* Rule SB11 */
 	    else
-	      is_sentence_boundary = FALSE; /* Rule SB998 */
+	      is_sentence_boundary = false; /* Rule SB998 */
 
 	    if (SB_type != SB_ExtendFormat &&
 		!((prev_prev_SB_type == SB_ATerm ||
@@ -1119,7 +1108,7 @@ default_break (const char    *text,
 	  }
 
 	if (i == 0 || done)
-	  is_sentence_boundary = TRUE; /* Rules SB1 and SB2 */
+	  is_sentence_boundary = true; /* Rules SB1 and SB2 */
 
 	attrs[i].is_sentence_boundary = is_sentence_boundary;
       }
@@ -1132,9 +1121,9 @@ default_break (const char    *text,
 	prev_prev_break_type : prev_break_type;
       pb_assert (row_break_type != PB_UNICODE_BREAK_SPACE);
 
-      attrs[i].is_char_break = FALSE;
-      attrs[i].is_line_break = FALSE;
-      attrs[i].is_mandatory_break = FALSE;
+      attrs[i].is_char_break = false;
+      attrs[i].is_line_break = false;
+      attrs[i].is_mandatory_break = false;
 
       /* Rule LB1:
 	 assign a line breaking class to each code point of the input. */
@@ -1176,7 +1165,7 @@ default_break (const char    *text,
 	  break_type == PB_UNICODE_BREAK_REGIONAL_INDICATOR ||
 	  break_type == PB_UNICODE_BREAK_VIRAMA ||
 	  break_type == PB_UNICODE_BREAK_VIRAMA_FINAL ||
-	  FALSE)
+	  false)
 	{
 	  LineBreakType LB_type;
 
@@ -1218,11 +1207,11 @@ default_break (const char    *text,
 		LB_type = LB_RI_Odd;
 	    }
 
-	  attrs[i].is_line_break = TRUE; /* Rule LB31 */
+	  attrs[i].is_line_break = true; /* Rule LB31 */
 	  /* Unicode doesn't specify char wrap;
 	     we wrap around all chars currently. */
 	  if (attrs[i].is_cursor_position)
-	    attrs[i].is_char_break = TRUE;
+	    attrs[i].is_char_break = true;
 
 	  /* Make any necessary replacements first */
 	  if (row_break_type == PB_UNICODE_BREAK_UNKNOWN)
@@ -1239,7 +1228,7 @@ default_break (const char    *text,
 	  if (met_Ext_Pict_Unassigned &&
 	      break_type == PB_UNICODE_BREAK_EMOJI_MODIFIER)
 	    {
-	      met_Ext_Pict_Unassigned = FALSE;
+	      met_Ext_Pict_Unassigned = false;
 	      break_op = BREAK_PROHIBITED;
 	    }
 
@@ -1570,7 +1559,7 @@ default_break (const char    *text,
 	      break_type != PB_UNICODE_BREAK_COMBINING_MARK &&
 	      break_type != PB_UNICODE_BREAK_ZERO_WIDTH_JOINER)
 	    {
-	      met_LB15a = FALSE;
+	      met_LB15a = false;
 	      break_op = BREAK_PROHIBITED;
 	    }
 	  else if (type == PB_UNICODE_INITIAL_PUNCTUATION &&
@@ -1586,7 +1575,7 @@ default_break (const char    *text,
 		  prev_break_type == PB_UNICODE_BREAK_NON_BREAKING_GLUE ||
 		  prev_break_type == PB_UNICODE_BREAK_SPACE ||
 		  prev_break_type == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE)
-		met_LB15a = TRUE;
+		met_LB15a = true;
 	    }
 
 	  if (row_break_type == PB_UNICODE_BREAK_OPEN_PUNCTUATION)
@@ -1631,7 +1620,7 @@ default_break (const char    *text,
 	    {
 	      if (_pango_Is_Emoji_Extended_Pictographic (wc) &&
 		  pb_unichar_type (wc) == PB_UNICODE_UNASSIGNED)
-		met_Ext_Pict_Unassigned = TRUE;
+		met_Ext_Pict_Unassigned = true;
 	    }
 
 	  if (prev_wc == 0x200D)
@@ -1658,7 +1647,7 @@ default_break (const char    *text,
 	      prev_break_type == PB_UNICODE_BREAK_LINE_FEED ||
 	      prev_break_type == PB_UNICODE_BREAK_NEXT_LINE)
 	    {
-	      attrs[i].is_mandatory_break = TRUE;
+	      attrs[i].is_mandatory_break = true;
 	      break_op = BREAK_ALLOWED;
 	    }
 
@@ -1666,17 +1655,17 @@ default_break (const char    *text,
 	    {
 	    case BREAK_PROHIBITED:
 	      /* can't break here */
-	      attrs[i].is_line_break = FALSE;
+	      attrs[i].is_line_break = false;
 	      break;
 
 	    case BREAK_IF_SPACES:
 	      /* break if prev char was space */
 	      if (prev_break_type != PB_UNICODE_BREAK_SPACE)
-		attrs[i].is_line_break = FALSE;
+		attrs[i].is_line_break = false;
 	      break;
 
 	    case BREAK_ALLOWED:
-	      attrs[i].is_line_break = TRUE;
+	      attrs[i].is_line_break = true;
 	      break;
 
 	    case BREAK_ALREADY_HANDLED:
@@ -1750,8 +1739,8 @@ default_break (const char    *text,
       /* ---- Word breaks ---- */
 
       /* default to not a word start/end */
-      attrs[i].is_word_start = FALSE;
-      attrs[i].is_word_end = FALSE;
+      attrs[i].is_word_start = false;
+      attrs[i].is_word_end = false;
 
       if (current_word_type != WordNone)
 	{
@@ -1787,8 +1776,8 @@ default_break (const char    *text,
 			  (!JAPANESE (last_word_letter) &&
 			   JAPANESE (wc)))
 			{
-			  attrs[i].is_word_start = TRUE;
-			  attrs[i].is_word_end = TRUE;
+			  attrs[i].is_word_start = true;
+			  attrs[i].is_word_end = true;
 			}
 		    }
 		}
@@ -1803,7 +1792,7 @@ default_break (const char    *text,
 
 	    default:
 	      /* Punctuation, control/format chars, etc. all end a word. */
-	      attrs[i].is_word_end = TRUE;
+	      attrs[i].is_word_end = true;
 	      current_word_type = WordNone;
 	      break;
 	    }
@@ -1820,7 +1809,7 @@ default_break (const char    *text,
 	    case PB_UNICODE_UPPERCASE_LETTER:
 	      current_word_type = WordLetters;
 	      last_word_letter = wc;
-	      attrs[i].is_word_start = TRUE;
+	      attrs[i].is_word_start = true;
 	      break;
 
 	    case PB_UNICODE_DECIMAL_NUMBER:
@@ -1828,7 +1817,7 @@ default_break (const char    *text,
 	    case PB_UNICODE_OTHER_NUMBER:
 	      current_word_type = WordNumbers;
 	      last_word_letter = wc;
-	      attrs[i].is_word_start = TRUE;
+	      attrs[i].is_word_start = true;
 	      break;
 
 	    default:
@@ -1841,8 +1830,8 @@ default_break (const char    *text,
       {
 
 	/* default to not a sentence start/end */
-	attrs[i].is_sentence_start = FALSE;
-	attrs[i].is_sentence_end = FALSE;
+	attrs[i].is_sentence_start = false;
+	attrs[i].is_sentence_end = false;
 
 	/* maybe start sentence */
 	if (last_sentence_start == -1 && !is_sentence_boundary)
@@ -1855,8 +1844,8 @@ default_break (const char    *text,
 	/* meets sentence end, mark both sentence start and end */
 	if (last_sentence_start != -1 && is_sentence_boundary) {
 	  if (last_non_space >= last_sentence_start) {
-	    attrs[last_sentence_start].is_sentence_start = TRUE;
-	    attrs[last_non_space].is_sentence_end = TRUE;
+	    attrs[last_sentence_start].is_sentence_start = true;
+	    attrs[last_non_space].is_sentence_end = true;
 	  }
 
 	  last_sentence_start = -1;
@@ -1874,11 +1863,11 @@ default_break (const char    *text,
       /* --- Hyphens --- */
 
       {
-        gboolean insert_hyphens;
-        gboolean space_or_hyphen = FALSE;
+        bool insert_hyphens;
+        bool space_or_hyphen = false;
 
-        attrs[i].break_inserts_hyphen = FALSE;
-        attrs[i].break_removes_preceding = FALSE;
+        attrs[i].break_inserts_hyphen = false;
+        attrs[i].break_removes_preceding = false;
 
         switch ((int)prev_script)
           {
@@ -1889,10 +1878,10 @@ default_break (const char    *text,
           case PANGO_SCRIPT_HANGUL:
           case PANGO_SCRIPT_HIRAGANA:
           case PANGO_SCRIPT_KATAKANA:
-            insert_hyphens = FALSE;
+            insert_hyphens = false;
             break;
           default:
-            insert_hyphens = TRUE;
+            insert_hyphens = true;
             break;
           }
 
@@ -1901,11 +1890,11 @@ default_break (const char    *text,
           case PB_UNICODE_SPACE_SEPARATOR:
           case PB_UNICODE_LINE_SEPARATOR:
           case PB_UNICODE_PARAGRAPH_SEPARATOR:
-            space_or_hyphen = TRUE;
+            space_or_hyphen = true;
             break;
           case PB_UNICODE_CONTROL:
             if (wc == '\t' || wc == '\n' || wc == '\r' || wc == '\f')
-              space_or_hyphen = TRUE;
+              space_or_hyphen = true;
             break;
           default:
             break;
@@ -1923,22 +1912,22 @@ default_break (const char    *text,
                 wc == 0x30a0 || /* Katakana-Hiragana double hyphen */
                 wc == 0xfe63 || /* Small hyphen-minus */
                 wc == 0xff0d)   /* Fullwidth hyphen-minus */
-              space_or_hyphen = TRUE;
+              space_or_hyphen = true;
           }
 
         if (attrs[i].is_word_boundary)
-          attrs[i].break_inserts_hyphen = FALSE;
+          attrs[i].break_inserts_hyphen = false;
         else if (prev_space_or_hyphen)
-          attrs[i].break_inserts_hyphen = FALSE;
+          attrs[i].break_inserts_hyphen = false;
         else if (space_or_hyphen)
-          attrs[i].break_inserts_hyphen = FALSE;
+          attrs[i].break_inserts_hyphen = false;
         else
           attrs[i].break_inserts_hyphen = insert_hyphens;
 
         if (prev_wc == 0x2027)     /* Hyphenation point */
           {
-            attrs[i].break_inserts_hyphen = TRUE;
-            attrs[i].break_removes_preceding = TRUE;
+            attrs[i].break_inserts_hyphen = true;
+            attrs[i].break_removes_preceding = true;
           }
 
         prev_space_or_hyphen = space_or_hyphen;
@@ -1958,15 +1947,15 @@ default_break (const char    *text,
 
   i--;
 
-  attrs[0].is_cursor_position = TRUE;  /* Rule GB1 */
-  attrs[i].is_cursor_position = TRUE;  /* Rule GB2 */
+  attrs[0].is_cursor_position = true;  /* Rule GB1 */
+  attrs[i].is_cursor_position = true;  /* Rule GB2 */
 
-  attrs[0].is_word_boundary = TRUE;  /* Rule WB1 */
-  attrs[i].is_word_boundary = TRUE;  /* Rule WB2 */
+  attrs[0].is_word_boundary = true;  /* Rule WB1 */
+  attrs[i].is_word_boundary = true;  /* Rule WB2 */
 
-  attrs[0].is_line_break = FALSE; /* Rule LB2 */
-  attrs[i].is_line_break = TRUE;  /* Rule LB3 */
-  attrs[i].is_mandatory_break = TRUE;  /* Rule LB3 */
+  attrs[0].is_line_break = false; /* Rule LB2 */
+  attrs[i].is_line_break = true;  /* Rule LB3 */
+  attrs[i].is_mandatory_break = true;  /* Rule LB3 */
 }
 
 /* }}} */
@@ -1978,7 +1967,7 @@ default_break (const char    *text,
 #include "break-thai.c"
 #include "break-latin.c"
 
-static gboolean
+static bool
 break_script (const char          *item_text,
 	      unsigned int         item_length,
 	      const PangoAnalysis *analysis,
@@ -2013,10 +2002,10 @@ break_script (const char          *item_text,
       break;
 
     default:
-      return FALSE;
+      return false;
     }
 
-  return TRUE;
+  return true;
 }
 
 /* }}} */
@@ -2049,21 +2038,21 @@ remove_breaks_from_range (const char   *text,
 {
   int pos;
   const char *p;
-  gunichar ch;
+  uint32_t ch;
   int bt;
-  gboolean after_zws;
-  gboolean after_hyphen;
+  bool after_zws;
+  bool after_hyphen;
 
   /* Assume our range doesn't start after a hyphen or in a zws sequence */
-  after_zws = FALSE;
-  after_hyphen = FALSE;
+  after_zws = false;
+  after_hyphen = false;
   for (pos = start_pos + 1, p = pb_utf8_next_char (text + start);
        pos < end_pos;
        pos++, p = pb_utf8_next_char (p))
     {
       /* Mandatory breaks aren't tailorable */
       if (!log_attrs[pos].is_mandatory_break)
-        log_attrs[pos].is_line_break = FALSE;
+        log_attrs[pos].is_line_break = false;
 
       ch = pb_utf8_get_char (p);
       bt = pb_unichar_break_type (ch);
@@ -2071,7 +2060,7 @@ remove_breaks_from_range (const char   *text,
 
       /* Hyphens and visible word dividers */
       if (after_hyphen)
-        log_attrs[pos].is_line_break = TRUE;
+        log_attrs[pos].is_line_break = true;
 
       after_hyphen = ch == 0x00ad || /* Soft Hyphen */
          ch == 0x05A0 || ch == 0x2010 || /* Breaking Hyphens */
@@ -2083,14 +2072,14 @@ remove_breaks_from_range (const char   *text,
 
       /* ZWS sequence */
       if (after_zws && bt != PB_UNICODE_BREAK_SPACE)
-        log_attrs[pos].is_line_break = TRUE;
+        log_attrs[pos].is_line_break = true;
 
       after_zws = bt == PB_UNICODE_BREAK_ZERO_WIDTH_SPACE ||
                   (bt == PB_UNICODE_BREAK_SPACE && after_zws);
     }
 }
 
-static gboolean
+static bool
 handle_allow_breaks (const char    *text,
                      int            length,
                      PangoAttrList *attrs,
@@ -2099,7 +2088,7 @@ handle_allow_breaks (const char    *text,
                      int            log_attrs_len)
 {
   PangoAttrIterator iter;
-  gboolean tailored = FALSE;
+  bool tailored = false;
 
   _pango_attr_list_get_iterator (attrs, &iter);
 
@@ -2128,11 +2117,11 @@ handle_allow_breaks (const char    *text,
             end_pos = pb_utf8_pointer_to_offset (text, text + end - offset);
 
           for (pos = start_pos + 1; pos < end_pos; pos++)
-            log_attrs[pos].is_char_break = FALSE;
+            log_attrs[pos].is_char_break = false;
 
           remove_breaks_from_range (text, PB_MAX (start - offset, 0), log_attrs, start_pos, end_pos);
 
-          tailored = TRUE;
+          tailored = true;
         }
     }
   while (pango_attr_iterator_next (&iter));
@@ -2143,7 +2132,7 @@ handle_allow_breaks (const char    *text,
 }
 
 
-static gboolean
+static bool
 handle_words (const char    *text,
               int            length,
               PangoAttrList *attrs,
@@ -2152,7 +2141,7 @@ handle_words (const char    *text,
               int            log_attrs_len)
 {
   PangoAttrIterator iter;
-  gboolean tailored = FALSE;
+  bool tailored = false;
 
   _pango_attr_list_get_iterator (attrs, &iter);
 
@@ -2179,9 +2168,9 @@ handle_words (const char    *text,
 
       for (pos = start_pos + 1; pos < end_pos; pos++)
         {
-          log_attrs[pos].is_word_start = FALSE;
-          log_attrs[pos].is_word_end = FALSE;
-          log_attrs[pos].is_word_boundary = FALSE;
+          log_attrs[pos].is_word_start = false;
+          log_attrs[pos].is_word_end = false;
+          log_attrs[pos].is_word_boundary = false;
         }
 
       remove_breaks_from_range (text, PB_MAX (start - offset, 0), log_attrs,
@@ -2189,7 +2178,7 @@ handle_words (const char    *text,
 
       if (start >= offset)
         {
-          gboolean in_word = FALSE;
+          bool in_word = false;
           for (pos = start_pos; pos >= 0; pos--)
             {
               if (log_attrs[pos].is_word_end)
@@ -2199,24 +2188,24 @@ handle_words (const char    *text,
                 }
               if (pos < start_pos && log_attrs[pos].is_word_start)
                 {
-                  in_word = TRUE;
+                  in_word = true;
                   break;
                 }
             }
-          log_attrs[start_pos].is_word_start = TRUE;
+          log_attrs[start_pos].is_word_start = true;
           log_attrs[start_pos].is_word_end = in_word;
-          log_attrs[start_pos].is_word_boundary = TRUE;
+          log_attrs[start_pos].is_word_boundary = true;
 
           /* Allow line breaks before words */
           if (start_pos > 0)
-            log_attrs[start_pos].is_line_break = TRUE;
+            log_attrs[start_pos].is_line_break = true;
 
-          tailored = TRUE;
+          tailored = true;
         }
 
       if (end < offset + length)
         {
-          gboolean in_word = FALSE;
+          bool in_word = false;
           for (pos = end_pos; pos < log_attrs_len; pos++)
             {
               if (log_attrs[pos].is_word_start)
@@ -2226,19 +2215,19 @@ handle_words (const char    *text,
                 }
               if (pos > end_pos && log_attrs[pos].is_word_end)
                 {
-                  in_word = TRUE;
+                  in_word = true;
                   break;
                 }
             }
           log_attrs[end_pos].is_word_start = in_word;
-          log_attrs[end_pos].is_word_end = TRUE;
-          log_attrs[end_pos].is_word_boundary = TRUE;
+          log_attrs[end_pos].is_word_end = true;
+          log_attrs[end_pos].is_word_boundary = true;
 
           /* Allow line breaks before words */
           if (in_word)
-            log_attrs[end_pos].is_line_break = TRUE;
+            log_attrs[end_pos].is_line_break = true;
 
-          tailored = TRUE;
+          tailored = true;
         }
     }
   while (pango_attr_iterator_next (&iter));
@@ -2248,7 +2237,7 @@ handle_words (const char    *text,
   return tailored;
 }
 
-static gboolean
+static bool
 handle_sentences (const char    *text,
                   int            length,
                   PangoAttrList *attrs,
@@ -2257,7 +2246,7 @@ handle_sentences (const char    *text,
                   int            log_attrs_len)
 {
   PangoAttrIterator iter;
-  gboolean tailored = FALSE;
+  bool tailored = false;
 
   _pango_attr_list_get_iterator (attrs, &iter);
 
@@ -2284,49 +2273,49 @@ handle_sentences (const char    *text,
 
       for (pos = start_pos + 1; pos < end_pos; pos++)
         {
-          log_attrs[pos].is_sentence_start = FALSE;
-          log_attrs[pos].is_sentence_end = FALSE;
-          log_attrs[pos].is_sentence_boundary = FALSE;
+          log_attrs[pos].is_sentence_start = false;
+          log_attrs[pos].is_sentence_end = false;
+          log_attrs[pos].is_sentence_boundary = false;
 
-          tailored = TRUE;
+          tailored = true;
         }
       if (start >= offset)
         {
-          gboolean in_sentence = FALSE;
+          bool in_sentence = false;
           for (pos = start_pos - 1; pos >= 0; pos--)
             {
               if (log_attrs[pos].is_sentence_end)
                 break;
               if (log_attrs[pos].is_sentence_start)
                 {
-                  in_sentence = TRUE;
+                  in_sentence = true;
                   break;
                 }
             }
-          log_attrs[start_pos].is_sentence_start = TRUE;
+          log_attrs[start_pos].is_sentence_start = true;
           log_attrs[start_pos].is_sentence_end = in_sentence;
-          log_attrs[start_pos].is_sentence_boundary = TRUE;
+          log_attrs[start_pos].is_sentence_boundary = true;
 
-          tailored = TRUE;
+          tailored = true;
         }
       if (end < offset + length)
         {
-          gboolean in_sentence = FALSE;
+          bool in_sentence = false;
           for (pos = end_pos + 1; end_pos < log_attrs_len; pos++)
             {
               if (log_attrs[pos].is_sentence_start)
                 break;
               if (log_attrs[pos].is_sentence_end)
                 {
-                  in_sentence = TRUE;
+                  in_sentence = true;
                   break;
                 }
             }
           log_attrs[end_pos].is_sentence_start = in_sentence;
-          log_attrs[end_pos].is_sentence_end = TRUE;
-          log_attrs[end_pos].is_sentence_boundary = TRUE;
+          log_attrs[end_pos].is_sentence_end = true;
+          log_attrs[end_pos].is_sentence_boundary = true;
 
-          tailored = TRUE;
+          tailored = true;
         }
     }
   while (pango_attr_iterator_next (&iter));
@@ -2336,7 +2325,7 @@ handle_sentences (const char    *text,
   return tailored;
 }
 
-static gboolean
+static bool
 handle_hyphens (const char    *text,
                 int            length,
                 PangoAttrList *attrs,
@@ -2345,7 +2334,7 @@ handle_hyphens (const char    *text,
                 int            log_attrs_len)
 {
   PangoAttrIterator iter;
-  gboolean tailored = FALSE;
+  bool tailored = false;
 
   _pango_attr_list_get_iterator (attrs, &iter);
 
@@ -2372,9 +2361,9 @@ handle_hyphens (const char    *text,
           {
             if (!log_attrs[pos].break_removes_preceding)
               {
-                log_attrs[pos].break_inserts_hyphen = FALSE;
+                log_attrs[pos].break_inserts_hyphen = false;
 
-                tailored = TRUE;
+                tailored = true;
               }
           }
       }
@@ -2385,7 +2374,7 @@ handle_hyphens (const char    *text,
   return tailored;
 }
 
-static gboolean
+static bool
 break_attrs (const char   *text,
              int           length,
              PangoSList       *attributes,
@@ -2398,7 +2387,7 @@ break_attrs (const char   *text,
   PangoAttrList sentences;
   PangoAttrList hyphens;
   PangoSList *l;
-  gboolean tailored = FALSE;
+  bool tailored = false;
 
   _pango_attr_list_init (&allow_breaks);
   _pango_attr_list_init (&words);
@@ -2441,7 +2430,7 @@ break_attrs (const char   *text,
 
 /* }}} */
 
-static gboolean
+static bool
 tailor_break (const char    *text,
               int            length,
               PangoAnalysis *analysis,
@@ -2449,7 +2438,7 @@ tailor_break (const char    *text,
               PangoLogAttr  *attrs,
               int            attrs_len)
 {
-  gboolean res;
+  bool res;
 
   if (length < 0)
     length = strlen (text);
@@ -2521,7 +2510,7 @@ pango_default_break (const char    *text,
  */
 void
 pango_break (const char    *text,
-             gint           length,
+             int           length,
              PangoAnalysis *analysis,
              PangoLogAttr  *attrs,
              int            attrs_len)

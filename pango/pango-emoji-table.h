@@ -21,10 +21,10 @@
 #ifndef PANGO_EMOJI_TABLE_H
 #define PANGO_EMOJI_TABLE_H
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
 struct Interval {
-  gunichar start, end;
+  uint32_t start, end;
 };
 
 static const struct Interval _pango_Emoji_table[] =

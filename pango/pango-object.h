@@ -29,14 +29,6 @@
 
 #include <pango/pango-version-macros.h>
 
-#ifdef __cplusplus
-#define PANGO_BEGIN_DECLS extern "C" {
-#define PANGO_END_DECLS }
-#else
-#define PANGO_BEGIN_DECLS
-#define PANGO_END_DECLS
-#endif
-
 PANGO_BEGIN_DECLS
 
 /**
@@ -46,6 +38,65 @@ PANGO_BEGIN_DECLS
  * The type of a function that frees data.
  */
 typedef void (*PangoDestroyNotify) (void *data);
+
+/**
+ * PangoSList:
+ * @data: the data of this element
+ * @next: the next element, or %NULL
+ *
+ * A singly linked list.
+ */
+typedef struct _PangoSList PangoSList;
+struct _PangoSList
+{
+  void       *data;
+  PangoSList *next;
+};
+
+/**
+ * PangoList:
+ * @data: the data of this element
+ * @next: the next element, or %NULL
+ * @prev: the previous element, or %NULL
+ *
+ * A doubly linked list.
+ */
+typedef struct _PangoList PangoList;
+struct _PangoList
+{
+  void      *data;
+  PangoList *next;
+  PangoList *prev;
+};
+
+/**
+ * PangoError:
+ * @domain: the kind of error. See the PANGO_ERROR_DOMAIN_* constants.
+ * @code: the number of the error in its domain
+ * @message: a text for the user, in UTF-8
+ *
+ * The information about an error. A function that can fail has an argument
+ * of type `PangoError **`. If the function fails, it makes a new
+ * `PangoError` and stores it. The caller must free it.
+ */
+typedef struct _PangoError PangoError;
+struct _PangoError
+{
+  uint32_t  domain;
+  int       code;
+  char     *message;
+};
+
+PANGO_AVAILABLE_IN_ALL
+void          pango_slist_free         (PangoSList *list);
+PANGO_AVAILABLE_IN_ALL
+void          pango_slist_free_full    (PangoSList *list, PangoDestroyNotify free_func);
+PANGO_AVAILABLE_IN_ALL
+void          pango_list_free          (PangoList *list);
+PANGO_AVAILABLE_IN_ALL
+void          pango_list_free_full     (PangoList *list, PangoDestroyNotify free_func);
+PANGO_AVAILABLE_IN_ALL
+void          pango_error_free         (PangoError *error);
 
 typedef struct _PangoObject          PangoObject;
 typedef struct _PangoObjectClass     PangoObjectClass;

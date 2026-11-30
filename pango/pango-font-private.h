@@ -22,18 +22,19 @@
 #ifndef __PANGO_FONT_PRIVATE_H__
 #define __PANGO_FONT_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-font.h>
 #include <pango/pango-coverage.h>
 #include <pango/pango-types.h>
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 PANGO_AVAILABLE_IN_ALL
 PangoFontMetrics *pango_font_metrics_new (void);
 
-gboolean pango_font_is_hinted         (PangoFont *font);
+bool pango_font_is_hinted         (PangoFont *font);
 void     pango_font_get_scale_factors (PangoFont *font,
                                        double    *x_scale,
                                        double    *y_scale);
@@ -65,6 +66,6 @@ pango_font_get_variant (PangoFont *font)
     }
 }
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONT_PRIVATE_H__ */

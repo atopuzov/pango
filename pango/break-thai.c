@@ -99,8 +99,8 @@ break_thai (const char          *text,
           /* Insert line breaks where there wasn't one.
            * Satisfy invariants by marking it as char break too.
            */
-          attrs[brk_pnts[cnt]].is_char_break = TRUE;
-          attrs[brk_pnts[cnt]].is_line_break = TRUE;
+          attrs[brk_pnts[cnt]].is_char_break = true;
+          attrs[brk_pnts[cnt]].is_line_break = true;
         }
       if (!(attrs[brk_pnts[cnt]].is_word_start ||
             attrs[brk_pnts[cnt]].is_word_end))
@@ -111,8 +111,8 @@ break_thai (const char          *text,
            * did not already find a word start or end,
            * otherwise we mess up the sequence.
            */
-          attrs[brk_pnts[cnt]].is_word_start = TRUE;
-          attrs[brk_pnts[cnt]].is_word_end = TRUE;
+          attrs[brk_pnts[cnt]].is_word_start = true;
+          attrs[brk_pnts[cnt]].is_word_end = true;
         }
     }
 

@@ -25,7 +25,6 @@
 
 #include <string.h>
 #include <math.h>
-#include <glib.h>
 
 #include "pango-impl-utils.h"
 #include "pango-glyph.h"
@@ -43,7 +42,7 @@ static hb_buffer_t *cached_buffer = NULL; /* MT-safe */
 PB_LOCK_DEFINE_STATIC (cached_buffer);
 
 static hb_buffer_t *
-acquire_buffer (gboolean *free_buffer)
+acquire_buffer (bool *free_buffer)
 {
   hb_buffer_t *buffer;
 
@@ -53,12 +52,12 @@ acquire_buffer (gboolean *free_buffer)
         cached_buffer = hb_buffer_create ();
 
       buffer = cached_buffer;
-      *free_buffer = FALSE;
+      *free_buffer = false;
     }
   else
     {
       buffer = hb_buffer_create ();
-      *free_buffer = TRUE;
+      *free_buffer = true;
     }
 
   return buffer;
@@ -66,7 +65,7 @@ acquire_buffer (gboolean *free_buffer)
 
 static void
 release_buffer (hb_buffer_t *buffer,
-                gboolean     free_buffer)
+                bool     free_buffer)
 {
   if (PB_LIKELY (!free_buffer))
     {
@@ -109,7 +108,7 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
           else
             {
               *glyph = PANGO_GET_UNKNOWN_GLYPH (unicode);
-              return TRUE;
+              return true;
             }
         }
 
@@ -120,7 +119,7 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
             *glyph = PANGO_GET_UNKNOWN_GLYPH (unicode);
           else
             *glyph = PANGO_GLYPH_EMPTY;
-          return TRUE;
+          return true;
         }
 
       if ((context->show_flags & PANGO_SHOW_LINE_BREAKS) != 0 &&
@@ -133,12 +132,12 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
            * and want to show the LS
            */
           *glyph = PANGO_GET_UNKNOWN_GLYPH (unicode);
-          return TRUE;
+          return true;
         }
     }
 
   if (hb_font_get_nominal_glyph (context->parent, unicode, glyph))
-    return TRUE;
+    return true;
 
   /* HarfBuzz knows how to synthesize other spaces from 0x20, so never
    * replace them with unknown glyphs, just tell HarfBuzz that we don't
@@ -153,10 +152,10 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
       if (unicode == 0x20)
         {
           *glyph = PANGO_GET_UNKNOWN_GLYPH (0x20);
-          return TRUE;
+          return true;
         }
 
-      return FALSE;
+      return false;
     }
 
   *glyph = PANGO_GET_UNKNOWN_GLYPH (unicode);
@@ -165,9 +164,9 @@ pango_hb_font_get_nominal_glyph (hb_font_t      *font,
    * from using REPLACEMENT CHARACTER.
    */
   if (unicode > 0x10FFFF)
-    return TRUE;
+    return true;
 
-  return FALSE;
+  return false;
 }
 
 static unsigned int
@@ -303,7 +302,7 @@ pango_hb_font_get_glyph_extents (hb_font_t          *font,
       extents->width     = ink.width;
       extents->height    = ink.height;
 
-      return TRUE;
+      return true;
     }
 
   return hb_font_get_glyph_extents (context->parent, glyph, extents);
@@ -379,7 +378,7 @@ find_text_transform (const PangoAnalysis *analysis)
   return transform;
 }
 
-static gboolean
+static bool
 font_has_color (hb_font_t *font)
 {
   hb_face_t *face;
@@ -388,7 +387,7 @@ font_has_color (hb_font_t *font)
 
 #if HB_VERSION_ATLEAST (7, 0, 0)
   if (hb_ot_color_has_paint (face))
-    return TRUE;
+    return true;
 #endif
 
   return hb_ot_color_has_layers (face) ||
@@ -396,7 +395,7 @@ font_has_color (hb_font_t *font)
          hb_ot_color_has_svg (face);
 }
 
-static gboolean
+static bool
 glyph_has_color (hb_font_t      *font,
                  hb_codepoint_t  glyph)
 {
@@ -407,21 +406,21 @@ glyph_has_color (hb_font_t      *font,
 
 #if HB_VERSION_ATLEAST (7, 0, 0)
   if (hb_ot_color_glyph_has_paint (face, glyph))
-    return TRUE;
+    return true;
 #endif
 
   if (hb_ot_color_glyph_get_layers (face, glyph, 0, NULL, NULL) > 0)
-    return TRUE;
+    return true;
 
   if (hb_ot_color_has_png (face))
     {
       blob = hb_ot_color_glyph_reference_png (font, glyph);
       if (blob)
         {
-          guint length = hb_blob_get_length (blob);
+          unsigned int length = hb_blob_get_length (blob);
           hb_blob_destroy (blob);
           if (length > 0)
-            return TRUE;
+            return true;
         }
     }
 
@@ -430,14 +429,14 @@ glyph_has_color (hb_font_t      *font,
       blob = hb_ot_color_glyph_reference_svg (face, glyph);
       if (blob)
         {
-          guint length = hb_blob_get_length (blob);
+          unsigned int length = hb_blob_get_length (blob);
           hb_blob_destroy (blob);
           if (length > 0)
-            return TRUE;
+            return true;
         }
     }
 
-  return FALSE;
+  return false;
 }
 
 /* }}} */
@@ -458,18 +457,18 @@ pango_hb_shape (const char          *item_text,
   hb_font_t *hb_font;
   hb_buffer_t *hb_buffer;
   hb_direction_t hb_direction;
-  gboolean free_buffer;
+  bool free_buffer;
   hb_glyph_info_t *hb_glyph;
   hb_glyph_position_t *hb_position;
   int last_cluster;
-  guint i, num_glyphs;
+  unsigned int i, num_glyphs;
   unsigned int item_offset = item_text - paragraph_text;
   hb_feature_t features[32];
   unsigned int num_features = 0;
   PangoGlyphInfo *infos;
   PangoTextTransform transform;
   int hyphen_index;
-  gboolean font_is_color;
+  bool font_is_color;
 
   pb_return_if_fail (analysis != NULL);
   pb_return_if_fail (analysis->font != NULL);
@@ -538,7 +537,7 @@ pango_hb_shape (const char          *item_text,
            p = pb_utf8_next_char (p), i++)
         {
           int index = p - paragraph_text;
-          gunichar ch = pb_utf8_get_char (p);
+          uint32_t ch = pb_utf8_get_char (p);
           char *str = NULL;
 
           switch (transform)
@@ -669,7 +668,7 @@ fallback_shape (const char          *text,
   p = text;
   for (i = 0; i < n_chars; i++)
     {
-      gunichar wc;
+      uint32_t wc;
       PangoGlyph glyph;
       PangoRectangle logical_rect;
 
@@ -790,11 +789,11 @@ pango_shape_internal (const char          *item_text,
       /* Set glyphs[i].attr.is_cluster_start based on log_clusters[] */
       if (glyphs->log_clusters[i] != last_cluster)
         {
-          glyphs->glyphs[i].attr.is_cluster_start = TRUE;
+          glyphs->glyphs[i].attr.is_cluster_start = true;
           last_cluster = glyphs->log_clusters[i];
         }
       else
-        glyphs->glyphs[i].attr.is_cluster_start = FALSE;
+        glyphs->glyphs[i].attr.is_cluster_start = false;
 
 
       /* Shift glyph if width is negative, and negate width.

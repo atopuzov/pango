@@ -22,13 +22,14 @@
 #ifndef __PANGO_FONTSET_SIMPLE_H__
 #define __PANGO_FONTSET_SIMPLE_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-coverage.h>
 #include <pango/pango-types.h>
 #include <pango/pango-fontset.h>
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /**
  * PangoFontsetSimple:
@@ -59,6 +60,6 @@ PANGO_AVAILABLE_IN_ALL
 int                     pango_fontset_simple_size   (PangoFontsetSimple *fontset);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONTSET_SIMPLE_H__ */

@@ -22,9 +22,11 @@
 #ifndef __PANGO_DECODER_H_
 #define __PANGO_DECODER_H_
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pangofc-font.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_FC_TYPE_DECODER                   (pango_fc_decoder_get_type())
@@ -93,7 +95,7 @@ struct _PangoFcDecoderClass
 			      PangoFcFont    *fcfont);
   PangoGlyph  (*get_glyph)   (PangoFcDecoder *decoder,
 			      PangoFcFont    *fcfont,
-			      guint32         wc);
+			      uint32_t         wc);
 
   /*< private >*/
 
@@ -114,10 +116,10 @@ FcCharSet *pango_fc_decoder_get_charset (PangoFcDecoder *decoder,
 PANGO_AVAILABLE_IN_1_6
 PangoGlyph pango_fc_decoder_get_glyph   (PangoFcDecoder *decoder,
 					 PangoFcFont    *fcfont,
-					 guint32         wc);
+					 uint32_t         wc);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_DECODER_H_ */
 

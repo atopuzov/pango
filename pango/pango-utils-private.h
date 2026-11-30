@@ -22,12 +22,14 @@
 #ifndef __PANGO_UTILS_PRIVATE_H__
 #define __PANGO_UTILS_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <stdio.h>
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 #include <pango/pango-font.h>
 #include <pango/pango-utils.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 PANGO_DEPRECATED_IN_1_38
 char *   pango_config_key_get_system (const char *key);
@@ -45,22 +47,22 @@ void     pango_lookup_aliases (const char   *fontname,
  * freed with free ().
  */
 PANGO_DEPRECATED
-const char *   pango_get_sysconf_subdirectory (void) G_GNUC_PURE;
+const char *   pango_get_sysconf_subdirectory (void) PANGO_GNUC_PURE;
 
 /* Ditto for LIBDIR/pango. On Win32, use the same Pango
  * installation directory. This returned string should not be
  * freed with free () either.
  */
 PANGO_DEPRECATED
-const char *   pango_get_lib_subdirectory (void) G_GNUC_PURE;
+const char *   pango_get_lib_subdirectory (void) PANGO_GNUC_PURE;
 
 void pango_log2vis_fill_embedding_levels (const char     *text,
                                           int             length,
                                           unsigned int    n_chars,
-                                          guint8         *embedding_levels,
+                                          uint8_t         *embedding_levels,
                                           PangoDirection *pbase_dir);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_UTILS_PRIATE_H__ */

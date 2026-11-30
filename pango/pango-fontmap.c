@@ -45,7 +45,7 @@ static PangoFont *pango_font_map_real_reload_font (PangoFontMap *fontmap,
                                                    PangoContext *context,
                                                    const char   *variations);
 
-static gboolean pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
+static bool pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                                    const char    *filename,
                                                    PangoError       **error);
 
@@ -318,7 +318,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
  *
  * Since: 1.32.4
  */
-guint
+unsigned int
 pango_font_map_get_serial (PangoFontMap *fontmap)
 {
   pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), 0);
@@ -479,7 +479,7 @@ pango_font_map_reload_font (PangoFontMap *fontmap,
   return pclass->reload_font (fontmap, font, scale, context, variations);
 }
 
-static gboolean
+static bool
 pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                    const char    *filename,
                                    PangoError       **error)
@@ -488,7 +488,7 @@ pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                "Adding font files not supported for %s",
                pango_type_name (pango_object_get_type_of (fontmap)));
 
-  return FALSE;
+  return false;
 }
 
 /**
@@ -507,15 +507,15 @@ pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
  *
  * Since: 1.56
  */
-gboolean
+bool
 pango_font_map_add_font_file (PangoFontMap  *fontmap,
                               const char    *filename,
                               PangoError       **error)
 {
   PangoFontMapClass *pclass;
 
-  pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), FALSE);
-  pb_return_val_if_fail (filename != NULL, FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), false);
+  pb_return_val_if_fail (filename != NULL, false);
 
   pclass = (void *) (PANGO_FONT_MAP_GET_CLASS (fontmap));
 

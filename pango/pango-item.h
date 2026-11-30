@@ -22,10 +22,11 @@
 #ifndef __PANGO_ITEM_H__
 #define __PANGO_ITEM_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-types.h>
 #include <pango/pango-attributes.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoAnalysis PangoAnalysis;
 typedef struct _PangoItem PangoItem;
@@ -78,14 +79,14 @@ struct _PangoAnalysis
   PangoFont *size_font;
   PangoFont *font;
 
-  guint8 level;
-  guint8 gravity;
-  guint8 flags;
+  uint8_t level;
+  uint8_t gravity;
+  uint8_t flags;
 
-  guint8 script;
+  uint8_t script;
   PangoLanguage *language;
 
-  GSList *extra_attrs;
+  PangoSList *extra_attrs;
 };
 
 /**
@@ -130,12 +131,12 @@ void                    pango_item_apply_attrs       (PangoItem         *item,
                                                       PangoAttrIterator *iter);
 
 PANGO_AVAILABLE_IN_ALL
-GList *                 pango_reorder_items          (GList             *items);
+PangoList *                 pango_reorder_items          (PangoList             *items);
 
 /* Itemization */
 
 PANGO_AVAILABLE_IN_ALL
-GList *                 pango_itemize                (PangoContext      *context,
+PangoList *                 pango_itemize                (PangoContext      *context,
                                                       const char        *text,
                                                       int                start_index,
                                                       int                length,
@@ -143,7 +144,7 @@ GList *                 pango_itemize                (PangoContext      *context
                                                       PangoAttrIterator *cached_iter);
 
 PANGO_AVAILABLE_IN_1_4
-GList *                 pango_itemize_with_base_dir  (PangoContext      *context,
+PangoList *                 pango_itemize_with_base_dir  (PangoContext      *context,
                                                       PangoDirection     base_dir,
                                                       const char        *text,
                                                       int                start_index,
@@ -152,7 +153,7 @@ GList *                 pango_itemize_with_base_dir  (PangoContext      *context
                                                       PangoAttrIterator *cached_iter);
 
 PANGO_AVAILABLE_IN_1_60
-GList *                 pango_itemize_with_base_dir_and_embedding_levels
+PangoList *                 pango_itemize_with_base_dir_and_embedding_levels
                                                      (PangoContext      *context,
                                                       PangoDirection     base_dir,
                                                       const char        *text,
@@ -160,10 +161,10 @@ GList *                 pango_itemize_with_base_dir_and_embedding_levels
                                                       int                length,
                                                       PangoAttrList     *attrs,
                                                       PangoAttrIterator *cached_iter,
-                                                      const guint8      *embedding_levels,
+                                                      const uint8_t      *embedding_levels,
                                                       int                n_embedding_levels);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_ITEM_H__ */

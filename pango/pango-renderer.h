@@ -21,9 +21,11 @@
 #ifndef __PANGO_RENDERER_H_
 #define __PANGO_RENDERER_H_
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-layout.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_RENDERER            (pango_renderer_get_type())
 #define PANGO_RENDERER(object)         (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_RENDERER, PangoRenderer))
@@ -80,7 +82,7 @@ struct _PangoRenderer
   PangoObject parent_instance;
 
   PangoUnderline underline;
-  gboolean strikethrough;
+  bool strikethrough;
   int active_count;
 
   /*< public >*/
@@ -274,9 +276,9 @@ PangoColor *pango_renderer_get_color     (PangoRenderer    *renderer,
 PANGO_AVAILABLE_IN_1_38
 void        pango_renderer_set_alpha     (PangoRenderer    *renderer,
                                           PangoRenderPart   part,
-                                          guint16           alpha);
+                                          uint16_t           alpha);
 PANGO_AVAILABLE_IN_1_38
-guint16     pango_renderer_get_alpha     (PangoRenderer    *renderer,
+uint16_t     pango_renderer_get_alpha     (PangoRenderer    *renderer,
                                           PangoRenderPart   part);
 
 PANGO_AVAILABLE_IN_1_8
@@ -336,7 +338,7 @@ PangoRenderComponent  pango_renderer_get_components (PangoRenderer         *rend
 
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_RENDERER_H_ */
 

@@ -22,11 +22,13 @@
 #ifndef __PANGO_FC_FONT_PRIVATE_H__
 #define __PANGO_FC_FONT_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pangofc-font.h>
 #include <pango/pangofc-fontmap.h>
 #include <pango/pango-font-private.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_FC_FONT_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_FONT, PangoFcFontClass))
 #define PANGO_IS_FC_FONT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FC_FONT))
@@ -40,7 +42,7 @@ G_BEGIN_DECLS
  *  FT_Face of the font by one. When the count is zero,
  *  the `PangoFcFont` subclass is allowed to free the
  *  FT_Face.
- * @has_char: Return %TRUE if the the font contains a glyph
+ * @has_char: Return %true if the the font contains a glyph
  *   corresponding to the specified character.
  * @get_glyph: Gets the glyph that corresponds to the given
  *   Unicode character.
@@ -61,12 +63,12 @@ struct _PangoFcFontClass
   /*< public >*/
   FT_Face    (*lock_face)         (PangoFcFont      *font);
   void       (*unlock_face)       (PangoFcFont      *font);
-  gboolean   (*has_char)          (PangoFcFont      *font,
-				   gunichar          wc);
-  guint      (*get_glyph)         (PangoFcFont      *font,
-				   gunichar          wc);
+  bool   (*has_char)          (PangoFcFont      *font,
+				   uint32_t          wc);
+  unsigned int      (*get_glyph)         (PangoFcFont      *font,
+				   uint32_t          wc);
   PangoGlyph (*get_unknown_glyph) (PangoFcFont      *font,
-				   gunichar          wc);
+				   uint32_t          wc);
   void       (*shutdown)          (PangoFcFont      *font);
   /*< private >*/
 
@@ -87,5 +89,5 @@ void _pango_fc_font_init_internal (PangoFcFont    *fcfont,
                                    PangoFcFontMap *fcfontmap,
                                    FcPattern      *pattern);
 
-G_END_DECLS
+PANGO_END_DECLS
 #endif /* __PANGO_FC_FONT_PRIVATE_H__ */

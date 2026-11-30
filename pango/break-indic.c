@@ -86,21 +86,21 @@
 	(c == TELUGU_EE) || (c == TELUGU_AI) || \
 	(c == ORIYA_AI) || (c == ORIYA_O) || (c == ORIYA_AU) || \
 	(c >= GURUMUKHI_KHHA  && c <= GURUMUKHI_RRA) || (c == GURUMUKHI_FA)|| (c == GURUMUKHI_LLA)|| (c == GURUMUKHI_SHA) || \
-	FALSE)
+	false)
 #define IS_SPLIT_MATRA_BRAHMI(c) ( \
 	(c == BENGALI_SIGN_O) || (c == BENGALI_SIGN_AU) || \
 	(c >= MLYM_O  && c <= MLYM_AU) || \
-	FALSE)
+	false)
 
 static void
 not_cursor_position (PangoLogAttr *attr)
 {
   if (!attr->is_mandatory_break)
     {
-      attr->is_cursor_position = FALSE;
-      attr->is_char_break = FALSE;
-      attr->is_line_break = FALSE;
-      attr->is_mandatory_break = FALSE;
+      attr->is_cursor_position = false;
+      attr->is_char_break = false;
+      attr->is_line_break = false;
+      attr->is_mandatory_break = false;
     }
 }
 
@@ -111,9 +111,9 @@ break_indic (const char          *text,
 	     PangoLogAttr        *attrs,
 	     int                  attrs_len PB_UNUSED)
 {
-  const gchar *p, *next = NULL, *next_next;
-  gunichar prev_wc, this_wc, next_wc, next_next_wc;
-  gboolean is_conjunct = FALSE;
+  const char *p, *next = NULL, *next_next;
+  uint32_t prev_wc, this_wc, next_wc, next_next_wc;
+  bool is_conjunct = false;
   int i;
 
   for (p = text, prev_wc = 0, i = 0;
@@ -125,7 +125,7 @@ break_indic (const char          *text,
 
     if (PB_UNLIKELY (
                IS_COMPOSITE_WITH_BRAHMI_NUKTA(this_wc) || IS_SPLIT_MATRA_BRAHMI(this_wc))) {
-         attrs[i+1].backspace_deletes_character = FALSE;
+         attrs[i+1].backspace_deletes_character = false;
       }
 
       if (next != NULL && next < (text + length))
@@ -161,7 +161,7 @@ break_indic (const char          *text,
 	    {
 	      not_cursor_position(&attrs[i]);
 	      not_cursor_position(&attrs[i + 1]);
-	      is_conjunct = TRUE;
+	      is_conjunct = true;
 	    }
 	  else if (is_conjunct
 		   && (prev_wc == 0x200D || prev_wc == 0x0DCA)
@@ -169,7 +169,7 @@ break_indic (const char          *text,
 		   && this_wc <= 0x0DC6)
 	    {
 	      not_cursor_position(&attrs[i]);
-	      is_conjunct = FALSE;
+	      is_conjunct = false;
 	    }
 	  /*
 	   * Consonant clusters do NOT result in implicit conjuncts
@@ -177,7 +177,7 @@ break_indic (const char          *text,
 	   */
 	  else if (!is_conjunct && prev_wc == 0x0DCA && this_wc != 0x200D)
 	    {
-	      attrs[i].is_cursor_position = TRUE;
+	      attrs[i].is_cursor_position = true;
 	    }
 
 	  break;

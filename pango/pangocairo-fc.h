@@ -22,10 +22,12 @@
 #ifndef __PANGOCAIRO_FC_H__
 #define __PANGOCAIRO_FC_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pangofc-fontmap.h>
 #include <pango/pangocairo.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_CAIRO_TYPE_FC_FONT_MAP    (pango_cairo_fc_font_map_get_type())
@@ -43,7 +45,7 @@ PANGO_AVAILABLE_IN_ALL
 PangoType pango_cairo_fc_font_map_get_type (void);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCAIRO_FC_H__ */
 

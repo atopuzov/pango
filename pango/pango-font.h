@@ -22,13 +22,14 @@
 #ifndef __PANGO_FONT_H__
 #define __PANGO_FONT_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-coverage.h>
 #include <pango/pango-types.h>
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 #include <hb.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 /**
  * PangoFontDescription:
@@ -337,10 +338,10 @@ PangoFontDescription *pango_font_description_copy        (const PangoFontDescrip
 PANGO_AVAILABLE_IN_ALL
 PangoFontDescription *pango_font_description_copy_static (const PangoFontDescription  *desc);
 PANGO_AVAILABLE_IN_ALL
-guint                 pango_font_description_hash        (const PangoFontDescription  *desc) G_GNUC_PURE;
+unsigned int                 pango_font_description_hash        (const PangoFontDescription  *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
-gboolean              pango_font_description_equal       (const PangoFontDescription  *desc1,
-                                                          const PangoFontDescription  *desc2) G_GNUC_PURE;
+bool              pango_font_description_equal       (const PangoFontDescription  *desc1,
+                                                          const PangoFontDescription  *desc2) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
 void                  pango_font_description_free        (PangoFontDescription        *desc);
 PANGO_DEPRECATED_IN_1_56
@@ -354,27 +355,27 @@ PANGO_AVAILABLE_IN_ALL
 void                 pango_font_description_set_family_static (PangoFontDescription *desc,
                                                                const char           *family);
 PANGO_AVAILABLE_IN_ALL
-const char          *pango_font_description_get_family        (const PangoFontDescription *desc) G_GNUC_PURE;
+const char          *pango_font_description_get_family        (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
 void                 pango_font_description_set_style         (PangoFontDescription *desc,
                                                                PangoStyle            style);
 PANGO_AVAILABLE_IN_ALL
-PangoStyle           pango_font_description_get_style         (const PangoFontDescription *desc) G_GNUC_PURE;
+PangoStyle           pango_font_description_get_style         (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
 void                 pango_font_description_set_variant       (PangoFontDescription *desc,
                                                                PangoVariant          variant);
 PANGO_AVAILABLE_IN_ALL
-PangoVariant         pango_font_description_get_variant       (const PangoFontDescription *desc) G_GNUC_PURE;
+PangoVariant         pango_font_description_get_variant       (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
 void                 pango_font_description_set_weight        (PangoFontDescription *desc,
                                                                PangoWeight           weight);
 PANGO_AVAILABLE_IN_ALL
-PangoWeight          pango_font_description_get_weight        (const PangoFontDescription *desc) G_GNUC_PURE;
+PangoWeight          pango_font_description_get_weight        (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
 void                 pango_font_description_set_stretch       (PangoFontDescription *desc,
                                                                PangoStretch          stretch);
 PANGO_AVAILABLE_IN_ALL
-PangoStretch         pango_font_description_get_stretch       (const PangoFontDescription *desc) G_GNUC_PURE;
+PangoStretch         pango_font_description_get_stretch       (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_1_58
 void                 pango_font_description_set_width         (PangoFontDescription *desc,
@@ -384,19 +385,19 @@ PangoWidth           pango_font_description_get_width         (const PangoFontDe
 
 PANGO_AVAILABLE_IN_ALL
 void                 pango_font_description_set_size          (PangoFontDescription *desc,
-                                                               gint                  size);
+                                                               int                  size);
 PANGO_AVAILABLE_IN_ALL
-gint                 pango_font_description_get_size          (const PangoFontDescription *desc) G_GNUC_PURE;
+int                 pango_font_description_get_size          (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_8
 void                 pango_font_description_set_absolute_size (PangoFontDescription *desc,
                                                                double                size);
 PANGO_AVAILABLE_IN_1_8
-gboolean             pango_font_description_get_size_is_absolute (const PangoFontDescription *desc) G_GNUC_PURE;
+bool             pango_font_description_get_size_is_absolute (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_16
 void                 pango_font_description_set_gravity       (PangoFontDescription *desc,
                                                                PangoGravity          gravity);
 PANGO_AVAILABLE_IN_1_16
-PangoGravity         pango_font_description_get_gravity       (const PangoFontDescription *desc) G_GNUC_PURE;
+PangoGravity         pango_font_description_get_gravity       (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_1_42
 void                 pango_font_description_set_variations_static (PangoFontDescription       *desc,
@@ -405,7 +406,7 @@ PANGO_AVAILABLE_IN_1_42
 void                 pango_font_description_set_variations    (PangoFontDescription       *desc,
                                                                const char                 *variations);
 PANGO_AVAILABLE_IN_1_42
-const char          *pango_font_description_get_variations    (const PangoFontDescription *desc) G_GNUC_PURE;
+const char          *pango_font_description_get_variations    (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_1_56
 void                 pango_font_description_set_features_static (PangoFontDescription       *desc,
@@ -414,7 +415,7 @@ PANGO_AVAILABLE_IN_1_56
 void                 pango_font_description_set_features        (PangoFontDescription       *desc,
                                                                  const char                 *features);
 PANGO_AVAILABLE_IN_1_42
-const char          *pango_font_description_get_features        (const PangoFontDescription *desc) G_GNUC_PURE;
+const char          *pango_font_description_get_features        (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_1_57
 void                 pango_font_description_set_color           (PangoFontDescription       *desc,
@@ -423,7 +424,7 @@ PANGO_AVAILABLE_IN_1_57
 PangoFontColor       pango_font_description_get_color           (const PangoFontDescription *desc);
 
 PANGO_AVAILABLE_IN_ALL
-PangoFontMask pango_font_description_get_set_fields (const PangoFontDescription *desc) G_GNUC_PURE;
+PangoFontMask pango_font_description_get_set_fields (const PangoFontDescription *desc) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
 void          pango_font_description_unset_fields   (PangoFontDescription       *desc,
                                                      PangoFontMask               to_unset);
@@ -431,16 +432,16 @@ void          pango_font_description_unset_fields   (PangoFontDescription       
 PANGO_AVAILABLE_IN_ALL
 void pango_font_description_merge        (PangoFontDescription       *desc,
                                           const PangoFontDescription *desc_to_merge,
-                                          gboolean                    replace_existing);
+                                          bool                    replace_existing);
 PANGO_AVAILABLE_IN_ALL
 void pango_font_description_merge_static (PangoFontDescription       *desc,
                                           const PangoFontDescription *desc_to_merge,
-                                          gboolean                    replace_existing);
+                                          bool                    replace_existing);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_font_description_better_match (const PangoFontDescription *desc,
+bool pango_font_description_better_match (const PangoFontDescription *desc,
                                               const PangoFontDescription *old_match,
-                                              const PangoFontDescription *new_match) G_GNUC_PURE;
+                                              const PangoFontDescription *new_match) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_ALL
 PangoFontDescription *pango_font_description_from_string (const char                  *str);
@@ -457,7 +458,7 @@ char *                pango_font_description_to_filename (const PangoFontDescrip
 struct _PangoFontMetrics
 {
   /* <private> */
-  guint ref_count;
+  unsigned int ref_count;
 
   int ascent;
   int descent;
@@ -475,23 +476,23 @@ PangoFontMetrics *pango_font_metrics_ref                         (PangoFontMetri
 PANGO_AVAILABLE_IN_ALL
 void              pango_font_metrics_unref                       (PangoFontMetrics *metrics);
 PANGO_AVAILABLE_IN_ALL
-int               pango_font_metrics_get_ascent                  (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_ascent                  (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
-int               pango_font_metrics_get_descent                 (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_descent                 (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_44
-int               pango_font_metrics_get_height                  (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_height                  (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
-int               pango_font_metrics_get_approximate_char_width  (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_approximate_char_width  (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_ALL
-int               pango_font_metrics_get_approximate_digit_width (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_approximate_digit_width (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_6
-int               pango_font_metrics_get_underline_position      (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_underline_position      (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_6
-int               pango_font_metrics_get_underline_thickness     (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_underline_thickness     (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_6
-int               pango_font_metrics_get_strikethrough_position  (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_strikethrough_position  (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_6
-int               pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics *metrics) G_GNUC_PURE;
+int               pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics *metrics) PANGO_GNUC_PURE;
 
 
 /*
@@ -535,8 +536,8 @@ struct _PangoFontFamilyClass
                             PangoFontFace  ***faces,
                             int              *n_faces);
   const char * (*get_name) (PangoFontFamily  *family);
-  gboolean (*is_monospace) (PangoFontFamily *family);
-  gboolean (*is_variable)  (PangoFontFamily *family);
+  bool (*is_monospace) (PangoFontFamily *family);
+  bool (*is_variable)  (PangoFontFamily *family);
 
   PangoFontFace * (*get_face) (PangoFontFamily *family,
                                const char      *name);
@@ -558,11 +559,11 @@ void                 pango_font_family_list_faces (PangoFontFamily  *family,
                                                    PangoFontFace  ***faces,
                                                    int              *n_faces);
 PANGO_AVAILABLE_IN_ALL
-const char *pango_font_family_get_name   (PangoFontFamily  *family) G_GNUC_PURE;
+const char *pango_font_family_get_name   (PangoFontFamily  *family) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_4
-gboolean   pango_font_family_is_monospace         (PangoFontFamily  *family) G_GNUC_PURE;
+bool   pango_font_family_is_monospace         (PangoFontFamily  *family) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_44
-gboolean   pango_font_family_is_variable          (PangoFontFamily  *family) G_GNUC_PURE;
+bool   pango_font_family_is_variable          (PangoFontFamily  *family) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_1_46
 PangoFontFace *pango_font_family_get_face (PangoFontFamily *family,
@@ -606,7 +607,7 @@ struct _PangoFontFaceClass
   void                   (*list_sizes)     (PangoFontFace  *face,
                                             int           **sizes,
                                             int            *n_sizes);
-  gboolean               (*is_synthesized) (PangoFontFace *face);
+  bool               (*is_synthesized) (PangoFontFace *face);
   PangoFontFamily *      (*get_family)     (PangoFontFace *face);
 
   /*< private >*/
@@ -624,13 +625,13 @@ PangoType      pango_font_face_get_type       (void);
 PANGO_AVAILABLE_IN_ALL
 PangoFontDescription *pango_font_face_describe       (PangoFontFace  *face);
 PANGO_AVAILABLE_IN_ALL
-const char           *pango_font_face_get_face_name  (PangoFontFace  *face) G_GNUC_PURE;
+const char           *pango_font_face_get_face_name  (PangoFontFace  *face) PANGO_GNUC_PURE;
 PANGO_AVAILABLE_IN_1_4
 void                  pango_font_face_list_sizes     (PangoFontFace  *face,
                                                       int           **sizes,
                                                       int            *n_sizes);
 PANGO_AVAILABLE_IN_1_18
-gboolean              pango_font_face_is_synthesized (PangoFontFace  *face) G_GNUC_PURE;
+bool              pango_font_face_is_synthesized (PangoFontFace  *face) PANGO_GNUC_PURE;
 
 PANGO_AVAILABLE_IN_1_46
 PangoFontFamily *     pango_font_face_get_family     (PangoFontFace  *face);
@@ -679,19 +680,19 @@ struct _PangoFontClass
   PangoFontDescription *(*describe_absolute)  (PangoFont      *font);
   void                  (*get_features)       (PangoFont      *font,
                                                hb_feature_t   *features,
-                                               guint           len,
-                                               guint          *num_features);
+                                               unsigned int           len,
+                                               unsigned int          *num_features);
   hb_font_t *           (*create_hb_font)     (PangoFont      *font);
 
   /*< private >*/
 
   PangoLanguage **      (*get_languages)      (PangoFont      *font);
-  gboolean              (*is_hinted)          (PangoFont      *font);
+  bool              (*is_hinted)          (PangoFont      *font);
   void                  (*get_scale_factors)  (PangoFont      *font,
                                                double         *x_scale,
                                                double         *y_scale);
-  gboolean              (*has_char)           (PangoFont      *font,
-                                               gunichar        wc);
+  bool              (*has_char)           (PangoFont      *font,
+                                               uint32_t        wc);
   PangoFontFace *       (*get_face)           (PangoFont      *font);
   void                  (*get_matrix)         (PangoFont      *font,
                                                PangoMatrix    *matrix);
@@ -724,13 +725,13 @@ PANGO_AVAILABLE_IN_1_46
 PangoFontFace *       pango_font_get_face          (PangoFont        *font);
 
 PANGO_AVAILABLE_IN_1_44
-gboolean              pango_font_has_char          (PangoFont        *font,
-                                                    gunichar          wc);
+bool              pango_font_has_char          (PangoFont        *font,
+                                                    uint32_t          wc);
 PANGO_AVAILABLE_IN_1_44
 void                  pango_font_get_features      (PangoFont        *font,
                                                     hb_feature_t     *features,
-                                                    guint             len,
-                                                    guint            *num_features);
+                                                    unsigned int             len,
+                                                    unsigned int            *num_features);
 PANGO_AVAILABLE_IN_1_44
 hb_font_t *           pango_font_get_hb_font       (PangoFont        *font);
 
@@ -743,7 +744,7 @@ hb_blob_t *              pango_font_serialize         (PangoFont        *font);
 PANGO_AVAILABLE_IN_1_50
 PangoFont *           pango_font_deserialize       (PangoContext     *context,
                                                     hb_blob_t        *bytes,
-                                                    GError          **error);
+                                                    PangoError          **error);
 
 /**
  * PANGO_GLYPH_EMPTY:
@@ -770,8 +771,8 @@ PangoFont *           pango_font_deserialize       (PangoContext     *context,
 /**
  * PANGO_GLYPH_UNKNOWN_FLAG:
  *
- * Flag used in `PangoGlyph` to turn a `gunichar` value of a valid Unicode
- * character into an unknown-character glyph for that `gunichar`.
+ * Flag used in `PangoGlyph` to turn a `uint32_t` value of a valid Unicode
+ * character into an unknown-character glyph for that `uint32_t`.
  *
  * Such unknown-character glyphs may be rendered as a 'hex box'.
  */
@@ -799,6 +800,6 @@ PangoFont *           pango_font_deserialize       (PangoContext     *context,
 
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_FONT_H__ */

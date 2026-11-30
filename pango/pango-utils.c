@@ -34,7 +34,6 @@
 #include "pango-utils-internal.h"
 #include "pango-utils-private.h"
 
-#include <glib/gstdio.h>
 
 #ifdef _WIN32
 
@@ -119,13 +118,13 @@ pango_version_string (void)
  *
  * Since: 1.16
  */
-const gchar*
+const char*
 pango_version_check (int required_major,
 		     int required_minor,
 		     int required_micro)
 {
-  gint pango_effective_micro = 100 * PANGO_VERSION_MINOR + PANGO_VERSION_MICRO;
-  gint required_effective_micro = 100 * required_minor + required_micro;
+  int pango_effective_micro = 100 * PANGO_VERSION_MINOR + PANGO_VERSION_MICRO;
+  int required_effective_micro = 100 * required_minor + required_micro;
 
   if (required_major > PANGO_VERSION_MAJOR)
     return "Pango version too old (major mismatch)";
@@ -161,12 +160,12 @@ _pango_trim_string (const char *str)
  *
  * Skips 0 or more characters of white space.
  *
- * Returns: %FALSE if skipping the white space leaves
+ * Returns: %false if skipping the white space leaves
  *   the position at a '\0' character.
  *
  * Deprecated: 1.38
  */
-gboolean
+bool
 _pango_skip_space (const char **pos)
 {
   const char *p = *pos;
@@ -190,11 +189,11 @@ _pango_skip_space (const char **pos)
  * or a quoted string with '"'. Instead a quoted string, '\"' represents
  * a literal quote. Leading white space outside of quotes is skipped.
  *
- * Returns: %FALSE if a parse error occurred
+ * Returns: %false if a parse error occurred
  *
  * Deprecated: 1.38
  */
-gboolean
+bool
 _pango_scan_string (const char **pos, PbString *out)
 {
   const char *p = *pos;
@@ -203,15 +202,15 @@ _pango_scan_string (const char **pos, PbString *out)
     p++;
 
   if (PB_UNLIKELY (!*p))
-    return FALSE;
+    return false;
   else if (*p == '"')
     {
-      gboolean quoted = FALSE;
+      bool quoted = false;
       pb_string_truncate (out, 0);
 
       p++;
 
-      while (TRUE)
+      while (true)
 	{
 	  if (quoted)
 	    {
@@ -220,7 +219,7 @@ _pango_scan_string (const char **pos, PbString *out)
 	      switch (c)
 		{
 		case '\0':
-		  return FALSE;
+		  return false;
 		case 'n':
 		  c = '\n';
 		  break;
@@ -231,7 +230,7 @@ _pango_scan_string (const char **pos, PbString *out)
 		  break;
 		}
 
-	      quoted = FALSE;
+	      quoted = false;
 	      pb_string_append_c (out, c);
 	    }
 	  else
@@ -239,9 +238,9 @@ _pango_scan_string (const char **pos, PbString *out)
 	      switch (*p)
 		{
 		case '\0':
-		  return FALSE;
+		  return false;
 		case '\\':
-		  quoted = TRUE;
+		  quoted = true;
 		  break;
 		case '"':
 		  p++;
@@ -269,10 +268,10 @@ _pango_scan_string (const char **pos, PbString *out)
 
   *pos = p;
 
-  return TRUE;
+  return true;
 }
 
-gboolean
+bool
 _pango_scan_int (const char **pos, int *out)
 {
   char *end;
@@ -283,18 +282,18 @@ _pango_scan_int (const char **pos, int *out)
   if (errno == ERANGE)
     {
       errno = 0;
-      return FALSE;
+      return false;
     }
 
   *out = (int)temp;
   if ((long)(*out) != temp)
     {
-      return FALSE;
+      return false;
     }
 
   *pos = end;
 
-  return TRUE;
+  return true;
 }
 
 /**
@@ -343,7 +342,7 @@ pango_config_key_get (const char *key)
 const char *
 pango_get_sysconf_subdirectory (void)
 {
-  static const gchar *result = NULL; /* MT-safe */
+  static const char *result = NULL; /* MT-safe */
 
   if (pb_once_init_enter (&result))
     {
@@ -372,11 +371,11 @@ pango_get_sysconf_subdirectory (void)
 const char *
 pango_get_lib_subdirectory (void)
 {
-  static const gchar *result = NULL; /* MT-safe */
+  static const char *result = NULL; /* MT-safe */
 
   if (pb_once_init_enter (&result))
     {
-      const gchar *tmp_result = NULL;
+      const char *tmp_result = NULL;
       const char *libdir = pb_getenv ("PANGO_LIBDIR");
       if (libdir != NULL)
 	tmp_result = pb_build_filename (libdir, "pango", NULL);
@@ -388,7 +387,7 @@ pango_get_lib_subdirectory (void)
 }
 
 
-static gboolean
+static bool
 parse_int (const char *word,
 	   int        *out)
 {
@@ -397,7 +396,7 @@ parse_int (const char *word,
   int i;
 
   if (word == NULL)
-    return FALSE;
+    return false;
 
   val = strtol (word, &end, 10);
   i = val;
@@ -407,20 +406,20 @@ parse_int (const char *word,
       if (out)
         *out = i;
 
-      return TRUE;
+      return true;
     }
 
-  return FALSE;
+  return false;
 }
 
-gboolean
+bool
 _pango_parse_enum (const PbEnumTable *table,
 		   const char *str,
  		   int        *value,
-		   gboolean    warn,
+		   bool    warn,
 		   char      **possible_values)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
   const PbEnumValue *v = NULL;
 
   if (PB_LIKELY (str))
@@ -433,7 +432,7 @@ _pango_parse_enum (const PbEnumTable *table,
     }
   else if (!parse_int (str, value))
     {
-      ret = FALSE;
+      ret = false;
       if (PB_LIKELY (warn || possible_values))
 	{
 	  int i;
@@ -453,22 +452,22 @@ _pango_parse_enum (const PbEnumTable *table,
 		       s->str);
 
 	  if (possible_values)
-	    *possible_values = pb_string_free (s, FALSE);
+	    *possible_values = pb_string_free (s, false);
           else
-	    pb_string_free (s, TRUE);
+	    pb_string_free (s, true);
 	}
     }
 
   return ret;
 }
 
-gboolean
+bool
 pango_parse_flags (const PbEnumTable *table,
                    const char        *str,
                    int               *value,
                    char             **possible_values)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
   const PbEnumValue *v = NULL;
 
   v = pb_enum_get_value_by_nick (table, str);
@@ -490,7 +489,7 @@ pango_parse_flags (const PbEnumTable *table,
           v = pb_enum_get_value_by_nick (table, strv[i]);
           if (!v)
             {
-              ret = FALSE;
+              ret = false;
               break;
             }
           *value |= v->value;
@@ -510,7 +509,7 @@ pango_parse_flags (const PbEnumTable *table,
               pb_string_append (s, v->value_nick);
             }
 
-          *possible_values = pb_string_free (s, FALSE);
+          *possible_values = pb_string_free (s, false);
 	}
     }
 
@@ -557,18 +556,18 @@ pango_lookup_aliases (const char   *fontname,
  * Since: 1.4
  */
 PangoDirection
-pango_find_base_dir (const gchar *text,
-		     gint         length)
+pango_find_base_dir (const char *text,
+		     int         length)
 {
   PangoDirection dir = PANGO_DIRECTION_NEUTRAL;
-  const gchar *p;
+  const char *p;
 
   pb_return_val_if_fail (text != NULL || length == 0, PANGO_DIRECTION_NEUTRAL);
 
   p = text;
   while ((length < 0 || p < text + length) && *p)
     {
-      gunichar wc = pb_utf8_get_char (p);
+      uint32_t wc = pb_utf8_get_char (p);
 
       dir = pango_unichar_direction (wc);
 
@@ -594,12 +593,12 @@ pango_find_base_dir (const gchar *text,
  *
  * This is totally different from [func@GLib.unichar_iszerowidth] and is at best misnamed.
  *
- * Returns: %TRUE if @ch is a zero-width character, %FALSE otherwise
+ * Returns: %true if @ch is a zero-width character, %false otherwise
  *
  * Since: 1.10
  */
-gboolean
-pango_is_zero_width (gunichar ch)
+bool
+pango_is_zero_width (uint32_t ch)
 {
 /* Zero Width characters:
  *
@@ -632,7 +631,7 @@ pango_is_zero_width (gunichar ch)
  *
  *  FEFF  ZERO WIDTH NO-BREAK SPACE
  */
-  return ((ch & ~(gunichar)0x007F) == 0x2000 && (
+  return ((ch & ~(uint32_t)0x007F) == 0x2000 && (
 		(ch >= 0x200B && ch <= 0x200F) ||
 		(ch >= 0x202A && ch <= 0x202E) ||
 		(ch >= 0x2060 && ch <= 0x2063) ||
@@ -805,7 +804,7 @@ _pango_shape_shape (const char       *text,
 }
 
 void
-_pango_shape_get_extents (gint              n_chars,
+_pango_shape_get_extents (int              n_chars,
 			  PangoRectangle   *shape_ink,
 			  PangoRectangle   *shape_logical,
 			  PangoRectangle   *ink_rect,

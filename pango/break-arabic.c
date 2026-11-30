@@ -57,7 +57,7 @@ break_arabic (const char          *text,
 {
   int i;
   const char *p;
-  gunichar prev_wc, this_wc;
+  uint32_t prev_wc, this_wc;
 
   /* See http://bugzilla.gnome.org/show_bug.cgi?id=350132 for issues this
    * module tries to solve.
@@ -87,6 +87,6 @@ break_arabic (const char          *text,
 	  (prev_wc == ALEF && IS_COMPOSITE_WITH_ALEF (this_wc)) ||
 	  (this_wc == HAMZA_ABOVE && (prev_wc == WAW || prev_wc == YEH))
 	 ))
-	attrs[i+1].backspace_deletes_character = FALSE;
+	attrs[i+1].backspace_deletes_character = false;
     }
 }

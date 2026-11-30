@@ -70,7 +70,7 @@ pango_context_init (PangoContext *context)
   context->set_language = NULL;
   context->language = pango_language_get_default ();
   context->font_map = NULL;
-  context->round_glyph_positions = TRUE;
+  context->round_glyph_positions = true;
 
   context->font_desc = pango_font_description_new ();
   pango_font_description_set_family_static (context->font_desc, "serif");
@@ -578,15 +578,15 @@ pango_context_get_gravity_hint (PangoContext *context)
 }
 
 
-static gboolean
+static bool
 get_first_metrics_foreach (PangoFontset  *fontset,
                            PangoFont     *font,
-                           gpointer       data)
+                           void *       data)
 {
   PangoFontMetrics *fontset_metrics = data;
   PangoLanguage *language = PANGO_FONTSET_GET_CLASS (fontset)->get_language (fontset);
   PangoFontMetrics *font_metrics = pango_font_get_metrics (font, language);
-  guint save_ref_count;
+  unsigned int save_ref_count;
 
   /* Initialize the fontset metrics to metrics of the first font in the
    * fontset; saving the refcount and restoring it is a bit of hack but avoids
@@ -598,7 +598,7 @@ get_first_metrics_foreach (PangoFontset  *fontset,
 
   pango_font_metrics_unref (font_metrics);
 
-  return TRUE;                  /* Stops iteration */
+  return true;                  /* Stops iteration */
 }
 
 static PangoFontMetrics *
@@ -623,7 +623,7 @@ update_metrics_from_items (PangoFontMetrics *metrics,
   PbHashTable *fonts_seen = pb_hash_table_new (NULL, NULL);
   PangoGlyphString *glyphs = pango_glyph_string_new ();
   PangoList *l;
-  glong text_width;
+  long text_width;
 
   /* This should typically be called with a sample text string. */
   pb_return_if_fail (text_len > 0);
@@ -768,7 +768,7 @@ pango_context_changed (PangoContext *context)
 static void
 check_fontmap_changed (PangoContext *context)
 {
-  guint old_serial = context->fontmap_serial;
+  unsigned int old_serial = context->fontmap_serial;
 
   if (!context->font_map)
     return;
@@ -800,7 +800,7 @@ check_fontmap_changed (PangoContext *context)
  *
  * Since: 1.32.4
  */
-guint
+unsigned int
 pango_context_get_serial (PangoContext *context)
 {
   check_fontmap_changed (context);
@@ -826,7 +826,7 @@ pango_context_get_serial (PangoContext *context)
  */
 void
 pango_context_set_round_glyph_positions (PangoContext *context,
-                                         gboolean      round_positions)
+                                         bool      round_positions)
 {
   if (context->round_glyph_positions != round_positions)
     {
@@ -844,7 +844,7 @@ pango_context_set_round_glyph_positions (PangoContext *context,
  *
  * Since: 1.44
  */
-gboolean
+bool
 pango_context_get_round_glyph_positions (PangoContext *context)
 {
   return context->round_glyph_positions;

@@ -22,11 +22,13 @@
 #ifndef __PANGOCAIRO_WIN32_H__
 #define __PANGOCAIRO_WIN32_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pangowin32.h>
 #include "pangowin32-private.h"
 #include <pango/pangocairo.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 #define PANGO_TYPE_CAIRO_WIN32_FONT_MAP       (pango_cairo_win32_font_map_get_type ())
 #define PANGO_CAIRO_WIN32_FONT_MAP(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_WIN32_FONT_MAP, PangoCairoWin32FontMap))
@@ -48,7 +50,7 @@ PangoFont *_pango_cairo_win32_font_new (PangoCairoWin32FontMap       *cwfontmap,
 					const PangoFontDescription   *desc);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCAIRO_WIN32_H__ */
 

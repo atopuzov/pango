@@ -50,7 +50,7 @@ static PangoCoverageLevel
 pango_coverage_real_get (PangoCoverage *coverage,
                          int            index)
 {
-  gunichar ch1, ch2;
+  uint32_t ch1, ch2;
 
   if (coverage->chars == NULL)
     return PANGO_COVERAGE_NONE;
@@ -58,7 +58,7 @@ pango_coverage_real_get (PangoCoverage *coverage,
   if (hb_set_has (coverage->chars, (hb_codepoint_t)index))
     return PANGO_COVERAGE_EXACT;
 
-  if (pb_unichar_decompose ((gunichar) index, &ch1, &ch2))
+  if (pb_unichar_decompose ((uint32_t) index, &ch1, &ch2))
     {
       if ((pango_coverage_get (coverage, ch1) == PANGO_COVERAGE_EXACT) &&
           (ch2 == 0 || pango_coverage_get (coverage, ch2) == PANGO_COVERAGE_EXACT))
@@ -244,7 +244,7 @@ pango_coverage_max (PangoCoverage *coverage,
 /**
  * pango_coverage_to_bytes:
  * @coverage: a `PangoCoverage`
- * @bytes: (out) (array length=n_bytes) (element-type guint8):
+ * @bytes: (out) (array length=n_bytes) (element-type uint8_t):
  *   location to store result (must be freed with free())
  * @n_bytes: (out): location to store size of result
  *
@@ -254,7 +254,7 @@ pango_coverage_max (PangoCoverage *coverage,
  */
 void
 pango_coverage_to_bytes (PangoCoverage  *coverage,
-                         guchar        **bytes,
+                         unsigned char        **bytes,
                          int            *n_bytes)
 {
   *bytes = NULL;
@@ -263,7 +263,7 @@ pango_coverage_to_bytes (PangoCoverage  *coverage,
 
 /**
  * pango_coverage_from_bytes:
- * @bytes: (array length=n_bytes) (element-type guint8): binary data
+ * @bytes: (array length=n_bytes) (element-type uint8_t): binary data
  *   representing a `PangoCoverage`
  * @n_bytes: the size of @bytes in bytes
  *
@@ -275,7 +275,7 @@ pango_coverage_to_bytes (PangoCoverage  *coverage,
  * Deprecated: 1.44: This returns %NULL
  */
 PangoCoverage *
-pango_coverage_from_bytes (guchar *bytes,
+pango_coverage_from_bytes (unsigned char *bytes,
                            int     n_bytes)
 {
   return NULL;

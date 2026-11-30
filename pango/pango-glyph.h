@@ -22,11 +22,12 @@
 #ifndef __PANGO_GLYPH_H__
 #define __PANGO_GLYPH_H__
 
+#include <pango/pango-version-macros.h>
 #include <pango/pango-types.h>
 #include <pango/pango-item.h>
 #include <pango/pango-break.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoGlyphGeometry PangoGlyphGeometry;
 typedef struct _PangoGlyphVisAttr PangoGlyphVisAttr;
@@ -49,7 +50,7 @@ typedef struct _PangoGlyphString PangoGlyphString;
  * The PANGO_PIXELS() macro can be used to convert from glyph units
  * into device units with correct rounding.
  */
-typedef gint32 PangoGlyphUnit;
+typedef int32_t PangoGlyphUnit;
 
 /* Positioning information about a glyph
  */
@@ -108,10 +109,10 @@ struct _PangoGlyphGeometry
  */
 struct _PangoGlyphVisAttr
 {
-  guint is_cluster_start : 1;
-  guint is_color         : 1;
-  guint unsafe_to_break  : 1;
-  guint unsafe_to_concat : 1;
+  unsigned int is_cluster_start : 1;
+  unsigned int is_color         : 1;
+  unsigned int unsafe_to_break  : 1;
+  unsigned int unsafe_to_concat : 1;
 };
 
 /* A single glyph
@@ -196,7 +197,7 @@ void                    pango_glyph_string_index_to_x           (PangoGlyphStrin
                                                                  int                  length,
                                                                  PangoAnalysis       *analysis,
                                                                  int                  index_,
-                                                                 gboolean             trailing,
+                                                                 bool             trailing,
                                                                  int                 *x_pos);
 PANGO_AVAILABLE_IN_ALL
 void                    pango_glyph_string_x_to_index           (PangoGlyphString    *glyphs,
@@ -214,7 +215,7 @@ void                    pango_glyph_string_index_to_x_full      (PangoGlyphStrin
                                                                  PangoAnalysis       *analysis,
                                                                  PangoLogAttr        *attrs,
                                                                  int                  index_,
-                                                                 gboolean             trailing,
+                                                                 bool             trailing,
                                                                  int                 *x_pos);
 
 /* Shaping */
@@ -275,6 +276,6 @@ void                    pango_shape_item                        (PangoItem      
                                                                  PangoShapeFlags      flags);
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_GLYPH_H__ */

@@ -673,10 +673,10 @@ static const char color_names[] =
   "YellowGreen\0";
 
 typedef struct {
-    guint16 name_offset;
-    guchar red;
-    guchar green;
-    guchar blue;
+    uint16_t name_offset;
+    unsigned char red;
+    unsigned char green;
+    unsigned char blue;
 } ColorEntry;
 
 static const ColorEntry color_entries[] = {

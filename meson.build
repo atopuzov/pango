@@ -16,8 +16,6 @@ add_project_arguments([
   language: 'c'
 )
 
-add_project_arguments('-DG_DISABLE_CLEANUP', language: ['c', 'cpp'])
-
 pango_prefix = get_option('prefix')
 pango_libdir = join_paths(pango_prefix, get_option('libdir'))
 pango_sysconfdir = join_paths(pango_prefix, get_option('sysconfdir'))
@@ -224,41 +222,28 @@ if get_option('debug')
   pango_debug_cflags = [ '-DPANGO_ENABLE_DEBUG' ]
   message('Enabling various debug infrastructure')
 elif get_option('optimization') in ['2', '3', 's']
-  pango_debug_cflags = [ '-DG_DISABLE_CAST_CHECKS' ]
+  pango_debug_cflags = [ '-DPANGO_DISABLE_CAST_CHECKS' ]
   message('Disabling cast checks')
-  # TODO: We may want a configuration argument to add `G_DISABLE_CHECKS`
-  # and `G_DISABLE_ASSERT` from the build, for specific build environments.
-  # On the other hand, those who need these symbols can inject them in their
-  # build as well.
+  # TODO: We may want a configuration argument to add `PANGO_DISABLE_CHECKS`
+  # from the build, for specific build environments.
 endif
 
 # Dependencies
 pango_deps = []
 
-glib_major_req = 2
-glib_minor_req = 88
-
-glib_req       = '>= @0@.@1@'.format(glib_major_req, glib_minor_req)
+# GLib is used by the tests and by two tools. The library does not use it.
+glib_req       = '>= 2.88'
 fribidi_req    = '>= 1.0.6'
 libthai_req    = '>= 0.1.9'
 harfbuzz_req   = '>= 11.0.0'
 fontconfig_req = '>= 2.17.0'
 cairo_req      = '>= 1.18.0'
 
-add_project_arguments([
-    '-DG_LOG_USE_STRUCTURED=1',
-    '-DGLIB_VERSION_MIN_REQUIRED=GLIB_VERSION_@0@_@1@'.format(glib_major_req, glib_minor_req),
-    '-DGLIB_VERSION_MAX_ALLOWED=GLIB_VERSION_@0@_@1@'.format(glib_major_req, glib_minor_req),
-
-  ],
-  language: 'c'
-)
-
 mathlib_dep = cc.find_library('m', required: false)
-glib_dep = dependency('glib-2.0', version: glib_req)
-gobject_dep = dependency('gobject-2.0', version: glib_req)
+glib_dep = dependency('glib-2.0', version: glib_req, required: get_option('build-testsuite'))
+gobject_dep = dependency('gobject-2.0', version: glib_req, required: get_option('build-testsuite'))
 fribidi_dep = dependency('fribidi', version: fribidi_req, default_options: ['docs=false'])
-pango_deps += [mathlib_dep, glib_dep, fribidi_dep, threads_dep]
+pango_deps += [mathlib_dep, fribidi_dep, threads_dep]
 
 thai_dep = dependency('libthai', version: libthai_req, required: get_option('libthai'))
 if thai_dep.found()

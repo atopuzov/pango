@@ -23,9 +23,11 @@
 #ifndef __PANGOFC_PRIVATE_H__
 #define __PANGOFC_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pangofc-fontmap-private.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 #ifndef FC_WEIGHT_DEMILIGHT
@@ -81,6 +83,6 @@ PangoFontMetrics *pango_fc_font_create_base_metrics_for_context (PangoFcFont   *
 PangoLanguage **_pango_fc_font_map_get_languages (PangoFcFontMap *fcfontmap,
                                                   PangoFcFont    *fcfont);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOFC_PRIVATE_H__ */

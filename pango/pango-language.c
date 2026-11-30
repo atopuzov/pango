@@ -40,8 +40,8 @@
  */
 
 typedef struct {
-  gconstpointer lang_info;
-  gconstpointer script_for_lang;
+  const void * lang_info;
+  const void * script_for_lang;
 
   int magic; /* Used for verification */
 } PangoLanguagePrivate;
@@ -53,8 +53,8 @@ pango_language_private_init (PangoLanguagePrivate *priv)
 {
   priv->magic = PANGO_LANGUAGE_PRIVATE_MAGIC;
 
-  priv->lang_info = (gconstpointer) -1;
-  priv->script_for_lang = (gconstpointer) -1;
+  priv->lang_info = (const void *) -1;
+  priv->script_for_lang = (const void *) -1;
 }
 
 static PangoLanguagePrivate * pango_language_get_private (PangoLanguage *language) PB_CONST;
@@ -97,8 +97,8 @@ static bool
 lang_equal (const void *v1,
 	    const void *v2)
 {
-  const guchar *p1 = v1;
-  const guchar *p2 = v2;
+  const unsigned char *p1 = v1;
+  const unsigned char *p2 = v2;
 
   while (canon_map[*p1] && canon_map[*p1] == canon_map[*p2])
     {
@@ -108,11 +108,11 @@ lang_equal (const void *v1,
   return (canon_map[*p1] == canon_map[*p2]);
 }
 
-static guint
-lang_hash (gconstpointer key)
+static unsigned int
+lang_hash (const void * key)
 {
-  const guchar *p = key;
-  guint h = 0;
+  const unsigned char *p = key;
+  unsigned int h = 0;
   while (canon_map[*p])
     {
       h = (h << 5) - h + canon_map[*p];
@@ -157,7 +157,7 @@ lang_hash (gconstpointer key)
  *
  * Return value: a dynamically allocated string, free with free().
  */
-static gchar *
+static char *
 _pango_get_lc_ctype (void)
 {
 #ifdef _WIN32
@@ -172,7 +172,7 @@ _pango_get_lc_ctype (void)
    * start the program with LC_ALL=something on the command line.)
    */
 
-  gchar *p;
+  char *p;
 
   p = getenv ("LC_ALL");
   if (p != NULL)
@@ -213,8 +213,8 @@ _pango_get_lc_ctype (void)
 #elif defined(HAVE_CORE_TEXT)
   CFArrayRef languages;
   CFStringRef language;
-  gchar ret[16];
-  gchar *p;
+  char ret[16];
+  char *p;
 
   /* Take the same approach as done for Windows above. First we check
    * if somebody tried to set the locale through environment variables.
@@ -248,7 +248,7 @@ _pango_get_lc_ctype (void)
   return pb_strdup (ret);
 #else
   {
-    gchar *lc_ctype = setlocale (LC_CTYPE, NULL);
+    char *lc_ctype = setlocale (LC_CTYPE, NULL);
 
     if (lc_ctype)
       return pb_strdup (lc_ctype);
@@ -344,7 +344,7 @@ pango_language_get_default (void)
 
   if (pb_once_init_enter (&result))
     {
-      gchar *lc_ctype;
+      char *lc_ctype;
       PangoLanguage *lang;
 
       lc_ctype = _pango_get_lc_ctype ();
@@ -410,7 +410,7 @@ pango_language_from_string (const char *language)
   pango_language_private_init (priv);
 
   p = result;
-  while ((*(p++) = canon_map[*(guchar *)language++]))
+  while ((*(p++) = canon_map[*(unsigned char *)language++]))
     ;
 
   pb_hash_table_insert (hash, result, result);
@@ -451,15 +451,15 @@ const char *
  * range is '*', the range is exactly the tag, or the range is a prefix
  * of the tag, and the character after it in the tag is '-'.
  *
- * Return value: %TRUE if a match was found
+ * Return value: %true if a match was found
  */
-gboolean
+bool
 pango_language_matches (PangoLanguage *language,
 			const char    *range_list)
 {
   const char *lang_str = pango_language_to_string (language);
   const char *p = range_list;
-  gboolean done = FALSE;
+  bool done = false;
 
   while (!done)
     {
@@ -467,24 +467,24 @@ pango_language_matches (PangoLanguage *language,
       if (!end)
 	{
 	  end = p + strlen (p);
-	  done = TRUE;
+	  done = true;
 	}
 
       if (strncmp (p, "*", 1) == 0 ||
 	  (lang_str && strncmp (lang_str, p, end - p) == 0 &&
 	   (lang_str[end - p] == '\0' || lang_str[end - p] == '-')))
-	return TRUE;
+	return true;
 
       if (!done)
 	p = end + 1;
     }
 
-  return FALSE;
+  return false;
 }
 
 static int
-lang_compare_first_component (gconstpointer pa,
-			      gconstpointer pb)
+lang_compare_first_component (const void * pa,
+			      const void * pb)
 {
   const char *a = pa, *b = pb;
   unsigned int da, db;
@@ -504,11 +504,11 @@ lang_compare_first_component (gconstpointer pa,
  * code for the record (embedded, not a pointer), and the records must be
  * sorted on language code.
  */
-static gconstpointer
+static const void *
 find_best_lang_match (PangoLanguage *language,
-		      gconstpointer  records,
-		      guint          num_records,
-		      guint          record_size)
+		      const void *  records,
+		      unsigned int          num_records,
+		      unsigned int          record_size)
 {
   const char *lang_str;
   const char *record, *start, *end;
@@ -547,16 +547,16 @@ find_best_lang_match (PangoLanguage *language,
   return NULL;
 }
 
-static gconstpointer
+static const void *
 find_best_lang_match_cached (PangoLanguage *language,
-			     gconstpointer *cache,
-			     gconstpointer  records,
-			     guint          num_records,
-			     guint          record_size)
+			     const void * *cache,
+			     const void *  records,
+			     unsigned int          num_records,
+			     unsigned int          record_size)
 {
-  gconstpointer result;
+  const void * result;
 
-  if (PB_LIKELY (cache && *cache != (gconstpointer) -1))
+  if (PB_LIKELY (cache && *cache != (const void *) -1))
     return *cache;
 
   result = find_best_lang_match (language,
@@ -580,7 +580,7 @@ find_best_lang_match_cached (PangoLanguage *language,
 
 typedef struct {
   char lang[6];
-  guint16 offset;
+  uint16_t offset;
 } LangInfo;
 
 /* Pure black magic, based on appendix of dsohowto.pdf */
@@ -744,7 +744,7 @@ pango_language_get_scripts (PangoLanguage *language,
  * write @language.
  *
  * The returned value is conservative; if nothing is known about
- * the language tag @language, %TRUE will be returned, since, as
+ * the language tag @language, %true will be returned, since, as
  * far as Pango knows, @script might be used to write @language.
  *
  * This routine is used in Pango's itemization process when
@@ -754,13 +754,13 @@ pango_language_get_scripts (PangoLanguage *language,
  *
  * This function uses [method@Pango.Language.get_scripts] internally.
  *
- * Return value: %TRUE if @script is one of the scripts used
+ * Return value: %true if @script is one of the scripts used
  *   to write @language or if nothing is known about @language
- *   (including the case that @language is %NULL), %FALSE otherwise.
+ *   (including the case that @language is %NULL), %false otherwise.
  *
  * Since: 1.4
  */
-gboolean
+bool
 pango_language_includes_script (PangoLanguage *language,
 				PangoScript    script)
 {
@@ -772,19 +772,19 @@ pango_language_includes_script (PangoLanguage *language,
   ((script) > PANGO_SCRIPT_INHERITED && (script) != PANGO_SCRIPT_UNKNOWN)
 
   if (!REAL_SCRIPT (script))
-    return TRUE;
+    return true;
 
 #undef REAL_SCRIPT
 
   scripts = pango_language_get_scripts (language, &num_scripts);
   if (!scripts)
-    return TRUE;
+    return true;
 
   for (j = 0; j < num_scripts; j++)
     if (scripts[j] == script)
-      return TRUE;
+      return true;
 
-  return FALSE;
+  return false;
 }
 
 
@@ -799,7 +799,7 @@ static PangoLanguage **
 parse_default_languages (void)
 {
   char *p, *p_copy;
-  gboolean done = FALSE;
+  bool done = false;
   PbPtrArray *langs;
 
   p = getenv ("PANGO_LANGUAGE");
@@ -820,7 +820,7 @@ parse_default_languages (void)
       if (!end)
 	{
 	  end = p + strlen (p);
-	  done = TRUE;
+	  done = true;
 	}
       else
         *end = '\0';
@@ -841,11 +841,11 @@ parse_default_languages (void)
 
   pb_free (p_copy);
 
-  return (PangoLanguage **) pb_ptr_array_free (langs, FALSE);
+  return (PangoLanguage **) pb_ptr_array_free (langs, false);
 }
 
 PB_LOCK_DEFINE_STATIC (languages);
-static gboolean initialized = FALSE; /* MT-safe */
+static bool initialized = false; /* MT-safe */
 static PangoLanguage * const * languages = NULL; /* MT-safe */
 static PbHashTable *hash = NULL; /* MT-safe */
 
@@ -863,7 +863,7 @@ _pango_script_get_default_language (PangoScript script)
       if (languages)
 	hash = pb_hash_table_new (NULL, NULL);
 
-      initialized = TRUE;
+      initialized = true;
     }
 
   if (!languages)
@@ -872,7 +872,7 @@ _pango_script_get_default_language (PangoScript script)
       goto out;
     }
 
-  if (pb_hash_table_lookup_extended (hash, PB_INT_TO_PTR (script), NULL, (gpointer *) (gpointer) &result))
+  if (pb_hash_table_lookup_extended (hash, PB_INT_TO_PTR (script), NULL, (void * *) (void *) &result))
     goto out;
 
   for (p = languages; *p; p++)
@@ -1079,7 +1079,7 @@ pango_script_get_sample_language (PangoScript script)
 
   pb_return_val_if_fail (script >= 0, NULL);
 
-  if ((guint)script >= PB_N_ELEMENTS (sample_languages))
+  if ((unsigned int)script >= PB_N_ELEMENTS (sample_languages))
     return NULL;
 
   result = _pango_script_get_default_language (script);

@@ -20,7 +20,6 @@
  */
 
 #include "config.h"
-#include <glib.h>
 #include "pango-glyph.h"
 #include "pango-font.h"
 #include "pango-impl-utils.h"
@@ -57,7 +56,7 @@ pango_glyph_string_new (void)
  * Resize a glyph string to the given length.
  */
 void
-pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
+pango_glyph_string_set_size (PangoGlyphString *string, int new_len)
 {
   pb_return_if_fail (new_len >= 0);
 
@@ -69,16 +68,16 @@ pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
 	}
       else
 	{
-	  const guint max_space =
-	    PB_MIN (INT_MAX, SIZE_MAX / PB_MAX (sizeof(PangoGlyphInfo), sizeof(gint)));
+	  const unsigned int max_space =
+	    PB_MIN (INT_MAX, SIZE_MAX / PB_MAX (sizeof(PangoGlyphInfo), sizeof(int)));
 
-	  guint more_space = (guint)string->space * 2;
+	  unsigned int more_space = (unsigned int)string->space * 2;
 
 	  if (more_space > max_space)
 	    {
 	      more_space = max_space;
 
-	      if ((guint)new_len > max_space)
+	      if ((unsigned int)new_len > max_space)
 		{
 		  pb_error ("%s: failed to allocate glyph string of length %i\n",
 			   PB_STRLOC, new_len);
@@ -90,7 +89,7 @@ pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
     }
 
   string->glyphs = pb_realloc (string->glyphs, string->space * sizeof (PangoGlyphInfo));
-  string->log_clusters = pb_realloc (string->log_clusters, string->space * sizeof (gint));
+  string->log_clusters = pb_realloc (string->log_clusters, string->space * sizeof (int));
   string->num_glyphs = new_len;
 }
 
@@ -119,7 +118,7 @@ pango_glyph_string_copy (PangoGlyphString *string)
   new_string->glyphs = pb_memdup (string->glyphs,
                                   string->space * sizeof (PangoGlyphInfo));
   new_string->log_clusters = pb_memdup (string->log_clusters,
-                                        string->space * sizeof (gint));
+                                        string->space * sizeof (int));
 
   return new_string;
 }
@@ -363,8 +362,8 @@ pango_glyph_string_get_logical_widths (PangoGlyphString *glyphs,
  * @length: the number of bytes (not characters) in @text.
  * @analysis: the analysis information return from [func@itemize]
  * @index_: the byte index within @text
- * @trailing: whether we should compute the result for the beginning (%FALSE)
- *   or end (%TRUE) of the character.
+ * @trailing: whether we should compute the result for the beginning (%false)
+ *   or end (%true) of the character.
  * @x_pos: (out) (optional): location to store result
  *
  * Converts from character position to x position.
@@ -385,7 +384,7 @@ pango_glyph_string_index_to_x (PangoGlyphString *glyphs,
                                int               length,
                                PangoAnalysis    *analysis,
                                int               index,
-                               gboolean          trailing,
+                               bool          trailing,
                                int              *x_pos)
 {
   pango_glyph_string_index_to_x_full (glyphs,
@@ -404,8 +403,8 @@ pango_glyph_string_index_to_x (PangoGlyphString *glyphs,
  * @analysis: the analysis information return from [func@itemize]
  * @attrs: (nullable): `PangoLogAttr` array for @text
  * @index_: the byte index within @text
- * @trailing: whether we should compute the result for the beginning (%FALSE)
- *   or end (%TRUE) of the character.
+ * @trailing: whether we should compute the result for the beginning (%false)
+ *   or end (%true) of the character.
  * @x_pos: (out) (optional): location to store result
  *
  * Converts from character position to x position.
@@ -424,7 +423,7 @@ pango_glyph_string_index_to_x_full (PangoGlyphString *glyphs,
                                     PangoAnalysis    *analysis,
                                     PangoLogAttr     *attrs,
                                     int               index,
-                                    gboolean          trailing,
+                                    bool          trailing,
                                     int              *x_pos)
 {
   int i;
@@ -650,7 +649,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
                                PangoAnalysis    *analysis,
                                int               x_pos,
                                int              *index,
-                               gboolean         *trailing)
+                               int          *trailing)
 {
   int i;
   int start_xpos = 0;
@@ -663,7 +662,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
   int cluster_chars = 0;
   const char *p;
 
-  gboolean found = FALSE;
+  bool found = false;
 
   /* Find the cluster containing the position */
 
@@ -694,7 +693,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
 	  width -= glyphs->glyphs[i].geometry.width;
 
 	  if (width <= x_pos && x_pos < width + glyphs->glyphs[i].geometry.width)
-	    found = TRUE;
+	    found = true;
 	}
     }
   else /* Left to right */
@@ -717,7 +716,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
 	    }
 
 	  if (width <= x_pos && x_pos < width + glyphs->glyphs[i].geometry.width)
-	    found = TRUE;
+	    found = true;
 
 	  width += glyphs->glyphs[i].geometry.width;
 	}
@@ -742,7 +741,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
       if (index)
 	*index = start_index;
       if (trailing)
-	*trailing = FALSE;
+	*trailing = false;
     }
   else
     {
@@ -770,7 +769,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
 	    }
 
 	  if (trailing)
-	    *trailing = (cp - (int)cp >= 0.5) ? TRUE : FALSE;
+	    *trailing = (cp - (int)cp >= 0.5) ? true : false;
 	}
       else /* Right-to-left */
 	{
@@ -791,7 +790,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
 	  if (trailing)
 	    {
 	      double cp_flip = cluster_chars - cp;
-	      *trailing = (cp_flip - (int)cp_flip >= 0.5) ? FALSE : TRUE;
+	      *trailing = (cp_flip - (int)cp_flip >= 0.5) ? false : true;
 	    }
 	}
     }

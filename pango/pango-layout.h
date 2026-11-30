@@ -22,12 +22,15 @@
 #ifndef __PANGO_LAYOUT_H__
 #define __PANGO_LAYOUT_H__
 
+#include <pango/pango-version-macros.h>
+
 #include <pango/pango-attributes.h>
+#include <pango/pango-error.h>
 #include <pango/pango-context.h>
 #include <pango/pango-glyph-item.h>
 #include <pango/pango-tabs.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 typedef struct _PangoLayout      PangoLayout;
 typedef struct _PangoLayoutClass PangoLayoutClass;
@@ -122,7 +125,7 @@ typedef enum {
  * @length: length of line in bytes
  * @runs: (nullable) (element-type Pango.LayoutRun): list of runs in the
  *   line, from left to right
- * @is_paragraph_start: #TRUE if this is the first line of the paragraph
+ * @is_paragraph_start: #true if this is the first line of the paragraph
  * @resolved_dir: #Resolved PangoDirection of line
  *
  * A `PangoLayoutLine` represents one of the lines resulting from laying
@@ -135,11 +138,11 @@ typedef enum {
 struct _PangoLayoutLine
 {
   PangoLayout *layout;
-  gint         start_index;     /* start of line as byte index into layout->text */
-  gint         length;		/* length of line in bytes */
-  GSList      *runs;
-  guint        is_paragraph_start : 1;  /* TRUE if this is the first line of the paragraph */
-  guint        resolved_dir : 3;  /* Resolved PangoDirection of line */
+  int         start_index;     /* start of line as byte index into layout->text */
+  int         length;		/* length of line in bytes */
+  PangoSList      *runs;
+  unsigned int        is_paragraph_start : 1;  /* true if this is the first line of the paragraph */
+  unsigned int        resolved_dir : 3;  /* Resolved PangoDirection of line */
 };
 
 #define PANGO_TYPE_LAYOUT              (pango_layout_get_type ())
@@ -177,7 +180,7 @@ PANGO_AVAILABLE_IN_ALL
 const char    *pango_layout_get_text       (PangoLayout    *layout);
 
 PANGO_AVAILABLE_IN_1_30
-gint           pango_layout_get_character_count (PangoLayout *layout);
+int           pango_layout_get_character_count (PangoLayout *layout);
 
 PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_markup     (PangoLayout    *layout,
@@ -188,8 +191,8 @@ PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_markup_with_accel (PangoLayout    *layout,
 						   const char     *markup,
 						   int             length,
-						   gunichar        accel_marker,
-						   gunichar       *accel_char);
+						   uint32_t        accel_marker,
+						   uint32_t       *accel_char);
 
 PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_font_description (PangoLayout                *layout,
@@ -214,7 +217,7 @@ void           pango_layout_set_wrap             (PangoLayout                *la
 PANGO_AVAILABLE_IN_ALL
 PangoWrapMode  pango_layout_get_wrap             (PangoLayout                *layout);
 PANGO_AVAILABLE_IN_1_16
-gboolean       pango_layout_is_wrapped           (PangoLayout                *layout);
+bool       pango_layout_is_wrapped           (PangoLayout                *layout);
 PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_indent           (PangoLayout                *layout,
 						  int                         indent);
@@ -232,19 +235,19 @@ PANGO_AVAILABLE_IN_1_44
 float          pango_layout_get_line_spacing     (PangoLayout                *layout);
 PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_justify          (PangoLayout                *layout,
-                                                  gboolean                    justify);
+                                                  bool                    justify);
 PANGO_AVAILABLE_IN_ALL
-gboolean       pango_layout_get_justify          (PangoLayout                *layout);
+bool       pango_layout_get_justify          (PangoLayout                *layout);
 PANGO_AVAILABLE_IN_1_50
 void           pango_layout_set_justify_last_line (PangoLayout                *layout,
-                                                   gboolean                    justify);
+                                                   bool                    justify);
 PANGO_AVAILABLE_IN_1_50
-gboolean       pango_layout_get_justify_last_line (PangoLayout                *layout);
+bool       pango_layout_get_justify_last_line (PangoLayout                *layout);
 PANGO_AVAILABLE_IN_1_4
 void           pango_layout_set_auto_dir         (PangoLayout                *layout,
-						  gboolean                    auto_dir);
+						  bool                    auto_dir);
 PANGO_AVAILABLE_IN_1_4
-gboolean       pango_layout_get_auto_dir         (PangoLayout                *layout);
+bool       pango_layout_get_auto_dir         (PangoLayout                *layout);
 PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_alignment        (PangoLayout                *layout,
 						  PangoAlignment              alignment);
@@ -259,9 +262,9 @@ PangoTabArray* pango_layout_get_tabs             (PangoLayout                *la
 
 PANGO_AVAILABLE_IN_ALL
 void           pango_layout_set_single_paragraph_mode (PangoLayout                *layout,
-						       gboolean                    setting);
+						       bool                    setting);
 PANGO_AVAILABLE_IN_ALL
-gboolean       pango_layout_get_single_paragraph_mode (PangoLayout                *layout);
+bool       pango_layout_get_single_paragraph_mode (PangoLayout                *layout);
 
 PANGO_AVAILABLE_IN_1_6
 void               pango_layout_set_ellipsize (PangoLayout        *layout,
@@ -269,7 +272,7 @@ void               pango_layout_set_ellipsize (PangoLayout        *layout,
 PANGO_AVAILABLE_IN_1_6
 PangoEllipsizeMode pango_layout_get_ellipsize (PangoLayout        *layout);
 PANGO_AVAILABLE_IN_1_16
-gboolean           pango_layout_is_ellipsized (PangoLayout        *layout);
+bool           pango_layout_is_ellipsized (PangoLayout        *layout);
 
 PANGO_AVAILABLE_IN_1_16
 int      pango_layout_get_unknown_glyphs_count (PangoLayout    *layout);
@@ -281,16 +284,16 @@ PangoDirection pango_layout_get_direction (PangoLayout *layout,
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_context_changed (PangoLayout    *layout);
 PANGO_AVAILABLE_IN_1_32
-guint    pango_layout_get_serial      (PangoLayout    *layout);
+unsigned int    pango_layout_get_serial      (PangoLayout    *layout);
 
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_get_log_attrs (PangoLayout    *layout,
 				     PangoLogAttr  **attrs,
-				     gint           *n_attrs);
+				     int           *n_attrs);
 
 PANGO_AVAILABLE_IN_1_30
 const PangoLogAttr *pango_layout_get_log_attrs_readonly (PangoLayout *layout,
-							 gint        *n_attrs);
+							 int        *n_attrs);
 
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_index_to_pos         (PangoLayout    *layout,
@@ -299,7 +302,7 @@ void     pango_layout_index_to_pos         (PangoLayout    *layout,
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_index_to_line_x      (PangoLayout    *layout,
 					    int             index_,
-					    gboolean        trailing,
+					    bool        trailing,
 					    int            *line,
 					    int            *x_pos);
 PANGO_AVAILABLE_IN_ALL
@@ -316,14 +319,14 @@ void     pango_layout_get_caret_pos        (PangoLayout    *layout,
 
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_move_cursor_visually (PangoLayout    *layout,
-					    gboolean        strong,
+					    bool        strong,
 					    int             old_index,
 					    int             old_trailing,
 					    int             direction,
 					    int            *new_index,
 					    int            *new_trailing);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_layout_xy_to_index          (PangoLayout    *layout,
+bool pango_layout_xy_to_index          (PangoLayout    *layout,
 					    int             x,
 					    int             y,
 					    int            *index_,
@@ -356,9 +359,9 @@ PANGO_AVAILABLE_IN_1_16
 PangoLayoutLine *pango_layout_get_line_readonly    (PangoLayout    *layout,
 						    int             line);
 PANGO_AVAILABLE_IN_ALL
-GSList *         pango_layout_get_lines            (PangoLayout    *layout);
+PangoSList *         pango_layout_get_lines            (PangoLayout    *layout);
 PANGO_AVAILABLE_IN_1_16
-GSList *         pango_layout_get_lines_readonly   (PangoLayout    *layout);
+PangoSList *         pango_layout_get_lines_readonly   (PangoLayout    *layout);
 
 /**
  * PangoLayoutSerializeFlags:
@@ -383,13 +386,13 @@ hb_blob_t *        pango_layout_serialize             (PangoLayout              
                                                     PangoLayoutSerializeFlags   flags);
 
 PANGO_AVAILABLE_IN_1_50
-gboolean        pango_layout_write_to_file         (PangoLayout                 *layout,
+bool        pango_layout_write_to_file         (PangoLayout                 *layout,
                                                     PangoLayoutSerializeFlags   flags,
 
                                                     const char                  *filename,
-                                                    GError                     **error);
+                                                    PangoError                     **error);
 
-#define PANGO_LAYOUT_DESERIALIZE_ERROR (pango_layout_deserialize_error_quark ())
+#define PANGO_LAYOUT_DESERIALIZE_ERROR PANGO_ERROR_DOMAIN_LAYOUT_DESERIALIZE
 
 /**
  * PangoLayoutDeserializeError:
@@ -408,9 +411,6 @@ typedef enum {
   PANGO_LAYOUT_DESERIALIZE_INVALID_VALUE,
   PANGO_LAYOUT_DESERIALIZE_MISSING_VALUE,
 } PangoLayoutDeserializeError;
-
-PANGO_AVAILABLE_IN_1_50
-GQuark          pango_layout_deserialize_error_quark (void);
 
 /**
  * PangoLayoutDeserializeFlags:
@@ -433,7 +433,7 @@ PANGO_AVAILABLE_IN_1_50
 PangoLayout *   pango_layout_deserialize           (PangoContext                 *context,
                                                     hb_blob_t                    *bytes,
                                                     PangoLayoutDeserializeFlags   flags,
-                                                    GError                      **error);
+                                                    PangoError                      **error);
 
 
 
@@ -447,19 +447,19 @@ int      pango_layout_line_get_start_index (PangoLayoutLine *line);
 PANGO_AVAILABLE_IN_1_50
 int      pango_layout_line_get_length      (PangoLayoutLine *line);
 PANGO_AVAILABLE_IN_1_50
-gboolean pango_layout_line_is_paragraph_start (PangoLayoutLine *line);
+bool pango_layout_line_is_paragraph_start (PangoLayoutLine *line);
 PANGO_AVAILABLE_IN_1_50
 PangoDirection pango_layout_line_get_resolved_direction (PangoLayoutLine *line);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_layout_line_x_to_index   (PangoLayoutLine  *line,
+bool pango_layout_line_x_to_index   (PangoLayoutLine  *line,
 					 int               x_pos,
 					 int              *index_,
 					 int              *trailing);
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_line_index_to_x   (PangoLayoutLine  *line,
 					 int               index_,
-					 gboolean          trailing,
+					 int               trailing,
 					 int              *x_pos);
 PANGO_AVAILABLE_IN_ALL
 void     pango_layout_line_get_x_ranges (PangoLayoutLine  *line,
@@ -501,18 +501,18 @@ PangoLayoutLine *pango_layout_iter_get_line   (PangoLayoutIter *iter);
 PANGO_AVAILABLE_IN_1_16
 PangoLayoutLine *pango_layout_iter_get_line_readonly  (PangoLayoutIter *iter);
 PANGO_AVAILABLE_IN_ALL
-gboolean         pango_layout_iter_at_last_line (PangoLayoutIter *iter);
+bool         pango_layout_iter_at_last_line (PangoLayoutIter *iter);
 PANGO_AVAILABLE_IN_1_20
 PangoLayout     *pango_layout_iter_get_layout (PangoLayoutIter *iter);
 
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_layout_iter_next_char    (PangoLayoutIter *iter);
+bool pango_layout_iter_next_char    (PangoLayoutIter *iter);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_layout_iter_next_cluster (PangoLayoutIter *iter);
+bool pango_layout_iter_next_cluster (PangoLayoutIter *iter);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_layout_iter_next_run     (PangoLayoutIter *iter);
+bool pango_layout_iter_next_run     (PangoLayoutIter *iter);
 PANGO_AVAILABLE_IN_ALL
-gboolean pango_layout_iter_next_line    (PangoLayoutIter *iter);
+bool pango_layout_iter_next_line    (PangoLayoutIter *iter);
 
 PANGO_AVAILABLE_IN_ALL
 void pango_layout_iter_get_char_extents    (PangoLayoutIter *iter,
@@ -548,7 +548,7 @@ int  pango_layout_iter_get_run_baseline    (PangoLayoutIter *iter);
 
 
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGO_LAYOUT_H__ */
 

@@ -19,6 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
+#include <glib.h>
 #include <locale.h>
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
@@ -30,8 +31,8 @@ test_mirror_char (void)
 {
   /* just some samples */
   struct {
-    gunichar a;
-    gunichar b;
+    uint32_t a;
+    uint32_t b;
   } tests[] = {
     { '(', ')' },
     { '<', '>' },
@@ -44,8 +45,8 @@ test_mirror_char (void)
 
   for (int i = 0; i < G_N_ELEMENTS (tests); i++)
     {
-      gboolean ret;
-      gunichar ch;
+      bool ret;
+      uint32_t ch;
 
       ret = pango_get_mirror_char (tests[i].a, &ch);
       g_assert_true (ret);
@@ -90,7 +91,7 @@ static void
 test_unichar_direction (void)
 {
   struct {
-    gunichar ch;
+    uint32_t ch;
     PangoDirection dir;
   } tests[] = {
     { 'a', PANGO_DIRECTION_LTR },
@@ -142,22 +143,22 @@ test_bidi_embedding_levels (void)
     {
       const char *text = tests[i].text;
       PangoDirection dir = tests[i].dir;
-      guint8 *levels;
-      gsize len = g_utf8_strlen (text, -1);
+      uint8_t *levels;
+      size_t len = g_utf8_strlen (text, -1);
       int ranges[][2] = { { 0, len }, { len / 2, len - 1 }, { len - 1, len }, { len, len } };
 
       levels = pango_log2vis_get_embedding_levels (text, -1, &dir);
 
-      if (memcmp (levels, tests[i].levels, sizeof (guint8) * len) != 0)
+      if (memcmp (levels, tests[i].levels, sizeof (uint8_t) * len) != 0)
         {
         for (int j = 0; j < len; j++)
           g_print ("\\%d", levels[j]);
         g_print ("\n");
         }
-      g_assert_true (memcmp (levels, tests[i].levels, sizeof (guint8) * len) == 0);
+      g_assert_true (memcmp (levels, tests[i].levels, sizeof (uint8_t) * len) == 0);
       g_assert_true (dir == tests[i].out_dir);
 
-      for (guint range = 0; range < G_N_ELEMENTS (ranges); range++)
+      for (unsigned int range = 0; range < G_N_ELEMENTS (ranges); range++)
         {
           int start = ranges[range][0];
           int end = ranges[range][1];
@@ -165,12 +166,12 @@ test_bidi_embedding_levels (void)
           const char *limit = g_utf8_offset_to_pointer (text, end);
           int covered = begin - text;
           int character = start;
-          GList *items;
+          PangoList *items;
 
           items = pango_itemize_with_base_dir_and_embedding_levels (context, dir,
                                                                     text, covered, limit - begin,
                                                                     NULL, NULL, levels, len);
-          for (GList *l = items; l; l = l->next)
+          for (PangoList *l = items; l; l = l->next)
             {
               PangoItem *item = l->data;
 
@@ -184,7 +185,7 @@ test_bidi_embedding_levels (void)
             }
           g_assert_cmpint (covered, ==, limit - text);
           g_assert_cmpint (character, ==, end);
-          g_list_free_full (items, (PangoDestroyNotify) pango_item_free);
+          pango_list_free_full (items, (PangoDestroyNotify) pango_item_free);
         }
 
       g_free (levels);
@@ -213,7 +214,7 @@ test_move_cursor_line (void)
   PangoFontMap *fontmap;
   PangoContext *context;
   PangoLayout *layout;
-  gboolean fail = FALSE;
+  bool fail = false;
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
@@ -222,25 +223,25 @@ test_move_cursor_line (void)
   for (int i = 0; i < G_N_ELEMENTS (tests); i++)
     {
       const char *text;
-      gsize n_chars;
+      size_t n_chars;
       int index;
       int start_index;
-      gboolean trailing;
+      int trailing;
       PangoRectangle s_pos, old_s_pos;
       PangoRectangle w_pos, old_w_pos;
       PangoLayoutLine *line;
       struct {
         int direction;
-        gboolean strong;
+        bool strong;
       } params[] = {
-        { 1, TRUE },
-        { 1, FALSE },
-        { -1, TRUE },
-        { -1, FALSE },
+        { 1, true },
+        { 1, false },
+        { -1, true },
+        { -1, false },
       };
       int *strong_cursor;
       int *weak_cursor;
-      gboolean *met_cursor;
+      bool *met_cursor;
       const PangoLogAttr *attrs;
       int n_attrs;
       int j;
@@ -256,7 +257,7 @@ test_move_cursor_line (void)
       attrs = pango_layout_get_log_attrs_readonly (layout, &n_attrs);
       strong_cursor = g_new (int, n_attrs);
       weak_cursor = g_new (int, n_attrs);
-      met_cursor = g_new (gboolean, n_attrs);
+      met_cursor = g_new (bool, n_attrs);
       for (j = 0, p = text; j < n_attrs; j++, p = g_utf8_next_char (p))
         {
           if (attrs[j].is_cursor_position)
@@ -271,7 +272,7 @@ test_move_cursor_line (void)
 
       for (j = 0; j < G_N_ELEMENTS (params); j++)
         {
-          gboolean ok;
+          bool ok;
 
           if (g_test_verbose ())
             g_print ("'%s' %s %s :\t",
@@ -286,17 +287,17 @@ test_move_cursor_line (void)
 
           index = start_index;
 
-          memset (met_cursor, 0, sizeof (gboolean) * n_attrs);
+          memset (met_cursor, 0, sizeof (bool) * n_attrs);
 
           pango_layout_get_cursor_pos (layout, index, &s_pos, &w_pos);
           for (int l = 0; l < n_attrs; l++)
             {
               if ((params[j].strong && strong_cursor[l] == s_pos.x) ||
                   (!params[j].strong && weak_cursor[l] == w_pos.x))
-                met_cursor[l] = TRUE;
+                met_cursor[l] = true;
             }
 
-          ok = TRUE;
+          ok = true;
 
           for (int k = 0; k <= n_chars; k++)
             {
@@ -321,7 +322,7 @@ test_move_cursor_line (void)
                 {
                   if ((params[j].strong && strong_cursor[l] == s_pos.x) ||
                       (!params[j].strong && weak_cursor[l] == w_pos.x))
-                    met_cursor[l] = TRUE;
+                    met_cursor[l] = true;
                 }
 
               if ((params[j].direction > 0 && params[j].strong && old_s_pos.x >= s_pos.x) ||
@@ -331,7 +332,7 @@ test_move_cursor_line (void)
                 {
                   if (g_test_verbose ())
                     g_print ("(wrong move)\t");
-                  ok = FALSE;
+                  ok = false;
                   break;
                 }
             }
@@ -345,7 +346,7 @@ test_move_cursor_line (void)
                   {
                     if (g_test_verbose ())
                       g_print ("(missed cursor)\t");
-                    ok = FALSE;
+                    ok = false;
                   }
               }
 
@@ -354,7 +355,7 @@ test_move_cursor_line (void)
               {
                 if (g_test_verbose ())
                   g_print ("(got stuck)\t");
-                ok = FALSE;
+                ok = false;
               }
 
           if (g_test_verbose ())
@@ -424,7 +425,7 @@ test_move_cursor_para (void)
         {
           old_pos = pos;
 
-          pango_layout_index_to_line_x (layout, index, FALSE, &line_no, NULL);
+          pango_layout_index_to_line_x (layout, index, false, &line_no, NULL);
           line = pango_layout_get_line (layout, line_no);
           iter = pango_layout_get_iter (layout);
           while (pango_layout_iter_get_line (iter) != line)
@@ -432,7 +433,7 @@ test_move_cursor_para (void)
           pango_layout_iter_get_line_extents (iter, NULL, &ext);
           pango_layout_iter_free (iter);
 
-          pango_layout_move_cursor_visually (layout, TRUE,
+          pango_layout_move_cursor_visually (layout, true,
                                              index, 0,
                                              1,
                                              &index, &trailing);
@@ -465,7 +466,7 @@ test_move_cursor_para (void)
         {
           old_pos = pos;
 
-          pango_layout_index_to_line_x (layout, index, FALSE, &line_no, NULL);
+          pango_layout_index_to_line_x (layout, index, false, &line_no, NULL);
           line = pango_layout_get_line (layout, line_no);
           iter = pango_layout_get_iter (layout);
           while (pango_layout_iter_get_line (iter) != line)
@@ -473,7 +474,7 @@ test_move_cursor_para (void)
           pango_layout_iter_get_line_extents (iter, NULL, &ext);
           pango_layout_iter_free (iter);
 
-          pango_layout_move_cursor_visually (layout, TRUE,
+          pango_layout_move_cursor_visually (layout, true,
                                              index, 0,
                                              -1,
                                              &index, &trailing);
@@ -598,8 +599,8 @@ test_bidi_nested (void)
   for (int i = 0; i < G_N_ELEMENTS (nested_tests); i++)
     {
       const char *text = nested_tests[i].text;
-      gunichar *codes;
-      glong n_chars;
+      uint32_t *codes;
+      long n_chars;
       PangoFontMap *fontmap;
       PangoContext *context;
       PangoLayout *layout;
@@ -629,7 +630,7 @@ test_bidi_nested (void)
         {
           int index = pango_layout_iter_get_index (iter);
           int offset = g_utf8_pointer_to_offset (text, text + index);
-          gboolean moved = pango_layout_iter_next_char (iter);
+          bool moved = pango_layout_iter_next_char (iter);
 
           g_assert_true (offset == nested_tests[i].chars[j]);
           g_assert_true (moved == (j + 1 < n_chars));
@@ -641,7 +642,7 @@ test_bidi_nested (void)
       for (int j = 0; j < nested_tests[i].n_runs; j++)
         {
           PangoLayoutRun *run = pango_layout_iter_get_run_readonly (iter);
-          gboolean moved = pango_layout_iter_next_run (iter);
+          bool moved = pango_layout_iter_next_run (iter);
 
           if (j + 1 < nested_tests[i].n_runs)
             {

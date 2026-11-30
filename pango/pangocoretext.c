@@ -30,7 +30,7 @@
 
 struct _PangoCoreTextFontPrivate
 {
-  gpointer context_key;
+  void * context_key;
 
   CTFontRef font_ref;
   PangoCoreTextFontKey *key;
@@ -51,7 +51,7 @@ pango_core_text_font_finalize (PangoObject *object)
   PangoCoreTextFontPrivate *priv = ctfont->priv;
 
   if (priv->fontmap)
-    pango_object_remove_weak_pointer (PANGO_OBJECT (priv->fontmap), (gpointer *) &priv->fontmap);
+    pango_object_remove_weak_pointer (PANGO_OBJECT (priv->fontmap), (void * *) &priv->fontmap);
 
   if (priv->coverage)
     pango_object_unref (priv->coverage);
@@ -234,8 +234,8 @@ pango_core_text_font_create_hb_font (PangoFont *font)
 static void
 pango_core_text_font_get_features (PangoFont    *font,
                                    hb_feature_t *features,
-                                   guint         len,
-                                   guint        *num_features)
+                                   unsigned int         len,
+                                   unsigned int        *num_features)
 {
   PangoCoreTextFont *ctfont = (PangoCoreTextFont *)font;
   const char *str = pango_core_text_font_get_features_string (ctfont);
@@ -286,7 +286,7 @@ _pango_core_text_font_set_font_map (PangoCoreTextFont    *font,
 
   priv->fontmap = (PangoFontMap *) fontmap;
   if (fontmap)
-    pango_object_add_weak_pointer (PANGO_OBJECT (fontmap), (gpointer *) &priv->fontmap);
+    pango_object_add_weak_pointer (PANGO_OBJECT (fontmap), (void * *) &priv->fontmap);
 }
 
 PangoCoreTextFace *
@@ -297,7 +297,7 @@ _pango_core_text_font_get_face (PangoCoreTextFont *font)
   return pango_core_text_font_map_find_face (PANGO_CORE_TEXT_FONT_MAP (priv->fontmap), priv->key);
 }
 
-gpointer
+void *
 _pango_core_text_font_get_context_key (PangoCoreTextFont *font)
 {
   PangoCoreTextFontPrivate *priv = font->priv;
@@ -307,7 +307,7 @@ _pango_core_text_font_get_context_key (PangoCoreTextFont *font)
 
 void
 _pango_core_text_font_set_context_key (PangoCoreTextFont *font,
-                                       gpointer        context_key)
+                                       void *        context_key)
 {
   PangoCoreTextFontPrivate *priv = font->priv;
 

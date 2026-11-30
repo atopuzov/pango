@@ -23,7 +23,6 @@
 #include "config.h"
 #include "pango-base-private.h"
 
-#include <glib.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -49,7 +48,7 @@ struct _PangoFT2FontMap
 
   FT_Library library;
 
-  guint serial;
+  unsigned int serial;
   double dpi_x;
   double dpi_y;
 
@@ -66,7 +65,7 @@ static PangoFcFont * pango_ft2_font_map_new_font            (PangoFcFontMap     
 							     FcPattern            *pattern);
 static double        pango_ft2_font_map_get_resolution      (PangoFcFontMap       *fcfontmap,
 							     PangoContext         *context);
-static guint         pango_ft2_font_map_get_serial          (PangoFontMap         *fontmap);
+static unsigned int         pango_ft2_font_map_get_serial          (PangoFontMap         *fontmap);
 static void          pango_ft2_font_map_changed             (PangoFontMap         *fontmap);
 
 static PangoFT2FontMap *pango_ft2_global_fontmap = NULL; /* MT-safe */
@@ -137,7 +136,7 @@ pango_ft2_font_map_new (void)
   return (PangoFontMap *) pango_object_new (PANGO_TYPE_FT2_FONT_MAP);
 }
 
-static guint
+static unsigned int
 pango_ft2_font_map_get_serial (PangoFontMap *fontmap)
 {
   PangoFT2FontMap *ft2fontmap = PANGO_FT2_FONT_MAP (fontmap);
@@ -178,7 +177,7 @@ pango_ft2_font_map_changed (PangoFontMap *fontmap)
 void
 pango_ft2_font_map_set_default_substitute (PangoFT2FontMap        *fontmap,
 					   PangoFT2SubstituteFunc  func,
-					   gpointer                data,
+					   void *                data,
 					   PangoDestroyNotify          notify)
 {
   PangoFcFontMap *fcfontmap = PANGO_FC_FONT_MAP (fontmap);
@@ -264,7 +263,8 @@ pango_ft2_font_map_create_context (PangoFT2FontMap *fontmap)
  *
  * Deprecated: 1.22: Use [method@Pango.FontMap.create_context] instead.
  **/
-G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 PangoContext *
 pango_ft2_get_context (double dpi_x, double dpi_y)
 {
@@ -275,7 +275,7 @@ pango_ft2_get_context (double dpi_x, double dpi_y)
 
   return pango_font_map_create_context (fontmap);
 }
-G_GNUC_END_IGNORE_DEPRECATIONS
+#pragma GCC diagnostic pop
 
 /**
  * pango_ft2_font_map_for_display: (skip)

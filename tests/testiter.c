@@ -32,7 +32,7 @@
 
 #include <pango/pangocairo.h>
 
-static void verbose (const char *format, ...) G_GNUC_PRINTF (1, 2);
+static void verbose (const char *format, ...) PANGO_GNUC_PRINTF (1, 2);
 static void
 verbose (const char *format, ...)
 {
@@ -85,18 +85,18 @@ iter_char_test (PangoLayout *layout)
   int              num_chars;
   int              i, index, offset;
   int              leading_x, trailing_x, x0, x1;
-  gboolean         iter_next_ok, rtl;
+  bool         iter_next_ok, rtl;
   const char      *text, *ptr;
 
   text = pango_layout_get_text (layout);
   num_chars = g_utf8_strlen (text, -1);
 
   iter = pango_layout_get_iter (layout);
-  iter_next_ok = TRUE;
+  iter_next_ok = true;
 
   for (i = 0 ; i < num_chars; ++i)
     {
-      gchar *char_str;
+      char *char_str;
       g_assert_true (iter_next_ok);
 
       index = pango_layout_iter_get_index (iter);
@@ -133,11 +133,11 @@ iter_char_test (PangoLayout *layout)
 	  pango_glyph_string_index_to_x (run->glyphs,
 					 (char *)(text + offset), run->item->length,
 					 &run->item->analysis,
-					 index - offset, FALSE, &leading_x);
+					 index - offset, false, &leading_x);
 	  pango_glyph_string_index_to_x (run->glyphs,
 					 (char *)(text + offset), run->item->length,
 					 &run->item->analysis,
-					 index - offset, TRUE, &trailing_x);
+					 index - offset, true, &trailing_x);
 
 	  x0 = run_extents.x + MIN (leading_x, trailing_x);
 	  x1 = run_extents.x + MAX (leading_x, trailing_x);
@@ -170,12 +170,12 @@ iter_cluster_test (PangoLayout *layout)
   PangoRectangle   extents;
   PangoLayoutIter *iter;
   int              index;
-  gboolean         iter_next_ok;
+  bool         iter_next_ok;
   PangoLayoutLine *last_line = NULL;
   int              expected_next_x = 0;
 
   iter = pango_layout_get_iter (layout);
-  iter_next_ok = TRUE;
+  iter_next_ok = true;
 
   while (iter_next_ok)
     {
@@ -257,7 +257,7 @@ test_glyphitem_iter (void)
   PangoLayout  *layout;
   PangoLayoutLine *line;
   const char *text;
-  GSList *l;
+  PangoSList *l;
 
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
@@ -278,7 +278,7 @@ test_glyphitem_iter (void)
     for (direction = 0; direction < 2; direction++)
     {
       PangoGlyphItemIter iter;
-      gboolean have_cluster;
+      bool have_cluster;
       PangoGlyphItemIter *iter2;
 
       for (have_cluster = direction ?

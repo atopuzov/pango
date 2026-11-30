@@ -106,7 +106,7 @@ static PangoFT2RenderedGlyph *
 pango_ft2_font_render_box_glyph (int      width,
 				 int      height,
 				 int      top,
-				 gboolean invalid)
+				 bool invalid)
 {
   PangoFT2RenderedGlyph *box;
   int i, j, offset1, offset2, line_width;
@@ -188,7 +188,7 @@ pango_ft2_font_render_glyph (PangoFont *font,
 			     PangoGlyph glyph_index)
 {
   FT_Face face;
-  gboolean invalid_input;
+  bool invalid_input;
 
   invalid_input = glyph_index == PANGO_GLYPH_INVALID_INPUT || (glyph_index & ~PANGO_GLYPH_UNKNOWN_FLAG) > 0x10FFFF;
 
@@ -260,8 +260,8 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
 {
   FT_Bitmap *bitmap = PANGO_FT2_RENDERER (renderer)->bitmap;
   PangoFT2RenderedGlyph *rendered_glyph;
-  gboolean add_glyph_to_cache;
-  guchar *src, *dest;
+  bool add_glyph_to_cache;
+  unsigned char *src, *dest;
 
   int x_start, x_limit;
   int y_start, y_limit;
@@ -276,7 +276,7 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
        * all missing glyphs to either INVALID_INPUT or UNKNOWN_FLAG.
        */
 
-      gunichar wc = glyph & (~PANGO_GLYPH_UNKNOWN_FLAG);
+      uint32_t wc = glyph & (~PANGO_GLYPH_UNKNOWN_FLAG);
 
       if (PB_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || wc > 0x10FFFF))
 	glyph = PANGO_GLYPH_INVALID_INPUT;
@@ -285,13 +285,13 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
     }
 
   rendered_glyph = _pango_ft2_font_get_cache_glyph_data (font, glyph);
-  add_glyph_to_cache = FALSE;
+  add_glyph_to_cache = false;
   if (rendered_glyph == NULL)
     {
       rendered_glyph = pango_ft2_font_render_glyph (font, glyph);
       if (rendered_glyph == NULL)
         return;
-      add_glyph_to_cache = TRUE;
+      add_glyph_to_cache = true;
     }
 
   x_start = PB_MAX (0, - (ixoff + rendered_glyph->bitmap_left));
@@ -315,8 +315,8 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
       src += x_start;
       for (iy = y_start; iy < y_limit; iy++)
 	{
-	  guchar *s = src;
-	  guchar *d = dest;
+	  unsigned char *s = src;
+	  unsigned char *d = dest;
 
 	  for (ix = x_start; ix < x_limit; ix++)
 	    {
@@ -328,7 +328,7 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
 		  *d = 0xff;
                   break;
 		default:
-		  *d = PB_MIN ((gushort) *d + (gushort) *s, 0xff);
+		  *d = PB_MIN ((unsigned short) *d + (unsigned short) *s, 0xff);
 		  break;
 		}
 
@@ -345,8 +345,8 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
       src += x_start / 8;
       for (iy = y_start; iy < y_limit; iy++)
 	{
-	  guchar *s = src;
-	  guchar *d = dest;
+	  unsigned char *s = src;
+	  unsigned char *d = dest;
 
 	  for (ix = x_start; ix < x_limit; ix++)
 	    {
@@ -394,7 +394,7 @@ draw_simple_trap (PangoRenderer *renderer,
   int iy = floor (t->y);
   int x1, x2, x;
   double dy = b->y - t->y;
-  guchar *dest;
+  unsigned char *dest;
 
   if (iy < 0 || iy >= (int) bitmap->rows)
     return;
@@ -464,7 +464,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
   Position pos;
   Position t;
   Position b;
-  gboolean done = FALSE;
+  bool done = false;
 
   if (y1 == y2)
     return;
@@ -499,7 +499,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
        */
 
       pos_next = b;
-      done = TRUE;
+      done = true;
 
       /* Check for crossing vertical pixel boundaries */
       y_next = floor (pos.y) + 1;
@@ -508,7 +508,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
 	  interpolate_position (&pos_next, &t, &b,
 				y_next, t.y, b.y);
 	  pos_next.y = y_next;
-	  done = FALSE;
+	  done = false;
 	}
 
       /* Check left side for crossing horizontal pixel boundaries */
@@ -526,7 +526,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
 	      interpolate_position (&pos_next, &t, &b,
 				    x1_next, t.x1, b.x1);
 	      pos_next.x1 = x1_next;
-	      done = FALSE;
+	      done = false;
 	    }
 	}
       else if (b.x1 > t.x1)
@@ -538,7 +538,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
 	      interpolate_position (&pos_next, &t, &b,
 				    x1_next, t.x1, b.x1);
 	      pos_next.x1 = x1_next;
-	      done = FALSE;
+	      done = false;
 	    }
 	}
 
@@ -557,7 +557,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
 	      interpolate_position (&pos_next, &t, &b,
 				    x2_next, t.x2, b.x2);
 	      pos_next.x2 = x2_next;
-	      done = FALSE;
+	      done = false;
 	    }
 	}
       else if (x22 > x21)
@@ -569,7 +569,7 @@ pango_ft2_renderer_draw_trapezoid (PangoRenderer   *renderer,
 	      interpolate_position (&pos_next, &t, &b,
 				    x2_next, t.x2, b.x2);
 	      pos_next.x2 = x2_next;
-	      done = FALSE;
+	      done = false;
 	    }
 	}
 

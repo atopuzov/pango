@@ -56,7 +56,7 @@ struct _CacheEntry
   LOGFONTW logfontw;
   HFONT hfont;
 
-  gint ref_count;
+  int ref_count;
   PangoList *mru;
 };
 
@@ -95,12 +95,12 @@ pango_win32_font_cache_free (PangoWin32FontCache *cache)
   pb_free (cache);
 }
 
-static guint
-wcs_hash (gconstpointer v)
+static unsigned int
+wcs_hash (const void * v)
 {
   /* 31 bit hash function */
   const wchar_t *p = v;
-  guint32 h = *p;
+  uint32_t h = *p;
 
   if (h)
     for (p += 1; *p != '\0'; p++)
@@ -109,8 +109,8 @@ wcs_hash (gconstpointer v)
   return h;
 }
 
-static guint
-logfontw_hash (gconstpointer v)
+static unsigned int
+logfontw_hash (const void * v)
 {
   const LOGFONTW *lfp = v;
 
@@ -121,9 +121,9 @@ logfontw_hash (gconstpointer v)
     abs (lfp->lfHeight) * 10;
 }
 
-static gint
-logfontw_equal (gconstpointer v1,
-		gconstpointer v2)
+static int
+logfontw_equal (const void * v1,
+		const void * v2)
 {
   const LOGFONTW *lfp1 = v1, *lfp2 = v2;
 
@@ -296,7 +296,7 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
 	  /* If we fail, try some similar fonts often found on Windows. */
 	  if (tries == 0)
 	    {
-	      gchar *p = pb_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
+	      char *p = pb_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
 	      if (!p)
 		; /* Nothing */
 	      else if (pb_ascii_strcasecmp (p, "helvetica") == 0)
@@ -315,7 +315,7 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
 	    }
 	  else if (tries == 1)
 	    {
-	      gchar *p = pb_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
+	      char *p = pb_utf16_to_utf8 (lf.lfFaceName, -1, NULL, NULL, NULL);
 	      if (!p)
 		; /* Nothing */
 	      else if (pb_ascii_strcasecmp (p, "courier") == 0)

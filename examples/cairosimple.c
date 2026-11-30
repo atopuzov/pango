@@ -1,5 +1,6 @@
 /* Simple example to use pangocairo to render rotated text */
 
+#include <glib.h>
 #include <math.h>
 #include <pango/pangocairo.h>
 

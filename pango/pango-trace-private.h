@@ -19,10 +19,10 @@
 
 #pragma once
 
-#include <glib.h>
+#include <pango/pango-version-macros.h>
 
 /* Tracing is not available. The marks compile to nothing. */
 
 #define PANGO_TRACE_CURRENT_TIME 0
 
-#define pango_trace_mark(b, n, m, ...) G_STMT_START { (void) (b); } G_STMT_END
+#define pango_trace_mark(b, n, m, ...) do { (void) (b); } while (0)

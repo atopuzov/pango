@@ -40,7 +40,7 @@ generate_font_map (const char *dir)
   FcConfig *config;
   PangoFontMap *map;
   char *path;
-  gsize len;
+  size_t len;
   char *conf;
 
   map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
@@ -48,9 +48,9 @@ generate_font_map (const char *dir)
   config = FcConfigCreate ();
 
   path = g_build_filename (dir, "fonts.conf", NULL);
-  g_file_get_contents (path, &conf, &len, NULL);
+  test_get_file_contents (path, &conf, &len, NULL);
 
-  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, TRUE))
+  if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
     g_error ("Failed to parse fontconfig configuration");
 
   g_free (conf);

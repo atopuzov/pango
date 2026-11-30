@@ -22,11 +22,13 @@
 #ifndef __PANGOCAIRO_PRIVATE_H__
 #define __PANGOCAIRO_PRIVATE_H__
 
+#include <pango/pango-version-macros.h>
+
 #include "pango-base-private.h"
 #include <pango/pangocairo.h>
 #include <pango/pango-renderer.h>
 
-G_BEGIN_DECLS
+PANGO_BEGIN_DECLS
 
 
 #define PANGO_CAIRO_FONT_MAP_GET_IFACE(obj)  ((const PangoCairoFontMapIface *) pango_object_get_iface ((obj), PANGO_TYPE_CAIRO_FONT_MAP))
@@ -84,7 +86,7 @@ struct _PangoCairoFontPrivate
   PbArray *hex_box_pango_glyphs;
   unsigned int hex_box_glyph_base;
 
-  gboolean is_hinted;
+  bool is_hinted;
   PangoGravity gravity;
 
   PangoRectangle font_extents;
@@ -99,10 +101,10 @@ struct _PangoCairoFontIface
   PangoFontMetrics *(*create_base_metrics_for_context) (PangoCairoFont *cfont,
 							PangoContext   *context);
 
-  gssize cf_priv_offset;
+  ptrdiff_t cf_priv_offset;
 };
 
-gboolean _pango_cairo_font_install (PangoFont *font,
+bool _pango_cairo_font_install (PangoFont *font,
 				    cairo_t   *cr);
 cairo_scaled_font_t *_pango_cairo_font_get_hex_box_scaled_font (PangoCairoFont *cfont);
 unsigned long _pango_cairo_font_encode_hex_box_glyph (PangoCairoFont *cfont,
@@ -122,7 +124,7 @@ cairo_scaled_font_t *_pango_cairo_font_private_get_scaled_font (PangoCairoFontPr
 void  pango_cairo_font_private_get_font_options (PangoCairoFontPrivate *cf_private,
                                                  cairo_font_options_t  *options);
 
-gboolean _pango_cairo_font_private_is_metrics_hinted (PangoCairoFontPrivate *cf_priv);
+bool _pango_cairo_font_private_is_metrics_hinted (PangoCairoFontPrivate *cf_priv);
 void _pango_cairo_font_private_get_glyph_extents (PangoCairoFontPrivate *cf_priv,
 						  PangoGlyph             glyph,
 						  PangoRectangle        *ink_rect,
@@ -148,6 +150,6 @@ PangoFont *                 pango_cairo_font_map_reload_font  (PangoFontMap   *f
                                                                PangoContext   *context,
                                                                const char     *variations);
 
-G_END_DECLS
+PANGO_END_DECLS
 
 #endif /* __PANGOCAIRO_PRIVATE_H__ */
