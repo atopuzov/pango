@@ -19,11 +19,11 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <string.h>
 #include <locale.h>
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -47,14 +47,14 @@ generate_font_map (const char *dir)
 
   config = FcConfigCreate ();
 
-  path = g_build_filename (dir, "fonts.conf", NULL);
+  path = pb_build_filename (dir, "fonts.conf", NULL);
   test_get_file_contents (path, &conf, &len, NULL);
 
   if (!FcConfigParseAndLoadFromMemory (config, (const FcChar8 *) conf, true))
-    g_error ("Failed to parse fontconfig configuration");
+    pb_error ("Failed to parse fontconfig configuration");
 
-  g_free (conf);
-  g_free (path);
+  pb_free (conf);
+  pb_free (path);
 
   FcConfigAppFontAddDir (config, (const FcChar8 *) dir);
   pango_fc_font_map_set_config (PANGO_FC_FONT_MAP (map), config);
@@ -73,9 +73,9 @@ test_nofonts (void)
   PangoLayout *layout;
   int missing;
 
-  path = g_test_build_filename (G_TEST_DIST, "nofonts", NULL);
+  path = pango_test_build_filename (PANGO_TEST_DIST, "nofonts", NULL);
   fontmap = generate_font_map (path);
-  g_free (path);
+  pb_free (path);
 
   context = pango_font_map_create_context (fontmap);
   layout = pango_layout_new (context);
@@ -88,7 +88,7 @@ test_nofonts (void)
 
   pango_layout_set_text (layout, text, -1);
   missing = pango_layout_get_unknown_glyphs_count (layout);
-  g_assert_cmpint (missing, ==, g_utf8_strlen (text, -1));
+  pango_assert_cmpint (missing, ==, pb_utf8_strlen (text, -1));
 
   pango_object_unref (layout);
   pango_object_unref (context);
@@ -100,9 +100,9 @@ main (int argc, char *argv[])
 {
   setlocale (LC_ALL, "");
 
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/layout/nofonts", test_nofonts);
+  pango_test_add_func ("/layout/nofonts", test_nofonts);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
