@@ -124,3 +124,45 @@ same mapping as the other files.
   pango/pangocairo-win32font.c, pango/pangocairo-win32fontmap.c (win32)
 - pango/pango-base.c: `pb_utf8_to_utf16`, the Windows branches of the number functions
 
+
+## What is left (Phase 11 to Phase 13)
+- Phase 11: write `tests/pango-test.[ch]` (TAP output, the flags `-k` and `--tap`, assertion
+  macros, `pango_test_build_filename`) and port every test file from GLib. The tests use
+  `g_test_*`, `GString`, `g_file_get_contents`, `GOptionContext`, `GRegex` (in
+  test-layout.c), `g_dir_*`, `g_spawn_sync` and the GLib script names (`test-common.c`).
+  Then delete `tests/test-unicode-equiv.c`, `tests/test-error.h` and the GLib dependencies
+  of `tests/meson.build` and `tools/meson.build`.
+- Phase 12: port `utils/pango-view` and `utils/pango-list` (`GOption`, the cocoa viewer
+  with `GResource`), and enable `subdir('utils')` again. Port `examples/`.
+- Phase 13: run the checks of section 2.5 on a host with a HarfBuzz without GLib. Check
+  the iOS cross build with wraps. Check the Windows files with a compiler.
+
+## Public API changes (porting guide)
+Removed:
+- The Xft backend (`pangoxft.h`), the engine and module API (`PangoEngine*`,
+  `pango_font_find_shaper`, `pango_font_map_get_shape_engine_type`,
+  `PANGO_RENDER_TYPE_*`), `pango-ot.h`, the introspection data and the gi-docgen build.
+- `PangoAnalysis` has no `shape_engine` and no `lang_engine`. It has `size_font`.
+- The `GListModel` interface of font maps and families, and the properties `item-type`,
+  `n-items`, `name`, `is-monospace` and `is-variable`. Use `pango_font_map_list_families()`
+  and `pango_font_family_list_faces()`.
+- `pango_parse_enum`, `pango_trim_string`, `pango_split_file_list`, `pango_read_line`,
+  `pango_skip_space`, `pango_scan_word`, `pango_scan_string`, `pango_scan_int`.
+- All `*_get_type()` functions of boxed types and enums, `pango-enum-types.h`, the
+  `g_autoptr` cleanup macros, and `pango_layout_deserialize_error_quark()`.
+Changed:
+- `GObject` is `PangoObject`. `g_object_ref/unref/new` are `pango_object_ref/unref/new`.
+  Properties are gone: `PangoFcFont` gets its pattern and font map from the font map.
+  `PangoFontClass` and `PangoFontMapClass` have the former private functions as members.
+- Types: `gboolean` is `bool`, `GSList` is `PangoSList`, `GList` is `PangoList`, `GError` is
+  `PangoError` with an integer domain (`PANGO_ERROR_DOMAIN_*`), `GBytes` is `hb_blob_t`,
+  `GMarkupParseContext` is `PangoMarkupParser`, `gunichar` is `uint32_t`, and so on.
+- `pango_markup_parser_new()` returns a `PangoMarkupParser`. Use `pango_markup_parser_feed()`
+  and `pango_markup_parser_free()`.
+- `pango_language_get_default()` is no longer a const function.
+- The interfaces `PangoCairoFont` and `PangoCairoFontMap` are interface types of the object
+  system. Their vtables are members of the class structs.
+Added:
+- `pango/pango-object.h`, `pango/pango-error.h`, `pango/pango-log.h`,
+  `pango_set_log_handler()`, `pango_language_set_default()`, `pango_object_get_data()`,
+  `pango_object_set_data()`, `pango_slist_free()`, `pango_list_free()`, `pango_error_free()`.

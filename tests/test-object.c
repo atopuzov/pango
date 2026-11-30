@@ -417,6 +417,7 @@ test_qdata (void)
   g_assert_cmpint (destroyed, ==, 1 + 4);
 }
 
+#ifndef PANGO_THREADS_NONE
 #define N_THREADS 8
 
 static PangoObject *shared;
@@ -503,6 +504,8 @@ test_lazy_types (void)
   g_assert_cmpint (lazy_class_inits, ==, 1);
 }
 
+#endif /* PANGO_THREADS_NONE */
+
 static void
 log_to_glib (PangoLogLevel level, const char *message, void *data)
 {
@@ -523,8 +526,10 @@ main (int argc, char *argv[])
   g_test_add_func ("/object/interface", test_interface);
   g_test_add_func ("/object/weak-pointer", test_weak_pointer);
   g_test_add_func ("/object/qdata", test_qdata);
+#ifndef PANGO_THREADS_NONE
   g_test_add_func ("/object/concurrent-ref", test_concurrent_ref);
   g_test_add_func ("/object/lazy-types", test_lazy_types);
+#endif
 
   return g_test_run ();
 }
