@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <gio/gio.h>
 
@@ -48,7 +49,7 @@ static PangoFont *pango_font_map_real_reload_font (PangoFontMap *fontmap,
 
 static gboolean pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                                    const char    *filename,
-                                                   GError       **error);
+                                                   PangoError       **error);
 
 static guint pango_font_map_get_n_items (GListModel *list);
 
@@ -130,14 +131,14 @@ pango_font_map_class_init (PangoFontMapClass *class)
    * Since: 1.52
    */
   properties[PROP_N_ITEMS] =
-    g_param_spec_uint ("n-items", "", "", 0, G_MAXUINT, 0,
+    g_param_spec_uint ("n-items", "", "", 0, UINT_MAX, 0,
                        G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 
   g_object_class_install_properties (object_class, N_PROPERTIES, properties);
 }
 
 static void
-pango_font_map_init (PangoFontMap *fontmap G_GNUC_UNUSED)
+pango_font_map_init (PangoFontMap *fontmap PB_UNUSED)
 {
 }
 
@@ -165,7 +166,7 @@ pango_font_map_create_context (PangoFontMap *fontmap)
 {
   PangoContext *context;
 
-  g_return_val_if_fail (fontmap != NULL, NULL);
+  pb_return_val_if_fail (fontmap != NULL, NULL);
 
   context = pango_context_new ();
   pango_context_set_font_map (context, fontmap);
@@ -189,7 +190,7 @@ pango_font_map_load_font  (PangoFontMap               *fontmap,
                            PangoContext               *context,
                            const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (fontmap != NULL, NULL);
+  pb_return_val_if_fail (fontmap != NULL, NULL);
 
   return PANGO_FONT_MAP_GET_CLASS (fontmap)->load_font (fontmap, context, desc);
 }
@@ -199,7 +200,7 @@ pango_font_map_load_font  (PangoFontMap               *fontmap,
  * @fontmap: a `PangoFontMap`
  * @families: (out) (array length=n_families) (transfer container): location to
  *   store a pointer to an array of `PangoFontFamily` *.
- *   This array should be freed with g_free().
+ *   This array should be freed with free().
  * @n_families: (out): location to store the number of elements in @families
  *
  * List all families for a fontmap.
@@ -215,7 +216,7 @@ pango_font_map_list_families (PangoFontMap      *fontmap,
                               int               *n_families)
 {
   PangoFontMapPrivate *priv = pango_font_map_get_instance_private (fontmap);
-  g_return_if_fail (fontmap != NULL);
+  pb_return_if_fail (fontmap != NULL);
 
   PANGO_FONT_MAP_GET_CLASS (fontmap)->list_families (fontmap, families, n_families);
 
@@ -242,7 +243,7 @@ pango_font_map_load_fontset (PangoFontMap               *fontmap,
                              const PangoFontDescription *desc,
                              PangoLanguage              *language)
 {
-  g_return_val_if_fail (fontmap != NULL, NULL);
+  pb_return_val_if_fail (fontmap != NULL, NULL);
 
   return PANGO_FONT_MAP_GET_CLASS (fontmap)->load_fontset (fontmap, context, desc, language);
 }
@@ -273,11 +274,11 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
   char **families;
   int i;
   PangoFontsetSimple *fonts;
-  static GHashTable *warned_fonts = NULL; /* MT-safe */
+  static PbHashTable *warned_fonts = NULL; /* MT-safe */
   G_LOCK_DEFINE_STATIC (warned_fonts);
 
   family = pango_font_description_get_family (desc);
-  families = g_strsplit (family ? family : "", ",", -1);
+  families = pb_strsplit (family ? family : "", ",", -1);
 
   fonts = pango_fontset_simple_new (language);
 
@@ -288,7 +289,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
                                       tmp_desc,
                                       families[i]);
 
-  g_strfreev (families);
+  pb_strfreev (families);
 
   /* The font description was completely unloadable, try with
    * family == "Sans"
@@ -304,20 +305,20 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
       pango_font_description_set_family_static (tmp_desc, "Sans");
 
       G_LOCK (warned_fonts);
-      if (!warned_fonts || !g_hash_table_lookup (warned_fonts, ctmp1))
+      if (!warned_fonts || !pb_hash_table_lookup (warned_fonts, ctmp1))
         {
           if (!warned_fonts)
-            warned_fonts = g_hash_table_new (g_str_hash, g_str_equal);
+            warned_fonts = pb_hash_table_new (pb_str_hash, pb_str_equal);
 
-          g_hash_table_insert (warned_fonts, g_strdup (ctmp1), GINT_TO_POINTER (1));
+          pb_hash_table_insert (warned_fonts, pb_strdup (ctmp1), PB_INT_TO_PTR (1));
 
           ctmp2 = pango_font_description_to_string (tmp_desc);
-          g_warning ("couldn't load font \"%s\", falling back to \"%s\", "
+          pb_warning ("couldn't load font \"%s\", falling back to \"%s\", "
                      "expect ugly output.", ctmp1, ctmp2);
-          g_free (ctmp2);
+          pb_free (ctmp2);
         }
       G_UNLOCK (warned_fonts);
-      g_free (ctmp1);
+      pb_free (ctmp1);
 
       pango_font_map_fontset_add_fonts (fontmap,
                                         context,
@@ -340,18 +341,18 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
       pango_font_description_set_stretch (tmp_desc, PANGO_STRETCH_NORMAL);
 
       G_LOCK (warned_fonts);
-      if (!warned_fonts || !g_hash_table_lookup (warned_fonts, ctmp1))
+      if (!warned_fonts || !pb_hash_table_lookup (warned_fonts, ctmp1))
         {
-          g_hash_table_insert (warned_fonts, g_strdup (ctmp1), GINT_TO_POINTER (1));
+          pb_hash_table_insert (warned_fonts, pb_strdup (ctmp1), PB_INT_TO_PTR (1));
 
           ctmp2 = pango_font_description_to_string (tmp_desc);
 
-          g_warning ("couldn't load font \"%s\", falling back to \"%s\", "
+          pb_warning ("couldn't load font \"%s\", falling back to \"%s\", "
                      "expect ugly output.", ctmp1, ctmp2);
-          g_free (ctmp2);
+          pb_free (ctmp2);
         }
       G_UNLOCK (warned_fonts);
-      g_free (ctmp1);
+      pb_free (ctmp1);
 
       pango_font_map_fontset_add_fonts (fontmap,
                                         context,
@@ -366,7 +367,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
    * but lets just not crash here.
    */
   if (pango_fontset_simple_size (fonts) == 0)
-      g_warning ("All font fallbacks failed!!!!");
+      pb_warning ("All font fallbacks failed!!!!");
 
   return PANGO_FONTSET (fonts);
 }
@@ -395,7 +396,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
 guint
 pango_font_map_get_serial (PangoFontMap *fontmap)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), 0);
+  pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), 0);
 
   if (PANGO_FONT_MAP_GET_CLASS (fontmap)->get_serial)
     return PANGO_FONT_MAP_GET_CLASS (fontmap)->get_serial (fontmap);
@@ -434,7 +435,7 @@ pango_font_map_real_changed (PangoFontMap *fontmap)
 void
 pango_font_map_changed (PangoFontMap *fontmap)
 {
-  g_return_if_fail (PANGO_IS_FONT_MAP (fontmap));
+  pb_return_if_fail (PANGO_IS_FONT_MAP (fontmap));
 
   if (PANGO_FONT_MAP_GET_CLASS (fontmap)->changed)
     PANGO_FONT_MAP_GET_CLASS (fontmap)->changed (fontmap);
@@ -462,7 +463,7 @@ pango_font_map_real_get_family (PangoFontMap *fontmap,
         }
     }
 
-  g_free (families);
+  pb_free (families);
 
   return family;
 }
@@ -482,7 +483,7 @@ PangoFontFamily *
 pango_font_map_get_family (PangoFontMap *fontmap,
                            const char   *name)
 {
-  g_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), NULL);
 
   return PANGO_FONT_MAP_GET_CLASS (fontmap)->get_family (fontmap, name);
 }
@@ -552,10 +553,10 @@ pango_font_map_reload_font (PangoFontMap *fontmap,
 {
   PangoFontMapClassPrivate *pclass;
 
-  g_return_val_if_fail (PANGO_IS_FONT (font), NULL);
-  g_return_val_if_fail (fontmap == pango_font_get_font_map (font), NULL);
-  g_return_val_if_fail (scale > 0, NULL);
-  g_return_val_if_fail (context == NULL || PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_FONT (font), NULL);
+  pb_return_val_if_fail (fontmap == pango_font_get_font_map (font), NULL);
+  pb_return_val_if_fail (scale > 0, NULL);
+  pb_return_val_if_fail (context == NULL || PANGO_IS_CONTEXT (context), NULL);
 
   pclass = g_type_class_get_private ((GTypeClass *) PANGO_FONT_MAP_GET_CLASS (fontmap),
                                      PANGO_TYPE_FONT_MAP);
@@ -566,9 +567,9 @@ pango_font_map_reload_font (PangoFontMap *fontmap,
 static gboolean
 pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                    const char    *filename,
-                                   GError       **error)
+                                   PangoError       **error)
 {
-  g_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
+  pb_set_error (error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED,
                "Adding font files not supported for %s",
                G_OBJECT_TYPE_NAME (fontmap));
 
@@ -594,12 +595,12 @@ pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
 gboolean
 pango_font_map_add_font_file (PangoFontMap  *fontmap,
                               const char    *filename,
-                              GError       **error)
+                              PangoError       **error)
 {
   PangoFontMapClassPrivate *pclass;
 
-  g_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), FALSE);
-  g_return_val_if_fail (filename != NULL, FALSE);
+  pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), FALSE);
+  pb_return_val_if_fail (filename != NULL, FALSE);
 
   pclass = g_type_class_get_private ((GTypeClass *) PANGO_FONT_MAP_GET_CLASS (fontmap),
                                      PANGO_TYPE_FONT_MAP);
@@ -640,7 +641,7 @@ pango_font_map_get_item (GListModel *list,
   else
     family = NULL;
 
-  g_free (families);
+  pb_free (families);
   
   return family;
 }
