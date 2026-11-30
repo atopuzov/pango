@@ -381,7 +381,7 @@ pango_gravity_get_for_script (PangoScript      script,
 /**
  * pango_gravity_get_for_script_and_width:
  * @script: `PangoScript` to query
- * @wide: %TRUE for wide characters as returned by g_unichar_iswide()
+ * @wide: %TRUE for wide characters as returned by pb_unichar_iswide()
  * @base_gravity: base gravity of the paragraph
  * @hint: orientation hint
  *

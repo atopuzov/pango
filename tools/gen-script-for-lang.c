@@ -272,7 +272,7 @@ int main (void)
 
   g_print ("typedef struct _PangoScriptForLang {\n"
            "  const char lang[%d];\n"
-           "  GUnicodeScript scripts[%d];\n"
+           "  PbUnicodeScript scripts[%d];\n"
            "} PangoScriptForLang;\n"
            "\n"
            "static const PangoScriptForLang pango_script_for_lang[] = {\n",
@@ -299,8 +299,9 @@ int main (void)
 
           if (j != 0)
             g_print (", ");
-          g_print ("%s/*%d*/",
-                   get_script_name (info->scripts[j].script),
+          /* The table uses the PB_UNICODE_SCRIPT_* names (same values). */
+          g_print ("PB_%s/*%d*/",
+                   get_script_name (info->scripts[j].script) + strlen ("G_"),
                    info->scripts[j].freq);
         }
       g_print (" } }");

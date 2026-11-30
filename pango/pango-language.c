@@ -612,6 +612,7 @@ pango_language_get_sample_string (PangoLanguage *language)
  */
 
 
+#include "pango-unicode-private.h"
 #include "pango-script-lang-table.h"
 
 /**
@@ -640,8 +641,8 @@ pango_language_get_sample_string (PangoLanguage *language)
  * function internally.
  *
  * Note: while the return value is declared as `PangoScript`, the
- * returned values are from the `GUnicodeScript` enumeration, which
- * may have more values. Callers need to handle unknown values.
+ * returned values are script numbers, which may have more values
+ * than the `PangoScript` enumeration. Callers need to handle unknown values.
  *
  * Return value: (transfer none) (array length=num_scripts) (nullable):
  *   An array of `PangoScript` values, with the number of entries in
