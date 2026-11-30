@@ -326,6 +326,13 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   `pango_test_list_dir` uses `FindFirstFileA` on Windows (the MSYS2 jobs run it), `pango_test_open_tmp`
   uses `_mktemp_s` and `_open` on Windows, and `unistd.h` is guarded in `dump-boundaries.c`.
   NOT verified with MSVC: more errors may be behind these.
+- Fourth run on GitHub: both MSYS2 jobs stay green. MSVC (x64) now compiles every file, for the
+  first time. The only errors left were link errors: `pb_utf8_skip`, a data table exported with
+  `__declspec(dllexport)`, is not found in `libpangocairo` and in three tests. A module that
+  uses data from another DLL needs `dllimport` on MSVC (MinGW does it by itself). Fix:
+  `pb_utf8_char_len` is a `static inline` function with the same result for all 256 byte values
+  (compared with the table by a test program), and the table is gone. NOT verified with MSVC:
+  tests may still fail there.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
