@@ -87,6 +87,9 @@ typedef GError PangoError;
 #define PB_ABS(a) (((a) < 0) ? -(a) : (a))
 #define PB_CLAMP(x, low, high) (((x) > (high)) ? (high) : (((x) < (low)) ? (low) : (x)))
 
+#define PB_PI   3.14159265358979323846
+#define PB_PI_2 1.57079632679489661923
+
 #define PB_STMT_START do
 #define PB_STMT_END while (0)
 

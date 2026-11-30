@@ -54,7 +54,7 @@ pango_color_copy (const PangoColor *src)
   if (src == NULL)
     return NULL;
 
-  ret = g_slice_new (PangoColor);
+  ret = pb_new (PangoColor, 1);
 
   *ret = *src;
 
@@ -73,7 +73,7 @@ pango_color_free (PangoColor *color)
   if (color == NULL)
     return;
 
-  g_slice_free (PangoColor, color);
+  pb_free (color);
 }
 
 /**
@@ -87,16 +87,16 @@ pango_color_free (PangoColor *color)
  * red, green, and blue components respectively.
  *
  * Return value: a newly-allocated text string that must
- *   be freed with g_free().
+ *   be freed with free().
  *
  * Since: 1.16
  */
 gchar *
 pango_color_to_string (const PangoColor *color)
 {
-  g_return_val_if_fail (color != NULL, NULL);
+  pb_return_val_if_fail (color != NULL, NULL);
 
-  return g_strdup_printf ("#%04x%04x%04x", color->red, color->green, color->blue);
+  return pb_strdup_printf ("#%04x%04x%04x", color->red, color->green, color->blue);
 }
 
 /* Color parsing
@@ -147,6 +147,7 @@ pango_color_to_string (const PangoColor *color)
  */
 
 #include "pango-color-table.h"
+#include "pango-base-private.h"
 
 #define ISUPPER(c)              ((c) >= 'A' && (c) <= 'Z')
 #define TOLOWER(c)              (ISUPPER (c) ? (c) - 'A' + 'a' : (c))
@@ -178,7 +179,7 @@ find_color(const char *name,
 {
   const ColorEntry *found;
 
-  found = bsearch (name, color_entries, G_N_ELEMENTS (color_entries),
+  found = bsearch (name, color_entries, PB_N_ELEMENTS (color_entries),
 		   sizeof (ColorEntry),
 		   compare_xcolor_entries);
   if (found == NULL)
@@ -202,8 +203,8 @@ hex (const char *spec,
   const char *end;
   *c = 0;
   for (end = spec + len; spec != end; spec++)
-    if (g_ascii_isxdigit (*spec))
-      *c = (*c << 4) | g_ascii_xdigit_value (*spec);
+    if (pb_ascii_isxdigit (*spec))
+      *c = (*c << 4) | pb_ascii_xdigit_value (*spec);
     else
       return FALSE;
   return TRUE;
@@ -243,7 +244,7 @@ pango_color_parse_with_alpha (PangoColor *color,
                               guint16    *alpha,
                               const char *spec)
 {
-  g_return_val_if_fail (spec != NULL, FALSE);
+  pb_return_val_if_fail (spec != NULL, FALSE);
 
   if (alpha)
     *alpha = 0xffff;
