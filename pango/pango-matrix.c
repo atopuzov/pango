@@ -25,6 +25,7 @@
 
 #include "pango-matrix.h"
 #include "pango-impl-utils.h"
+#include "pango-base-private.h"
 
 G_DEFINE_BOXED_TYPE (PangoMatrix, pango_matrix,
                      pango_matrix_copy,
@@ -48,7 +49,7 @@ pango_matrix_copy (const PangoMatrix *matrix)
   if (matrix == NULL)
     return NULL;
 
-  new_matrix = g_slice_new (PangoMatrix);
+  new_matrix = pb_new (PangoMatrix, 1);
 
   *new_matrix = *matrix;
 
@@ -69,7 +70,7 @@ pango_matrix_free (PangoMatrix *matrix)
   if (matrix == NULL)
     return;
 
-  g_slice_free (PangoMatrix, matrix);
+  pb_free (matrix);
 }
 
 /**
@@ -89,7 +90,7 @@ pango_matrix_translate (PangoMatrix *matrix,
 			double       tx,
 			double       ty)
 {
-  g_return_if_fail (matrix != NULL);
+  pb_return_if_fail (matrix != NULL);
 
   matrix->x0  = matrix->xx * tx + matrix->xy * ty + matrix->x0;
   matrix->y0  = matrix->yx * tx + matrix->yy * ty + matrix->y0;
@@ -113,7 +114,7 @@ pango_matrix_scale (PangoMatrix *matrix,
 		    double       scale_x,
 		    double       scale_y)
 {
-  g_return_if_fail (matrix != NULL);
+  pb_return_if_fail (matrix != NULL);
 
   matrix->xx *= scale_x;
   matrix->xy *= scale_y;
@@ -139,9 +140,9 @@ pango_matrix_rotate (PangoMatrix *matrix,
   PangoMatrix tmp;
   gdouble r, s, c;
 
-  g_return_if_fail (matrix != NULL);
+  pb_return_if_fail (matrix != NULL);
 
-  r = degrees * (G_PI / 180.);
+  r = degrees * (PB_PI / 180.);
   s = sin (r);
   c = cos (r);
 
@@ -172,7 +173,7 @@ pango_matrix_concat (PangoMatrix       *matrix,
 {
   PangoMatrix tmp;
 
-  g_return_if_fail (matrix != NULL);
+  pb_return_if_fail (matrix != NULL);
 
   tmp = *matrix;
 
