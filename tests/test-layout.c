@@ -154,6 +154,11 @@ test_layout (const void * d)
       return;
     }
 
+#ifdef __EMSCRIPTEN__
+  /* The C library of emscripten has no en_US locale: set the language. */
+  pango_language_set_default ("en-us");
+#endif
+
   pango_test_get_file_contents (filename, &contents, &length, &error);
   pango_assert_no_error (error);
   orig = hb_blob_create (contents, length, HB_MEMORY_MODE_WRITABLE, contents, pb_free);
@@ -178,6 +183,9 @@ test_layout (const void * d)
   hb_blob_destroy (bytes);
   hb_blob_destroy (orig);
 
+#ifdef __EMSCRIPTEN__
+  pango_language_set_default (NULL);
+#endif
   setlocale (LC_ALL, old_locale);
   pb_free (old_locale);
 

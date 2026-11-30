@@ -59,6 +59,11 @@ test_language_env (void)
   const char *argv[] = { self_path, "--language-env-child", NULL };
   char *output;
 
+#ifdef __EMSCRIPTEN__
+  pango_test_skip ("WebAssembly cannot start a process");
+  return;
+#endif
+
   output = pango_test_run_command (argv, NULL);
   pango_assert_nonnull (output);
   pango_assert_cmpstr (output, ==, "ok\n");

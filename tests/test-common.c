@@ -46,28 +46,80 @@
 #include "script-nicks.h"
 
 
-/* Write a buffer to a new temporary file. The caller owns the name. */
+/* Compare two texts line by line, like "diff -i". Return an empty string if
+ * they are the same. Otherwise return a list of the lines that are
+ * different (at most 40). The tests do not start the diff program: some
+ * systems (wasm, the iOS simulator, Windows) do not have it. */
 static char *
-write_tmp (const char *text, size_t len, PangoError **error)
+compare_text (const char *a, size_t alen,
+              const char *b, size_t blen)
 {
-  char *name = NULL;
-  int fd = pango_test_open_tmp (&name, error);
+  PbString *out = pb_string_new (NULL);
+  const char *pa = a, *pb = b;
+  const char *ea = a + alen, *eb = b + blen;
+  int line = 1, shown = 0;
+  bool different = false;
 
-  if (fd < 0)
-    return NULL;
-
-  if (write (fd, text, len) != (ssize_t) len)
+  while (pa < ea || pb < eb)
     {
-      close (fd);
-      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
-                    "Could not write data to temporary file '%s'", name);
-      unlink (name);
-      pb_free (name);
-      return NULL;
-    }
-  close (fd);
+      const char *na = pa, *nb = pb;
+      size_t la, lb;
+      bool end_a = (pa >= ea), end_b = (pb >= eb);
+      bool nl_a = false, nl_b = false;
+      bool same;
 
-  return name;
+      while (na < ea && *na != '\n')
+        na++;
+      while (nb < eb && *nb != '\n')
+        nb++;
+      nl_a = (na < ea);
+      nl_b = (nb < eb);
+      la = (size_t) (na - pa);
+      lb = (size_t) (nb - pb);
+#ifdef _WIN32
+      if (la > 0 && pa[la - 1] == '\r')
+        la--;
+      if (lb > 0 && pb[lb - 1] == '\r')
+        lb--;
+#endif
+      same = (end_a == end_b) && (nl_a == nl_b) && la == lb;
+      for (size_t i = 0; same && i < la; i++)
+        {
+          char ca = pa[i], cb = pb[i];
+
+          if (ca >= 'A' && ca <= 'Z')
+            ca = (char) (ca - 'A' + 'a');
+          if (cb >= 'A' && cb <= 'Z')
+            cb = (char) (cb - 'A' + 'a');
+          same = (ca == cb);
+        }
+
+      if (!same)
+        {
+          if (!different)
+            pb_string_append (out, "--- expected\n+++ actual\n");
+          different = true;
+          if (shown++ < 40)
+            {
+              pb_string_append_printf (out, "@@ line %d @@\n", line);
+              if (!end_a)
+                pb_string_append_printf (out, "-%.*s%s\n", (int) la, pa,
+                                         nl_a ? "" : "\n\\ No newline at end of file");
+              if (!end_b)
+                pb_string_append_printf (out, "+%.*s%s\n", (int) lb, pb,
+                                         nl_b ? "" : "\n\\ No newline at end of file");
+            }
+        }
+
+      pa = nl_a ? na + 1 : ea;
+      pb = nl_b ? nb + 1 : eb;
+      line++;
+    }
+
+  if (shown > 40)
+    pb_string_append_printf (out, "... and %d more lines\n", shown - 40);
+
+  return pb_string_free (out, false);
 }
 
 char *
@@ -76,27 +128,23 @@ diff_with_file (const char  *file,
                 ptrdiff_t    len,
                 PangoError **error)
 {
-#ifdef _WIN32
-  const char *command[] = { "diff", "-u", "-i", "--strip-trailing-cr", file, NULL, NULL };
-  const int tmp_file_idx = 5;
-#else
-  const char *command[] = { "diff", "-u", "-i", file, NULL, NULL };
-  const int tmp_file_idx = 4;
-#endif
-  char *diff, *tmpfile;
+  char *contents = NULL;
+  size_t length = 0;
+  char *diff;
 
   if (len < 0)
-    len = strlen (text);
+    len = (ptrdiff_t) strlen (text);
 
-  tmpfile = write_tmp (text, (size_t) len, error);
-  if (!tmpfile)
-    return NULL;
+  if (!pango_test_get_file_contents (file, &contents, &length, NULL))
+    {
+      /* Not the code NOENT: the callers use it for "no diff program". */
+      pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_FAILED,
+                    "Could not read the reference file '%s'", file);
+      return NULL;
+    }
 
-  command[tmp_file_idx] = tmpfile;
-  diff = pango_test_run_command (command, error);
-
-  unlink (tmpfile);
-  pb_free (tmpfile);
+  diff = compare_text (contents, length, text, (size_t) len);
+  pb_free (contents);
 
   return diff;
 }
@@ -106,35 +154,11 @@ diff_bytes (hb_blob_t   *b1,
             hb_blob_t   *b2,
             PangoError **error)
 {
-  const char *command[] = { "diff", "-u", "-i", NULL, NULL, NULL };
-  char *diff = NULL, *tmpfile, *tmpfile2;
-  unsigned int len;
-  const char *text;
+  unsigned int len1, len2;
+  const char *text1 = hb_blob_get_data (b1, &len1);
+  const char *text2 = hb_blob_get_data (b2, &len2);
 
-  text = hb_blob_get_data (b1, &len);
-  tmpfile = write_tmp (text, len, error);
-  if (!tmpfile)
-    return NULL;
-
-  text = hb_blob_get_data (b2, &len);
-  tmpfile2 = write_tmp (text, len, error);
-  if (!tmpfile2)
-    {
-      unlink (tmpfile);
-      pb_free (tmpfile);
-      return NULL;
-    }
-
-  command[3] = tmpfile;
-  command[4] = tmpfile2;
-  diff = pango_test_run_command (command, error);
-
-  unlink (tmpfile);
-  pb_free (tmpfile);
-  unlink (tmpfile2);
-  pb_free (tmpfile2);
-
-  return diff;
+  return compare_text (text1, len1, text2, len2);
 }
 
 bool
