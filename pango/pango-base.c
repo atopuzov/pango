@@ -3083,7 +3083,7 @@ pb_get_prgname (void)
       extern const char *getprogname (void);
       prgname = getprogname ();
 #elif defined(__linux__) || defined(__ANDROID__)
-      extern char *program_invocation_short_name;
+      /* errno.h declares it when _GNU_SOURCE is defined. */
       prgname = program_invocation_short_name;
 #endif
     }

@@ -290,7 +290,7 @@ test_arrays (void)
   pango_assert_cmpint (destroy_count, ==, 21);
 
   p = pb_ptr_array_new ();
-  pb_ptr_array_add (p, "x");
+  pb_ptr_array_add (p, (char *) "x");
   pb_ptr_array_add (p, NULL);
   void **segment = pb_ptr_array_free (p, false);
   pango_assert_cmpstr (segment[0], ==, "x");
