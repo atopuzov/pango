@@ -28,7 +28,7 @@
 #include <thai/thwchar.h>
 #include <thai/thbrk.h>
 
-G_LOCK_DEFINE_STATIC (thai_brk);
+PB_LOCK_DEFINE_STATIC (thai_brk);
 
 #ifdef HAVE_TH_BRK_FIND_BREAKS
 static ThBrk *thai_brk = NULL;
@@ -82,7 +82,7 @@ break_thai (const char          *text,
 
   /* find line break positions */
 
-  G_LOCK (thai_brk);
+  PB_LOCK (thai_brk);
 #ifdef HAVE_TH_BRK_FIND_BREAKS
   if (thai_brk == NULL)
     thai_brk = th_brk_new (NULL);
@@ -90,7 +90,7 @@ break_thai (const char          *text,
 #else
   len = th_brk (tis_text, brk_pnts, cnt);
 #endif
-  G_UNLOCK (thai_brk);
+  PB_UNLOCK (thai_brk);
 
   for (cnt = 0; cnt < len; cnt++)
     {

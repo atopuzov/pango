@@ -168,7 +168,7 @@ static void
 cache_entry_unref (PangoWin32FontCache *cache,
 		   CacheEntry          *entry)
 {
-  if (g_atomic_int_dec_and_test (&entry->ref_count))
+  if (pb_atomic_int_dec_and_test (&entry->ref_count))
     {
       PING (("removing cache entry %p", entry->hfont));
 
@@ -240,7 +240,7 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
 
   if (entry)
     {
-      g_atomic_int_inc (&entry->ref_count);
+      pb_atomic_int_inc (&entry->ref_count);
       PING (("increased refcount for cache entry %p: %d", entry->hfont, entry->ref_count));
     }
   else
@@ -386,7 +386,7 @@ pango_win32_font_cache_loadw (PangoWin32FontCache *cache,
     }
   else
     {
-      g_atomic_int_inc (&entry->ref_count);
+      pb_atomic_int_inc (&entry->ref_count);
 
       /* Insert into the mru list */
 

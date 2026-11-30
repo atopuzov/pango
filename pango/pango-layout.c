@@ -5498,7 +5498,7 @@ pango_layout_line_ref (PangoLayoutLine *line)
   if (line == NULL)
     return NULL;
 
-  g_atomic_int_inc ((int *) &private->ref_count);
+  pb_atomic_int_inc ((int *) &private->ref_count);
 
   return line;
 }
@@ -5522,7 +5522,7 @@ pango_layout_line_unref (PangoLayoutLine *line)
 
   pb_return_if_fail (private->ref_count > 0);
 
-  if (g_atomic_int_dec_and_test ((int *) &private->ref_count))
+  if (pb_atomic_int_dec_and_test ((int *) &private->ref_count))
     {
       pb_slist_foreach (line->runs, (PbFunc)free_run, PB_INT_TO_PTR (1));
       pb_slist_free (line->runs);

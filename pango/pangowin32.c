@@ -142,13 +142,13 @@ _delete_dc (HDC dc)
   DeleteDC (dc);
 }
 
-static GPrivate display_dc_key = G_PRIVATE_INIT ((GDestroyNotify) _delete_dc);
-static GPrivate dwrite_items = G_PRIVATE_INIT ((GDestroyNotify) pango_win32_dwrite_items_destroy);
+static PbPrivate display_dc_key = PB_PRIVATE_INIT ((GDestroyNotify) _delete_dc);
+static PbPrivate dwrite_items = PB_PRIVATE_INIT ((GDestroyNotify) pango_win32_dwrite_items_destroy);
 
 HDC
 _pango_win32_get_display_dc (void)
 {
-  HDC hdc = g_private_get (&display_dc_key);
+  HDC hdc = pb_private_get (&display_dc_key);
 
   if (hdc == NULL)
     {
@@ -157,7 +157,7 @@ _pango_win32_get_display_dc (void)
       if (PB_UNLIKELY (hdc == NULL))
 	pb_warning ("CreateDC() failed");
 
-      g_private_set (&display_dc_key, hdc);
+      pb_private_set (&display_dc_key, hdc);
 
       /* Also do some generic pangowin32 initialisations... this function
        * is a suitable place for those as it is called from a couple
@@ -178,12 +178,12 @@ _pango_win32_get_display_dc (void)
 PangoWin32DWriteItems *
 pango_win32_get_direct_write_items (void)
 {
-  PangoWin32DWriteItems *items = g_private_get (&dwrite_items);
+  PangoWin32DWriteItems *items = pb_private_get (&dwrite_items);
 
   if (items == NULL)
     {
       items = pango_win32_init_direct_write ();
-      g_private_set (&dwrite_items, items);
+      pb_private_set (&dwrite_items, items);
     }
 
   return items;

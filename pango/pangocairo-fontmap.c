@@ -147,7 +147,7 @@ pango_cairo_font_map_new_for_font_type (cairo_font_type_t fonttype)
   }
 }
 
-static GPrivate default_font_map = G_PRIVATE_INIT (g_object_unref); /* MT-safe */
+static PbPrivate default_font_map = PB_PRIVATE_INIT (g_object_unref); /* MT-safe */
 
 /**
  * pango_cairo_font_map_get_default:
@@ -177,12 +177,12 @@ static GPrivate default_font_map = G_PRIVATE_INIT (g_object_unref); /* MT-safe *
 PangoFontMap *
 pango_cairo_font_map_get_default (void)
 {
-  PangoFontMap *fontmap = g_private_get (&default_font_map);
+  PangoFontMap *fontmap = pb_private_get (&default_font_map);
 
   if (PB_UNLIKELY (!fontmap))
     {
       fontmap = pango_cairo_font_map_new ();
-      g_private_replace (&default_font_map, fontmap);
+      pb_private_replace (&default_font_map, fontmap);
     }
 
   return fontmap;
@@ -218,7 +218,7 @@ pango_cairo_font_map_set_default (PangoCairoFontMap *fontmap)
   if (fontmap)
     g_object_ref (fontmap);
 
-  g_private_replace (&default_font_map, fontmap);
+  pb_private_replace (&default_font_map, fontmap);
 }
 
 /**

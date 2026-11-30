@@ -1044,14 +1044,14 @@ pango_cairo_renderer_class_init (PangoCairoRendererClass *klass)
 }
 
 static PangoCairoRenderer *cached_renderer = NULL; /* MT-safe */
-G_LOCK_DEFINE_STATIC (cached_renderer);
+PB_LOCK_DEFINE_STATIC (cached_renderer);
 
 static PangoCairoRenderer *
 acquire_renderer (void)
 {
   PangoCairoRenderer *renderer;
 
-  if (PB_LIKELY (G_TRYLOCK (cached_renderer)))
+  if (PB_LIKELY (PB_TRYLOCK (cached_renderer)))
     {
       if (PB_UNLIKELY (!cached_renderer))
         {
@@ -1082,7 +1082,7 @@ release_renderer (PangoCairoRenderer *renderer)
       renderer->x_offset = 0.;
       renderer->y_offset = 0.;
 
-      G_UNLOCK (cached_renderer);
+      PB_UNLOCK (cached_renderer);
     }
   else
     g_object_unref (renderer);

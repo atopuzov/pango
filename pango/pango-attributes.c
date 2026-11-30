@@ -30,7 +30,7 @@
 
 /* {{{ Generic attribute code */
 
-G_LOCK_DEFINE_STATIC (attr_type);
+PB_LOCK_DEFINE_STATIC (attr_type);
 static PbHashTable *name_map = NULL; /* MT-safe */
 
 /**
@@ -50,7 +50,7 @@ pango_attr_type_register (const gchar *name)
   static guint current_type = 0x1000000; /* MT-safe */
   guint type;
 
-  G_LOCK (attr_type);
+  PB_LOCK (attr_type);
 
   type = current_type++;
 
@@ -62,7 +62,7 @@ pango_attr_type_register (const gchar *name)
       pb_hash_table_insert (name_map, PB_UINT_TO_PTR (type), (gpointer) pb_intern_string (name));
     }
 
-  G_UNLOCK (attr_type);
+  PB_UNLOCK (attr_type);
 
   return type;
 }
@@ -92,12 +92,12 @@ pango_attr_type_get_name (PangoAttrType type)
 {
   const char *result = NULL;
 
-  G_LOCK (attr_type);
+  PB_LOCK (attr_type);
 
   if (name_map)
     result = pb_hash_table_lookup (name_map, PB_UINT_TO_PTR ((guint) type));
 
-  G_UNLOCK (attr_type);
+  PB_UNLOCK (attr_type);
 
   return result;
 }
@@ -1918,7 +1918,7 @@ pango_attr_list_ref (PangoAttrList *list)
   if (list == NULL)
     return NULL;
 
-  g_atomic_int_inc ((int *) &list->ref_count);
+  pb_atomic_int_inc ((int *) &list->ref_count);
 
   return list;
 }
@@ -1959,7 +1959,7 @@ pango_attr_list_unref (PangoAttrList *list)
 
   pb_return_if_fail (list->ref_count > 0);
 
-  if (g_atomic_int_dec_and_test ((int *) &list->ref_count))
+  if (pb_atomic_int_dec_and_test ((int *) &list->ref_count))
     {
       _pango_attr_list_destroy (list);
       pb_free (list);

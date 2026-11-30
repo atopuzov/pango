@@ -2551,7 +2551,7 @@ pango_font_metrics_ref (PangoFontMetrics *metrics)
   if (metrics == NULL)
     return NULL;
 
-  g_atomic_int_inc ((int *) &metrics->ref_count);
+  pb_atomic_int_inc ((int *) &metrics->ref_count);
 
   return metrics;
 }
@@ -2572,7 +2572,7 @@ pango_font_metrics_unref (PangoFontMetrics *metrics)
 
   pb_return_if_fail (metrics->ref_count > 0 );
 
-  if (g_atomic_int_dec_and_test ((int *) &metrics->ref_count))
+  if (pb_atomic_int_dec_and_test ((int *) &metrics->ref_count))
     pb_free (metrics);
 }
 

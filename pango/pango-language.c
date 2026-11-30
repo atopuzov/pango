@@ -293,7 +293,7 @@ pango_language_get_default (void)
 {
   static PangoLanguage *result = NULL; /* MT-safe */
 
-  if (g_once_init_enter (&result))
+  if (pb_once_init_enter (&result))
     {
       gchar *lc_ctype;
       PangoLanguage *lang;
@@ -302,7 +302,7 @@ pango_language_get_default (void)
       lang = pango_language_from_string (lc_ctype);
       pb_free (lc_ctype);
 
-      g_once_init_leave (&result, lang);
+      pb_once_init_leave (&result, lang);
     }
 
   return result;
@@ -330,7 +330,7 @@ pango_language_get_default (void)
 PangoLanguage *
 pango_language_from_string (const char *language)
 {
-  G_LOCK_DEFINE_STATIC (lang_from_string);
+  PB_LOCK_DEFINE_STATIC (lang_from_string);
   static PbHashTable *hash = NULL; /* MT-safe */
   PangoLanguagePrivate *priv;
   char *result;
@@ -340,7 +340,7 @@ pango_language_from_string (const char *language)
   if (language == NULL)
     return NULL;
 
-  G_LOCK (lang_from_string);
+  PB_LOCK (lang_from_string);
 
   if (PB_UNLIKELY (!hash))
     hash = pb_hash_table_new (lang_hash, lang_equal);
@@ -367,7 +367,7 @@ pango_language_from_string (const char *language)
   pb_hash_table_insert (hash, result, result);
 
 out:
-  G_UNLOCK (lang_from_string);
+  PB_UNLOCK (lang_from_string);
 
   return (PangoLanguage *)result;
 }
@@ -795,7 +795,7 @@ parse_default_languages (void)
   return (PangoLanguage **) pb_ptr_array_free (langs, FALSE);
 }
 
-G_LOCK_DEFINE_STATIC (languages);
+PB_LOCK_DEFINE_STATIC (languages);
 static gboolean initialized = FALSE; /* MT-safe */
 static PangoLanguage * const * languages = NULL; /* MT-safe */
 static PbHashTable *hash = NULL; /* MT-safe */
@@ -805,7 +805,7 @@ _pango_script_get_default_language (PangoScript script)
 {
   PangoLanguage *result, * const * p;
 
-  G_LOCK (languages);
+  PB_LOCK (languages);
 
   if (PB_UNLIKELY (!initialized))
     {
@@ -834,7 +834,7 @@ _pango_script_get_default_language (PangoScript script)
   pb_hash_table_insert (hash, PB_INT_TO_PTR (script), result);
 
 out:
-  G_UNLOCK (languages);
+  PB_UNLOCK (languages);
 
   return result;
 }

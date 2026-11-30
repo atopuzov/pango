@@ -275,7 +275,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
   int i;
   PangoFontsetSimple *fonts;
   static PbHashTable *warned_fonts = NULL; /* MT-safe */
-  G_LOCK_DEFINE_STATIC (warned_fonts);
+  PB_LOCK_DEFINE_STATIC (warned_fonts);
 
   family = pango_font_description_get_family (desc);
   families = pb_strsplit (family ? family : "", ",", -1);
@@ -304,7 +304,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
       ctmp1 = pango_font_description_to_string (desc);
       pango_font_description_set_family_static (tmp_desc, "Sans");
 
-      G_LOCK (warned_fonts);
+      PB_LOCK (warned_fonts);
       if (!warned_fonts || !pb_hash_table_lookup (warned_fonts, ctmp1))
         {
           if (!warned_fonts)
@@ -317,7 +317,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
                      "expect ugly output.", ctmp1, ctmp2);
           pb_free (ctmp2);
         }
-      G_UNLOCK (warned_fonts);
+      PB_UNLOCK (warned_fonts);
       pb_free (ctmp1);
 
       pango_font_map_fontset_add_fonts (fontmap,
@@ -340,7 +340,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
       pango_font_description_set_variant (tmp_desc, PANGO_VARIANT_NORMAL);
       pango_font_description_set_stretch (tmp_desc, PANGO_STRETCH_NORMAL);
 
-      G_LOCK (warned_fonts);
+      PB_LOCK (warned_fonts);
       if (!warned_fonts || !pb_hash_table_lookup (warned_fonts, ctmp1))
         {
           pb_hash_table_insert (warned_fonts, pb_strdup (ctmp1), PB_INT_TO_PTR (1));
@@ -351,7 +351,7 @@ pango_font_map_real_load_fontset (PangoFontMap               *fontmap,
                      "expect ugly output.", ctmp1, ctmp2);
           pb_free (ctmp2);
         }
-      G_UNLOCK (warned_fonts);
+      PB_UNLOCK (warned_fonts);
       pb_free (ctmp1);
 
       pango_font_map_fontset_add_fonts (fontmap,

@@ -119,8 +119,8 @@ typedef enum {
  * when done, and are protected by a mutex. The thread
  * signals the cond when FcInit is done.
  */
-static GMutex fc_init_mutex;
-static GCond fc_init_cond;
+static PbMutex fc_init_mutex;
+static PbCond fc_init_cond;
 static DefaultConfig fc_initialized = DEFAULT_CONFIG_NOT_INITIALIZED;
 
 
@@ -173,7 +173,9 @@ struct _PangoFcFontMapPrivate
   FcConfig *config;
   FcFontSet *fonts;
 
-  GAsyncQueue *queue;
+#ifndef PANGO_THREADS_NONE
+  PbAsyncQueue *queue;
+#endif
 };
 
 struct _PangoFcFontFaceData
@@ -317,8 +319,8 @@ get_gravity_class (void)
 {
   static GEnumClass *class = NULL; /* MT-safe */
 
-  if (g_once_init_enter (&class))
-    g_once_init_leave (&class, (gpointer)g_type_class_ref (PANGO_TYPE_GRAVITY));
+  if (pb_once_init_enter (&class))
+    pb_once_init_leave (&class, (gpointer)g_type_class_ref (PANGO_TYPE_GRAVITY));
 
   return class;
 }
@@ -821,8 +823,8 @@ struct _PangoFcPatterns {
    * and are protected by a mutex. The thread signals
    * the cond when match or fontset become available.
    */
-  GMutex mutex;
-  GCond cond;
+  PbMutex mutex;
+  PbCond cond;
 
   FcPattern *pattern;
   FcPattern *match;
@@ -921,10 +923,10 @@ init_in_thread (gpointer task_data)
 
   pango_trace_mark (before, "FcInit", NULL);
 
-  g_mutex_lock (&fc_init_mutex);
+  pb_mutex_lock (&fc_init_mutex);
   fc_initialized = DEFAULT_CONFIG_INITIALIZED;
-  g_cond_broadcast (&fc_init_cond);
-  g_mutex_unlock (&fc_init_mutex);
+  pb_cond_broadcast (&fc_init_cond);
+  pb_mutex_unlock (&fc_init_mutex);
 
   thread_data_free (td);
 
@@ -950,10 +952,10 @@ sort_in_thread (gpointer task_data)
 
   pango_trace_mark (before, "FcFontSetSort", NULL);
 
-  g_mutex_lock (&td->patterns->mutex);
+  pb_mutex_lock (&td->patterns->mutex);
   td->patterns->fontset = fontset;
-  g_cond_signal (&td->patterns->cond);
-  g_mutex_unlock (&td->patterns->mutex);
+  pb_cond_signal (&td->patterns->cond);
+  pb_mutex_unlock (&td->patterns->mutex);
 
   thread_data_free (td);
 
@@ -977,10 +979,10 @@ match_in_thread (gpointer task_data)
 
   pango_trace_mark (before, "FcFontSetMatch", NULL);
 
-  g_mutex_lock (&td->patterns->mutex);
+  pb_mutex_lock (&td->patterns->mutex);
   td->patterns->match = match;
-  g_cond_signal (&td->patterns->cond);
-  g_mutex_unlock (&td->patterns->mutex);
+  pb_cond_signal (&td->patterns->cond);
+  pb_mutex_unlock (&td->patterns->mutex);
 
   if (result == FcResultNoMatch)
     sort_in_thread (td);
@@ -990,45 +992,72 @@ match_in_thread (gpointer task_data)
   return NULL;
 }
 
+/* Do the work of one request. The request is freed. */
+static void
+fc_process (ThreadData *td)
+{
+  switch (td->op)
+    {
+    case FC_INIT:
+      init_in_thread (td);
+      break;
+
+    case FC_MATCH:
+      match_in_thread (td);
+      break;
+
+    case FC_SORT:
+      sort_in_thread (td);
+      break;
+
+    case FC_END:
+    default:
+      pb_assert_not_reached ();
+    }
+}
+
+#ifndef PANGO_THREADS_NONE
+
 static gpointer
 fc_thread_func (gpointer data)
 {
-  GAsyncQueue *queue = data;
+  PbAsyncQueue *queue = data;
   gboolean done = FALSE;
 
   while (!done)
     {
-      ThreadData *td = g_async_queue_pop (queue);
+      ThreadData *td = pb_async_queue_pop (queue);
 
-      switch (td->op)
+      if (td->op == FC_END)
         {
-        case FC_INIT:
-          init_in_thread (td);
-          break;
-
-        case FC_MATCH:
-          match_in_thread (td);
-          break;
-
-        case FC_SORT:
-          sort_in_thread (td);
-          break;
-
-        case FC_END:
           thread_data_free (td);
           done = TRUE;
-          break;
-
-        default:
-          pb_assert_not_reached ();
         }
+      else
+        fc_process (td);
     }
 
-  g_async_queue_unref (queue);
+  pb_async_queue_unref (queue);
 
   pango_trace_mark (PANGO_TRACE_CURRENT_TIME, "end fontconfig thread", NULL);
 
   return NULL;
+}
+
+#endif
+
+/* With threads, fontconfig works in its own thread, and the request goes into
+ * a queue. Without threads, the request is done at once in the calling thread.
+ */
+static void
+fc_submit (PangoFcFontMap *fontmap,
+           ThreadData     *td)
+{
+#ifndef PANGO_THREADS_NONE
+  pb_async_queue_push (fontmap->priv->queue, td);
+#else
+  fc_process (td);
+#endif
 }
 
 static PangoFcPatterns *
@@ -1041,17 +1070,17 @@ pango_fc_patterns_new (FcPattern *pat, PangoFcFontMap *fontmap)
   if (pats)
     return pango_fc_patterns_ref (pats);
 
-  pats = g_atomic_rc_box_new0 (PangoFcPatterns);
+  pats = pb_atomic_rc_box_new0 (PangoFcPatterns);
 
   pats->fontmap = fontmap;
 
   FcPatternReference (pat);
   pats->pattern = pat;
 
-  g_mutex_init (&pats->mutex);
-  g_cond_init (&pats->cond);
+  pb_mutex_init (&pats->mutex);
+  pb_cond_init (&pats->cond);
 
-  g_async_queue_push (fontmap->priv->queue, thread_data_new (FC_MATCH, pats));
+  fc_submit (fontmap, thread_data_new (FC_MATCH, pats));
 
   pb_hash_table_insert (fontmap->priv->patterns_hash, pats->pattern, pats);
 
@@ -1061,7 +1090,7 @@ pango_fc_patterns_new (FcPattern *pat, PangoFcFontMap *fontmap)
 static PangoFcPatterns *
 pango_fc_patterns_ref (PangoFcPatterns *pats)
 {
-  return g_atomic_rc_box_acquire (pats);
+  return pb_atomic_rc_box_acquire (pats);
 }
 
 static void
@@ -1084,14 +1113,14 @@ free_patterns (gpointer data)
   if (pats->fontset)
     FcFontSetDestroy (pats->fontset);
 
-  g_cond_clear (&pats->cond);
-  g_mutex_clear (&pats->mutex);
+  pb_cond_clear (&pats->cond);
+  pb_mutex_clear (&pats->mutex);
 }
 
 static void
 pango_fc_patterns_unref (PangoFcPatterns *pats)
 {
-  g_atomic_rc_box_release_full (pats, free_patterns);
+  pb_atomic_rc_box_release_full (pats, free_patterns);
 }
 
 static FcPattern *
@@ -1197,18 +1226,18 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
 
       before = PANGO_TRACE_CURRENT_TIME;
 
-      g_mutex_lock (&pats->mutex);
+      pb_mutex_lock (&pats->mutex);
 
       while (!pats->match && !pats->fontset)
         {
           waited = TRUE;
-          g_cond_wait (&pats->cond, &pats->mutex);
+          pb_cond_wait (&pats->cond, &pats->mutex);
         }
 
       match = pats->match;
       fontset = pats->fontset;
 
-      g_mutex_unlock (&pats->mutex);
+      pb_mutex_unlock (&pats->mutex);
 
       if (waited)
         pango_trace_mark (before, "wait for FcFontMatch", NULL);
@@ -1227,19 +1256,19 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
       before = PANGO_TRACE_CURRENT_TIME;
 
       if (!pats->fontset)
-        g_async_queue_push (pats->fontmap->priv->queue, thread_data_new (FC_SORT, pats));
+        fc_submit (pats->fontmap, thread_data_new (FC_SORT, pats));
 
-      g_mutex_lock (&pats->mutex);
+      pb_mutex_lock (&pats->mutex);
 
       while (!pats->fontset)
         {
           waited = TRUE;
-          g_cond_wait (&pats->cond, &pats->mutex);
+          pb_cond_wait (&pats->cond, &pats->mutex);
         }
 
       fontset = pats->fontset;
 
-      g_mutex_unlock (&pats->mutex);
+      pb_mutex_unlock (&pats->mutex);
 
       if (waited)
         pango_trace_mark (before, "wait for FcFontSort", NULL);
@@ -1528,21 +1557,31 @@ G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoFcFontMap, pango_fc_font_map, PANGO_TYPE_
 static void
 start_fontconfig_thread (PangoFcFontMap *fcfontmap)
 {
-  GThread *thread;
+#ifndef PANGO_THREADS_NONE
+  PbThread *thread;
 
-  g_mutex_lock (&fc_init_mutex);
+  pb_mutex_lock (&fc_init_mutex);
 
-  thread = g_thread_new ("[pango] fontconfig", fc_thread_func, g_async_queue_ref (fcfontmap->priv->queue));
-  g_thread_unref (thread);
+  thread = pb_thread_new ("[pango] fontconfig", fc_thread_func, pb_async_queue_ref (fcfontmap->priv->queue));
+  pb_thread_unref (thread);
 
   if (fc_initialized == DEFAULT_CONFIG_NOT_INITIALIZED)
     {
       fc_initialized = DEFAULT_CONFIG_INITIALIZING;
 
-      g_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_INIT, NULL));
+      pb_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_INIT, NULL));
     }
 
-  g_mutex_unlock (&fc_init_mutex);
+  pb_mutex_unlock (&fc_init_mutex);
+#else
+  /* No threads: initialize fontconfig here and now. */
+  if (fc_initialized == DEFAULT_CONFIG_NOT_INITIALIZED)
+    {
+      fc_initialized = DEFAULT_CONFIG_INITIALIZING;
+
+      fc_process (thread_data_new (FC_INIT, NULL));
+    }
+#endif
 }
 
 static void
@@ -1553,13 +1592,13 @@ wait_for_fc_init (void)
 
   before = PANGO_TRACE_CURRENT_TIME;
 
-  g_mutex_lock (&fc_init_mutex);
+  pb_mutex_lock (&fc_init_mutex);
   while (fc_initialized < DEFAULT_CONFIG_INITIALIZED)
     {
       waited = TRUE;
-      g_cond_wait (&fc_init_cond, &fc_init_mutex);
+      pb_cond_wait (&fc_init_cond, &fc_init_mutex);
     }
-  g_mutex_unlock (&fc_init_mutex);
+  pb_mutex_unlock (&fc_init_mutex);
 
   if (waited)
     pango_trace_mark (before, "wait for FcInit", NULL);
@@ -1596,7 +1635,9 @@ pango_fc_font_map_init (PangoFcFontMap *fcfontmap)
 						     NULL);
   priv->dpi = -1;
 
-  priv->queue = g_async_queue_new ();
+#ifndef PANGO_THREADS_NONE
+  priv->queue = pb_async_queue_new ();
+#endif
 
   start_fontconfig_thread (fcfontmap);
 }
@@ -1633,10 +1674,12 @@ pango_fc_font_map_fini (PangoFcFontMap *fcfontmap)
   priv->n_families = -1;
   priv->families = NULL;
 
-  g_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_END, NULL));
+#ifndef PANGO_THREADS_NONE
+  pb_async_queue_push (fcfontmap->priv->queue, thread_data_new (FC_END, NULL));
 
-  g_async_queue_unref (priv->queue);
+  pb_async_queue_unref (priv->queue);
   priv->queue = NULL;
+#endif
 }
 
 static void

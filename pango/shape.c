@@ -39,14 +39,14 @@
 /* {{{ Buffer handling */
 
 static hb_buffer_t *cached_buffer = NULL; /* MT-safe */
-G_LOCK_DEFINE_STATIC (cached_buffer);
+PB_LOCK_DEFINE_STATIC (cached_buffer);
 
 static hb_buffer_t *
 acquire_buffer (gboolean *free_buffer)
 {
   hb_buffer_t *buffer;
 
-  if (PB_LIKELY (G_TRYLOCK (cached_buffer)))
+  if (PB_LIKELY (PB_TRYLOCK (cached_buffer)))
     {
       if (PB_UNLIKELY (!cached_buffer))
         cached_buffer = hb_buffer_create ();
@@ -70,7 +70,7 @@ release_buffer (hb_buffer_t *buffer,
   if (PB_LIKELY (!free_buffer))
     {
       hb_buffer_reset (buffer);
-      G_UNLOCK (cached_buffer);
+      PB_UNLOCK (cached_buffer);
     }
   else
     hb_buffer_destroy (buffer);
@@ -317,7 +317,7 @@ pango_font_get_hb_font_for_context (PangoFont           *font,
 
   hb_font = pango_font_get_hb_font (font);
 
-  if (PB_UNLIKELY (g_once_init_enter (&funcs)))
+  if (PB_UNLIKELY (pb_once_init_enter (&funcs)))
     {
       hb_font_funcs_t *f = hb_font_funcs_create ();
 
@@ -329,7 +329,7 @@ pango_font_get_hb_font_for_context (PangoFont           *font,
       hb_font_funcs_set_glyph_extents_func (f, pango_hb_font_get_glyph_extents, NULL, NULL);
 
       hb_font_funcs_make_immutable (f);
-      g_once_init_leave (&funcs, f);
+      pb_once_init_leave (&funcs, f);
     }
 
   context->font = font;

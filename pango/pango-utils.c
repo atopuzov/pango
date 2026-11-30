@@ -344,7 +344,7 @@ pango_get_sysconf_subdirectory (void)
 {
   static const gchar *result = NULL; /* MT-safe */
 
-  if (g_once_init_enter (&result))
+  if (pb_once_init_enter (&result))
     {
       const char *tmp_result = NULL;
       const char *sysconfdir = pb_getenv ("PANGO_SYSCONFDIR");
@@ -352,7 +352,7 @@ pango_get_sysconf_subdirectory (void)
 	tmp_result = pb_build_filename (sysconfdir, "pango", NULL);
       else
 	tmp_result = SYSCONFDIR "/pango";
-      g_once_init_leave(&result, tmp_result);
+      pb_once_init_leave(&result, tmp_result);
     }
   return result;
 }
@@ -373,7 +373,7 @@ pango_get_lib_subdirectory (void)
 {
   static const gchar *result = NULL; /* MT-safe */
 
-  if (g_once_init_enter (&result))
+  if (pb_once_init_enter (&result))
     {
       const gchar *tmp_result = NULL;
       const char *libdir = pb_getenv ("PANGO_LIBDIR");
@@ -381,7 +381,7 @@ pango_get_lib_subdirectory (void)
 	tmp_result = pb_build_filename (libdir, "pango", NULL);
       else
 	tmp_result = LIBDIR "/pango";
-      g_once_init_leave(&result, tmp_result);
+      pb_once_init_leave(&result, tmp_result);
     }
   return result;
 }

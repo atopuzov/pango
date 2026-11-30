@@ -757,8 +757,8 @@ pango_win32_font_map_class_init (PangoWin32FontMapClass *class)
 PangoFontMap *
 pango_win32_font_map_for_display (void)
 {
-  if (g_once_init_enter ((gsize*)&default_fontmap))
-    g_once_init_leave((gsize*)&default_fontmap, (gsize)g_object_new (PANGO_TYPE_WIN32_FONT_MAP, NULL));
+  if (pb_once_init_enter ((gsize*)&default_fontmap))
+    pb_once_init_leave((gsize*)&default_fontmap, (gsize)g_object_new (PANGO_TYPE_WIN32_FONT_MAP, NULL));
 
   return PANGO_FONT_MAP (default_fontmap);
 }
@@ -1503,7 +1503,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
 {
   const unsigned int MAX_WARNED_FONTS_CACHE = 50;
   static PbHashTable *warned_fonts = NULL; /* MT-safe */
-  G_LOCK_DEFINE_STATIC (warned_fonts);
+  PB_LOCK_DEFINE_STATIC (warned_fonts);
   PangoFontDescription *tmp_desc;
   const char *family;
   char **families;
@@ -1545,7 +1545,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
       ctmp1 = pango_font_description_to_string (desc);
       pango_font_description_set_family_static (tmp_desc, "Sans");
 
-      G_LOCK (warned_fonts);
+      PB_LOCK (warned_fonts);
       if (!pb_hash_table_lookup (warned_fonts, ctmp1))
         {
           if (pb_hash_table_size (warned_fonts) >= MAX_WARNED_FONTS_CACHE)
@@ -1558,7 +1558,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
                       "expect ugly output.", ctmp1, ctmp2);
           pb_free (ctmp2);
         }
-      G_UNLOCK (warned_fonts);
+      PB_UNLOCK (warned_fonts);
       pb_free (ctmp1);
 
       pango_win32_font_map_fontset_add_fonts (fontmap,
@@ -1580,7 +1580,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
       pango_font_description_set_variant (tmp_desc, PANGO_VARIANT_NORMAL);
       pango_font_description_set_stretch (tmp_desc, PANGO_STRETCH_NORMAL);
 
-      G_LOCK (warned_fonts);
+      PB_LOCK (warned_fonts);
       if (!pb_hash_table_lookup (warned_fonts, ctmp1))
         {
           if (pb_hash_table_size (warned_fonts) >= MAX_WARNED_FONTS_CACHE)
@@ -1594,7 +1594,7 @@ pango_win32_font_map_load_fontset (PangoFontMap                 *fontmap,
                       "expect ugly output.", ctmp1, ctmp2);
           pb_free (ctmp2);
         }
-      G_UNLOCK (warned_fonts);
+      PB_UNLOCK (warned_fonts);
       pb_free (ctmp1);
 
       pango_win32_font_map_fontset_add_fonts (fontmap,
