@@ -155,6 +155,18 @@ test('test-object', test_object,
      suite: 'pango',
      protocol: 'tap')
 
+test_unicode = executable('test-unicode',
+                          [ 'test-unicode.c', '../pango/pango-unicode.c' ],
+                          dependencies: [ harfbuzz_dep, pango_test_dep ],
+                          include_directories: [ root_inc, pango_inc ],
+                          c_args: common_cflags + test_cflags)
+test('test-unicode', test_unicode,
+     args: ['-k', '--tap'],
+     env: test_env,
+     suite: 'pango',
+     protocol: 'tap',
+     timeout: 120)
+
 test_env_de = environment()
 test_env_de.set('srcdir', meson.current_source_dir())
 test_env_de.set('G_TEST_SRCDIR', meson.current_source_dir())
@@ -165,20 +177,6 @@ test('test-base-de', test_base,
      env: test_env_de,
      suite: 'pango',
      protocol: 'tap')
-
-# Temporary (Phase 2.3 to Phase 11): compares pb_unichar_* with GLib.
-# The pb_* functions are hidden in the library, so compile them in.
-test_unicode_equiv = executable('test-unicode-equiv',
-                                [ 'test-unicode-equiv.c', '../pango/pango-unicode.c' ],
-                                dependencies: [ glib_dep, harfbuzz_dep ],
-                                include_directories: [ root_inc, pango_inc ],
-                                c_args: common_cflags + test_cflags)
-test('test-unicode-equiv', test_unicode_equiv,
-     args: ['-k', '--tap'],
-     env: test_env,
-     suite: 'pango',
-     protocol: 'tap',
-     timeout: 120)
 
 foreach t: tests
   name = t[0]
