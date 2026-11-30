@@ -223,6 +223,18 @@ void          pango_object_remove_weak_pointer (PangoObject *object, void **weak
  *
  * Sets the pointer to %NULL and unrefs the object that it pointed to.
  */
+#if defined(_MSC_VER) && !defined(__clang__) && !defined(__cplusplus)
+/* MSVC has no __typeof__ in C mode. */
+#define pango_object_clear(pp)                                \
+  do {                                                        \
+    void *_pb_o = *(pp);                                      \
+    if (_pb_o)                                                \
+      {                                                       \
+        *(pp) = NULL;                                         \
+        pango_object_unref (_pb_o);                           \
+      }                                                       \
+  } while (0)
+#else
 #define pango_object_clear(pp)                                \
   do {                                                        \
     __typeof__ (*(pp)) _pb_o = *(pp);                         \
@@ -232,6 +244,7 @@ void          pango_object_remove_weak_pointer (PangoObject *object, void **weak
         pango_object_unref (_pb_o);                           \
       }                                                       \
   } while (0)
+#endif
 
 /**
  * pango_object_set:
@@ -241,6 +254,21 @@ void          pango_object_remove_weak_pointer (PangoObject *object, void **weak
  * Sets the pointer to the new object. Takes a reference on the new object
  * and unrefs the old one.
  */
+#if defined(_MSC_VER) && !defined(__clang__) && !defined(__cplusplus)
+#define pango_object_set(pp, new_object)                      \
+  do {                                                        \
+    void *_pb_new = (new_object);                             \
+    void *_pb_old = *(pp);                                    \
+    if (_pb_new != _pb_old)                                   \
+      {                                                       \
+        if (_pb_new)                                          \
+          pango_object_ref (_pb_new);                         \
+        *(pp) = _pb_new;                                      \
+        if (_pb_old)                                          \
+          pango_object_unref (_pb_old);                       \
+      }                                                       \
+  } while (0)
+#else
 #define pango_object_set(pp, new_object)                      \
   do {                                                        \
     __typeof__ (*(pp)) _pb_new = (new_object);                \
@@ -254,6 +282,7 @@ void          pango_object_remove_weak_pointer (PangoObject *object, void **weak
           pango_object_unref (_pb_old);                       \
       }                                                       \
   } while (0)
+#endif
 
 /* Data on objects, with string keys. */
 PANGO_AVAILABLE_IN_ALL

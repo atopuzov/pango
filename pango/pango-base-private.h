@@ -131,6 +131,32 @@ PB_PRIVATE void *pb_memdup      (const void *mem, size_t byte_size);
 #define pb_new(type, n)   ((type *) pb_malloc_n ((n), sizeof (type)))
 #define pb_new0(type, n)  ((type *) pb_malloc0_n ((n), sizeof (type)))
 #define pb_renew(type, mem, n) ((type *) pb_realloc_n ((mem), (n), sizeof (type)))
+#if defined(_MSC_VER) && !defined(__clang__)
+/* MSVC has no __typeof__ and no statement expressions in C mode. */
+#include <malloc.h>
+#define pb_newa(type, n)  ((type *) _alloca (sizeof (type) * (n)))
+#define pb_alloca(size)   _alloca (size)
+
+#define pb_clear_pointer(pp, destroy)                                     \
+  PB_STMT_START {                                                         \
+    void *_pb_old = *(pp);                                                \
+    *(pp) = NULL;                                                         \
+    if (_pb_old)                                                          \
+      destroy (_pb_old);                                                  \
+  } PB_STMT_END
+
+static inline void *
+pb_steal_pointer_ (void *pp)
+{
+  void *p = *(void **) pp;
+
+  *(void **) pp = NULL;
+
+  return p;
+}
+
+#define pb_steal_pointer(pp) pb_steal_pointer_ (pp)
+#else
 #define pb_newa(type, n)  ((type *) __builtin_alloca (sizeof (type) * (n)))
 #define pb_alloca(size)   __builtin_alloca (size)
 
@@ -144,6 +170,7 @@ PB_PRIVATE void *pb_memdup      (const void *mem, size_t byte_size);
 
 #define pb_steal_pointer(pp)                                              \
   ({ __typeof__ (*(pp)) _pb_p = *(pp); *(pp) = NULL; _pb_p; })
+#endif
 
 /* ------------------------------------------------------------------ */
 /* Logging and checks                                                  */
