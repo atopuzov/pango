@@ -51,6 +51,9 @@ Do not pass them. Set up the build directories like this:
 - Phase 2.3 — done (tests/test-unicode-equiv.c passes for all code points)
 
 ## Known issues / deviations
+- The `pb_*` functions are exported from libpango with default visibility.
+  The plan says hidden, but libpangoft2 and libpangocairo are separate
+  libraries and must call them. No installed header declares them.
 - Unicode tables (Phase 2) use Unicode 17.0.0, the version of GLib 2.90.
   HarfBuzz 15.2 has newer data, so type, script and mirror tables are
   generated (tools/gen-unicode-tables.py). Decomposition still uses HarfBuzz.
@@ -59,7 +62,6 @@ Do not pass them. Set up the build directories like this:
   checks this range against ID, not against GLib.
 - pb_utf8_strup/strdown do not use the locale (no Turkish or Lithuanian
   rules). GLib uses them when LC_CTYPE is tr, az or lt.
-- tests/golden-render.c uses `g_object_unref` for now. Change it to the new API in Phase 7.
 - test-fonts fails on unmodified code (fontconfig version differences, see above).
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
