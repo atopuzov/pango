@@ -318,6 +318,14 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   now included). Ninja stopped at that file, so `build.sh` now uses `-k0` to list all the files
   that fail in one run. These fixes are NOT verified on Windows yet. Still no logs for the
   macOS and iOS jobs.
+- Third run on GitHub: both MSYS2 jobs are green (UCRT64 and CLANGARM64: 24 OK, 4 skip each), so
+  the `setlocale` fix was right. Linux, Android and wasm are as before. MSVC (x64, x86) still
+  fails. With `-k0` the log showed three errors: `max_align_t` is not declared (MSVC defines it in
+  strict C11 mode only, and `_Alignas` has the same limit), and `tests/pango-test.c` includes
+  `dirent.h`, which MSVC does not have. Fixes: `RcBox` uses a union with the strictest alignment,
+  `pango_test_list_dir` uses `FindFirstFileA` on Windows (the MSYS2 jobs run it), `pango_test_open_tmp`
+  uses `_mktemp_s` and `_open` on Windows, and `unistd.h` is guarded in `dump-boundaries.c`.
+  NOT verified with MSVC: more errors may be behind these.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
