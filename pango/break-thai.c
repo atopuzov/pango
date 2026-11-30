@@ -19,6 +19,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-break.h"
 #include "pango-impl-utils.h"
@@ -44,8 +45,8 @@ utf8_to_tis (const char *text, int len, thchar_t *tis_text, int *tis_cnt)
   const char *text_p;
 
   tis_p = tis_text;
-  for (text_p = text; text_p < text + len; text_p = g_utf8_next_char (text_p))
-    *tis_p++ = th_uni2tis (g_utf8_get_char (text_p));
+  for (text_p = text; text_p < text + len; text_p = pb_utf8_next_char (text_p))
+    *tis_p++ = th_uni2tis (pb_utf8_get_char (text_p));
   *tis_p++ = '\0';
 
   *tis_cnt = tis_p - tis_text;
@@ -56,9 +57,9 @@ utf8_to_tis (const char *text, int len, thchar_t *tis_text, int *tis_cnt)
 static void
 break_thai (const char          *text,
 	    int                  len,
-	    const PangoAnalysis *analysis G_GNUC_UNUSED,
+	    const PangoAnalysis *analysis PB_UNUSED,
 	    PangoLogAttr        *attrs,
-	    int                  attrs_len G_GNUC_UNUSED)
+	    int                  attrs_len PB_UNUSED)
 {
 #ifdef HAVE_LIBTHAI
   thchar_t tis_stack[512];
@@ -70,14 +71,14 @@ break_thai (const char          *text,
   cnt = pango_utf8_strlen (text, len) + 1;
 
   tis_text = tis_stack;
-  if (cnt > (int) G_N_ELEMENTS (tis_stack))
-    tis_text = g_new (thchar_t, cnt);
+  if (cnt > (int) PB_N_ELEMENTS (tis_stack))
+    tis_text = pb_new (thchar_t, cnt);
 
   utf8_to_tis (text, len, tis_text, &cnt);
 
   brk_pnts = brk_stack;
-  if (cnt > (int) G_N_ELEMENTS (brk_stack))
-    brk_pnts = g_new (int, cnt);
+  if (cnt > (int) PB_N_ELEMENTS (brk_stack))
+    brk_pnts = pb_new (int, cnt);
 
   /* find line break positions */
 
@@ -116,9 +117,9 @@ break_thai (const char          *text,
     }
 
   if (brk_pnts != brk_stack)
-    g_free (brk_pnts);
+    pb_free (brk_pnts);
 
   if (tis_text != tis_stack)
-    g_free (tis_text);
+    pb_free (tis_text);
 #endif
 }
