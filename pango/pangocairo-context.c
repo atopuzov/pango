@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pangocairo.h"
 #include "pangocairo-private.h"
@@ -56,25 +57,25 @@ free_context_info (PangoCairoContextInfo *info)
   if (info->shape_renderer_notify)
     info->shape_renderer_notify (info->shape_renderer_data);
 
-  g_slice_free (PangoCairoContextInfo, info);
+  pb_free (info);
 }
 
 static PangoCairoContextInfo *
 get_context_info (PangoContext *context,
 		  gboolean      create)
 {
-  static GQuark context_info_quark; /* MT-safe */
+  static PbQuark context_info_quark; /* MT-safe */
   PangoCairoContextInfo *info;
 
-  if (G_UNLIKELY (!context_info_quark))
-    context_info_quark = g_quark_from_static_string ("pango-cairo-context-info");
+  if (PB_UNLIKELY (!context_info_quark))
+    context_info_quark = pb_quark_from_static_string ("pango-cairo-context-info");
 
 retry:
   info = g_object_get_qdata (G_OBJECT (context), context_info_quark);
 
-  if (G_UNLIKELY (!info) && create)
+  if (PB_UNLIKELY (!info) && create)
     {
-      info = g_slice_new0 (PangoCairoContextInfo);
+      info = pb_new0 (PangoCairoContextInfo, 1);
       info->dpi = -1.0;
 
       if (!g_object_replace_qdata (G_OBJECT (context), context_info_quark, NULL,
@@ -173,8 +174,8 @@ void
 pango_cairo_update_context (cairo_t      *cr,
 			    PangoContext *context)
 {
-  g_return_if_fail (cr != NULL);
-  g_return_if_fail (PANGO_IS_CONTEXT (context));
+  pb_return_if_fail (cr != NULL);
+  pb_return_if_fail (PANGO_IS_CONTEXT (context));
 
   _pango_cairo_update_context (cr, context);
 }
@@ -245,7 +246,7 @@ pango_cairo_context_set_font_options (PangoContext               *context,
 {
   PangoCairoContextInfo *info;
 
-  g_return_if_fail (PANGO_IS_CONTEXT (context));
+  pb_return_if_fail (PANGO_IS_CONTEXT (context));
 
   info = get_context_info (context, TRUE);
 
@@ -302,7 +303,7 @@ pango_cairo_context_get_font_options (PangoContext *context)
 {
   PangoCairoContextInfo *info;
 
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   info = get_context_info (context, FALSE);
 
@@ -365,7 +366,7 @@ pango_cairo_context_set_shape_renderer (PangoContext                *context,
 {
   PangoCairoContextInfo *info;
 
-  g_return_if_fail (PANGO_IS_CONTEXT (context));
+  pb_return_if_fail (PANGO_IS_CONTEXT (context));
 
   info  = get_context_info (context, TRUE);
 
@@ -403,7 +404,7 @@ pango_cairo_context_get_shape_renderer (PangoContext *context,
 {
   PangoCairoContextInfo *info;
 
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   info = get_context_info (context, FALSE);
 
@@ -446,7 +447,7 @@ pango_cairo_create_context (cairo_t *cr)
   PangoFontMap *fontmap;
   PangoContext *context;
 
-  g_return_val_if_fail (cr != NULL, NULL);
+  pb_return_val_if_fail (cr != NULL, NULL);
 
   fontmap = pango_cairo_font_map_get_default ();
   context = pango_font_map_create_context (fontmap);
@@ -482,7 +483,7 @@ pango_cairo_create_layout (cairo_t *cr)
   PangoContext *context;
   PangoLayout *layout;
 
-  g_return_val_if_fail (cr != NULL, NULL);
+  pb_return_val_if_fail (cr != NULL, NULL);
 
   context = pango_cairo_create_context (cr);
   layout = pango_layout_new (context);
@@ -506,8 +507,8 @@ void
 pango_cairo_update_layout (cairo_t     *cr,
 			   PangoLayout *layout)
 {
-  g_return_if_fail (cr != NULL);
-  g_return_if_fail (PANGO_IS_LAYOUT (layout));
+  pb_return_if_fail (cr != NULL);
+  pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
   _pango_cairo_update_context (cr, pango_layout_get_context (layout));
 }

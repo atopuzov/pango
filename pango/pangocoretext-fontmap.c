@@ -22,6 +22,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-fontmap.h"
 #include "pango-fontset.h"
@@ -143,26 +144,26 @@ get_real_family (const char *family_name)
     {
     case 'c':
     case 'C':
-      if (g_ascii_strcasecmp (family_name, "cursive") == 0)
+      if (pb_ascii_strcasecmp (family_name, "cursive") == 0)
         return "Apple Chancery";
       break;
     case 'f':
     case 'F':
-      if (g_ascii_strcasecmp (family_name, "fantasy") == 0)
+      if (pb_ascii_strcasecmp (family_name, "fantasy") == 0)
         return "Papyrus";
       break;
     case 'm':
     case 'M':
-      if (g_ascii_strcasecmp (family_name, "monospace") == 0)
+      if (pb_ascii_strcasecmp (family_name, "monospace") == 0)
         return "Menlo";
       break;
     case 's':
     case 'S':
-      if (g_ascii_strcasecmp (family_name, "sans") == 0)
+      if (pb_ascii_strcasecmp (family_name, "sans") == 0)
         return "Helvetica";
-      else if (g_ascii_strcasecmp (family_name, "serif") == 0)
+      else if (pb_ascii_strcasecmp (family_name, "serif") == 0)
         return "Times";
-      else if (g_ascii_strcasecmp (family_name, "system-ui") == 0)
+      else if (pb_ascii_strcasecmp (family_name, "system-ui") == 0)
         return ".AppleSystemUIFont";
       break;
     }
@@ -181,7 +182,7 @@ gchar_from_cf_string (CFStringRef str)
    * We add one for the terminating zero.
    */
   len = CFStringGetLength (str) * 2 + 1;
-  buffer = g_new0 (char, len);
+  buffer = pb_new0 (char, len);
   CFStringGetCString (str, buffer, len, kCFStringEncodingUTF8);
 
   return buffer;
@@ -209,7 +210,7 @@ ct_font_descriptor_get_family_name (CTFontDescriptorRef desc,
             return NULL;
 
           /* This font is likely broken, return a default family name ... */
-          return g_strdup ("Sans");
+          return pb_strdup ("Sans");
         }
 
       buffer = gchar_from_cf_string (cf_str);
@@ -223,8 +224,8 @@ ct_font_descriptor_get_family_name (CTFontDescriptorRef desc,
         {
           char *ret;
 
-          ret = g_strndup (buffer, i);
-          g_free (buffer);
+          ret = pb_strndup (buffer, i);
+          pb_free (buffer);
 
           return ret;
         }
@@ -330,7 +331,7 @@ ct_font_descriptor_get_weight (CTFontDescriptorRef desc)
     {
     if (!(value >= ct_weight_min && value <= ct_weight_max))
       {
-        i = value > ct_weight_max ? G_N_ELEMENTS (ct_weight_map) - 1 : 0;
+        i = value > ct_weight_max ? PB_N_ELEMENTS (ct_weight_map) - 1 : 0;
         weight = ct_weight_map[i].pango_weight;
       }
     else
@@ -402,7 +403,7 @@ pango_core_text_style_name_is_oblique (const char *style_name)
   if (!style_name)
     return FALSE;
 
-  return g_strrstr (style_name, "Oblique") != NULL;
+  return pb_strrstr (style_name, "Oblique") != NULL;
 }
 
 PangoFontDescription *
@@ -424,7 +425,7 @@ _pango_core_text_font_description_from_ct_font_descriptor (CTFontDescriptorRef d
    */
   family_name = ct_font_descriptor_get_family_name (desc, FALSE);
   pango_font_description_set_family (font_desc, family_name);
-  g_free (family_name);
+  pb_free (family_name);
 
   /* Size (if we have one) */
   cf_number = CTFontDescriptorCopyAttribute (desc, kCTFontSizeAttribute);
@@ -454,7 +455,7 @@ _pango_core_text_font_description_from_ct_font_descriptor (CTFontDescriptorRef d
   else
     pango_font_description_set_variant (font_desc, PANGO_VARIANT_NORMAL);
 
-  g_free (style_name);
+  pb_free (style_name);
 
   return font_desc;
 }
@@ -494,7 +495,7 @@ pango_core_text_face_copy (const PangoCoreTextFace *old)
   face = g_object_new (PANGO_TYPE_CORE_TEXT_FACE, NULL);
   face->family = old->family;
   face->ctfontdescriptor = CFRetain (old->ctfontdescriptor);
-  face->style_name = g_strdup (old->style_name);
+  face->style_name = pb_strdup (old->style_name);
   face->weight = old->weight;
   face->traits = old->traits;
   face->synthetic_italic = old->synthetic_italic;
@@ -565,7 +566,7 @@ pango_core_text_face_finalize (GObject *object)
 {
   PangoCoreTextFace *ctface = PANGO_CORE_TEXT_FACE (object);
 
-  g_free (ctface->style_name);
+  pb_free (ctface->style_name);
   CFRelease (ctface->ctfontdescriptor);
 
   G_OBJECT_CLASS (pango_core_text_face_parent_class)->finalize (object);
@@ -615,11 +616,11 @@ pango_core_text_family_list_faces (PangoFontFamily  *family,
 
   if (ctfamily->n_faces < 0)
     {
-      GList *l;
-      GList *faces = NULL;
-      GList *synthetic_faces = NULL;
-      GHashTable *italic_faces;
-      GHashTable *small_caps_faces;
+      PangoList *l;
+      PangoList *faces = NULL;
+      PangoList *synthetic_faces = NULL;
+      PbHashTable *italic_faces;
+      PbHashTable *small_caps_faces;
       const char *real_family = get_real_family (ctfamily->family_name);
       CTFontCollectionRef collection;
       CFArrayRef ctfaces;
@@ -655,8 +656,8 @@ pango_core_text_family_list_faces (PangoFontFamily  *family,
 
       ctfaces = CTFontCollectionCreateMatchingFontDescriptors (collection);
 
-      italic_faces = g_hash_table_new (g_direct_hash, g_direct_equal);
-      small_caps_faces = g_hash_table_new (g_direct_hash, g_direct_equal);
+      italic_faces = pb_hash_table_new (pb_direct_hash, pb_direct_equal);
+      small_caps_faces = pb_hash_table_new (pb_direct_hash, pb_direct_equal);
 
       count = ctfaces ? CFArrayGetCount (ctfaces) : 0;
       for (i = 0; i < count; i++)
@@ -667,17 +668,17 @@ pango_core_text_family_list_faces (PangoFontFamily  *family,
           face = pango_core_text_face_from_ct_font_descriptor (desc);
           face->family = ctfamily;
 
-          faces = g_list_prepend (faces, face);
+          faces = pb_list_prepend (faces, face);
 
           if ((face->traits & kCTFontItalicTrait) == kCTFontItalicTrait ||
               pango_core_text_face_is_oblique (face))
-            g_hash_table_insert (italic_faces,
-                                 GINT_TO_POINTER ((gint)face->weight),
+            pb_hash_table_insert (italic_faces,
+                                 PB_INT_TO_PTR ((gint)face->weight),
                                  face);
 
           if (ct_font_descriptor_is_small_caps (desc))
-            g_hash_table_insert (small_caps_faces,
-                                 GINT_TO_POINTER ((gint)face->weight),
+            pb_hash_table_insert (small_caps_faces,
+                                 PB_INT_TO_PTR ((gint)face->weight),
                                  face);
         }
 
@@ -692,8 +693,8 @@ pango_core_text_family_list_faces (PangoFontFamily  *family,
         {
           PangoCoreTextFace *face = l->data;
 
-          if (!g_hash_table_lookup (italic_faces,
-                                    GUINT_TO_POINTER ((gint)face->weight)))
+          if (!pb_hash_table_lookup (italic_faces,
+                                    PB_UINT_TO_PTR ((gint)face->weight)))
             {
               PangoCoreTextFace *italic_face;
 
@@ -703,17 +704,17 @@ pango_core_text_family_list_faces (PangoFontFamily  *family,
               pango_core_text_face_make_italic (italic_face, TRUE);
 
               /* Try to create a sensible face name. */
-              g_free (italic_face->style_name);
+              pb_free (italic_face->style_name);
               if (strcasecmp (face->style_name, "regular") == 0)
-                italic_face->style_name = g_strdup ("Oblique");
+                italic_face->style_name = pb_strdup ("Oblique");
               else
-                italic_face->style_name = g_strdup_printf ("%s Oblique",
+                italic_face->style_name = pb_strdup_printf ("%s Oblique",
                                                            face->style_name);
 
-              synthetic_faces = g_list_prepend (synthetic_faces, italic_face);
+              synthetic_faces = pb_list_prepend (synthetic_faces, italic_face);
             }
-          if (!g_hash_table_lookup (small_caps_faces,
-                                    GINT_TO_POINTER ((gint)face->weight)))
+          if (!pb_hash_table_lookup (small_caps_faces,
+                                    PB_INT_TO_PTR ((gint)face->weight)))
             {
               PangoCoreTextFace *small_caps_face;
 
@@ -722,35 +723,35 @@ pango_core_text_family_list_faces (PangoFontFamily  *family,
               small_caps_face->family = ctfamily;
               small_caps_face->synthetic_small_caps = true;
 
-              g_free (small_caps_face->style_name);
+              pb_free (small_caps_face->style_name);
               if (strcasecmp (face->style_name, "regular") == 0)
-                small_caps_face->style_name = g_strdup ("Small-Caps");
+                small_caps_face->style_name = pb_strdup ("Small-Caps");
               else
-                small_caps_face->style_name = g_strdup_printf ("%s Small-Caps",
+                small_caps_face->style_name = pb_strdup_printf ("%s Small-Caps",
                                                                face->style_name);
 
-              synthetic_faces = g_list_prepend (synthetic_faces, small_caps_face);
+              synthetic_faces = pb_list_prepend (synthetic_faces, small_caps_face);
             }
         }
 
-      faces = g_list_concat (faces, synthetic_faces);
+      faces = pb_list_concat (faces, synthetic_faces);
 
-      ctfamily->n_faces = g_list_length (faces);
-      ctfamily->faces = g_new (PangoFontFace *, ctfamily->n_faces);
+      ctfamily->n_faces = pb_list_length (faces);
+      ctfamily->faces = pb_new (PangoFontFace *, ctfamily->n_faces);
 
       for (l = faces, i = 0; l; l = l->next, i++)
         ctfamily->faces[i] = l->data;
 
-      g_list_free (faces);
-      g_hash_table_destroy (italic_faces);
-      g_hash_table_destroy (small_caps_faces);
+      pb_list_free (faces);
+      pb_hash_table_destroy (italic_faces);
+      pb_hash_table_destroy (small_caps_faces);
     }
 
   if (n_faces)
     *n_faces = ctfamily->n_faces;
 
   if (faces)
-    *faces = g_memdup2 (ctfamily->faces, ctfamily->n_faces * sizeof (PangoFontFace *));
+    *faces = pb_memdup (ctfamily->faces, ctfamily->n_faces * sizeof (PangoFontFace *));
 }
 
 static const char *
@@ -818,14 +819,14 @@ pango_core_text_family_finalize (GObject *object)
   PangoCoreTextFamily *family = PANGO_CORE_TEXT_FAMILY (object);
   int i;
 
-  g_free (family->family_name);
+  pb_free (family->family_name);
 
   if (family->n_faces != -1)
     {
       for (i = 0; i < family->n_faces; i++)
         g_object_unref (family->faces[i]);
 
-      g_free (family->faces);
+      pb_free (family->faces);
     }
 
   G_OBJECT_CLASS (pango_core_text_family_parent_class)->finalize (object);
@@ -866,9 +867,9 @@ pango_core_text_font_map_finalize (GObject *object)
 {
   PangoCoreTextFontMap *fontmap = PANGO_CORE_TEXT_FONT_MAP (object);
 
-  g_hash_table_destroy (fontmap->fontset_hash);
-  g_hash_table_destroy (fontmap->font_hash);
-  g_hash_table_destroy (fontmap->families);
+  pb_hash_table_destroy (fontmap->fontset_hash);
+  pb_hash_table_destroy (fontmap->font_hash);
+  pb_hash_table_destroy (fontmap->families);
 
   G_OBJECT_CLASS (pango_core_text_font_map_parent_class)->finalize (object);
 }
@@ -927,7 +928,7 @@ pango_core_text_font_map_get_resolution (PangoCoreTextFontMap *fontmap,
     return PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (fontmap)->get_resolution (fontmap, context);
 
   /* FIXME: acquire DPI from CoreText using some deafault font */
-  g_warning ("FIXME: returning default DPI");
+  pb_warning ("FIXME: returning default DPI");
 
   return ppi;
 }
@@ -994,7 +995,7 @@ pango_core_text_fontset_key_init (PangoCoreTextFontsetKey    *key,
 static PangoCoreTextFontsetKey *
 pango_core_text_fontset_key_copy (const PangoCoreTextFontsetKey *old)
 {
-  PangoCoreTextFontsetKey *key = g_slice_new (PangoCoreTextFontsetKey);
+  PangoCoreTextFontsetKey *key = pb_new (PangoCoreTextFontsetKey, 1);
 
   key->fontmap = old->fontmap;
   key->matrix = old->matrix;
@@ -1019,7 +1020,7 @@ pango_core_text_fontset_key_free (PangoCoreTextFontsetKey *key)
   if (key->context_key)
     PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (key->fontmap)->context_key_free (key->fontmap, key->context_key);
 
-  g_slice_free (PangoCoreTextFontsetKey, key);
+  pb_free (key);
 }
 
 static guint
@@ -1034,7 +1035,7 @@ pango_core_text_fontset_key_hash (const PangoCoreTextFontsetKey *key)
     hash ^= PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (key->fontmap)->context_key_hash (key->fontmap, key->context_key);
 
   return (hash ^
-          GPOINTER_TO_UINT (key->language) ^
+          PB_PTR_TO_UINT (key->language) ^
           pango_font_description_hash (key->desc));
 }
 
@@ -1143,7 +1144,7 @@ pango_core_text_font_key_init_from_key (PangoCoreTextFontKey       *key,
 static PangoCoreTextFontKey *
 pango_core_text_font_key_copy (const PangoCoreTextFontKey *old)
 {
-  PangoCoreTextFontKey *key = g_slice_new (PangoCoreTextFontKey);
+  PangoCoreTextFontKey *key = pb_new (PangoCoreTextFontKey, 1);
 
   key->fontmap = old->fontmap;
   key->ctfontdescriptor = old->ctfontdescriptor;
@@ -1158,8 +1159,8 @@ pango_core_text_font_key_copy (const PangoCoreTextFontKey *old)
     key->context_key = PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (key->fontmap)->context_key_copy (key->fontmap, old->context_key);
   else
     key->context_key = NULL;
-  key->variations = g_strdup (old->variations);
-  key->features = g_strdup (old->features);
+  key->variations = pb_strdup (old->variations);
+  key->features = pb_strdup (old->features);
 
   return key;
 }
@@ -1173,10 +1174,10 @@ pango_core_text_font_key_free (PangoCoreTextFontKey *key)
   if (key->context_key)
     PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (key->fontmap)->context_key_free (key->fontmap, key->context_key);
 
-  g_free (key->variations);
-  g_free (key->features);
+  pb_free (key->variations);
+  pb_free (key->features);
 
-  g_slice_free (PangoCoreTextFontKey, key);
+  pb_free (key);
 }
 
 static guint
@@ -1192,10 +1193,10 @@ pango_core_text_font_key_hash (const PangoCoreTextFontKey *key)
     hash ^= PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (key->fontmap)->context_key_hash (key->fontmap, key->context_key);
 
   if (key->variations)
-    hash ^= g_str_hash (key->variations);
+    hash ^= pb_str_hash (key->variations);
 
   if (key->features)
-    hash ^= g_str_hash (key->features);
+    hash ^= pb_str_hash (key->features);
 
   return (hash ^ CFHash (key->ctfontdescriptor));
 }
@@ -1211,8 +1212,8 @@ pango_core_text_font_key_equal (const PangoCoreTextFontKey *key_a,
       key_a->resolution == key_b->resolution &&
       key_a->synthetic_italic == key_b->synthetic_italic &&
       key_a->synthetic_small_caps == key_b->synthetic_small_caps &&
-      g_strcmp0 (key_a->variations, key_b->variations) == 0 &&
-      g_strcmp0 (key_a->features, key_b->features) == 0)
+      pb_strcmp0 (key_a->variations, key_b->variations) == 0 &&
+      pb_strcmp0 (key_a->features, key_b->features) == 0)
     {
       if (key_a->context_key && key_b->context_key)
         return PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (key_a->fontmap)->context_key_equal (key_a->fontmap,
@@ -1297,7 +1298,7 @@ pango_core_text_font_map_add (PangoCoreTextFontMap *ctfontmap,
 
   key_copy = pango_core_text_font_key_copy (key);
   _pango_core_text_font_set_font_key (ctfont, key_copy);
-  g_hash_table_insert (ctfontmap->font_hash, key_copy, ctfont);
+  pb_hash_table_insert (ctfontmap->font_hash, key_copy, ctfont);
 }
 
 static PangoCoreTextFont *
@@ -1306,7 +1307,7 @@ pango_core_text_font_map_new_font_from_key (PangoCoreTextFontMap *fontmap,
 {
   PangoCoreTextFont *font;
 
-  font = g_hash_table_lookup (fontmap->font_hash, key);
+  font = pb_hash_table_lookup (fontmap->font_hash, key);
   if (font)
     return g_object_ref (font);
 
@@ -1371,7 +1372,7 @@ find_best_match (PangoCoreTextFamily         *font_family,
 }
 
 static gboolean
-get_first_font (PangoFontset *fontset G_GNUC_UNUSED,
+get_first_font (PangoFontset *fontset PB_UNUSED,
                 PangoFont    *font,
                 gpointer      data)
 {
@@ -1433,9 +1434,9 @@ list_families_foreach (gpointer key,
                        gpointer value,
                        gpointer user_data)
 {
-  GSList **list = user_data;
+  PangoSList **list = user_data;
 
-  *list = g_slist_prepend (*list, value);
+  *list = pb_slist_prepend (*list, value);
 }
 
 static void
@@ -1443,23 +1444,23 @@ pango_core_text_font_map_list_families (PangoFontMap      *fontmap,
                                         PangoFontFamily ***families,
                                         int               *n_families)
 {
-  GSList *family_list = NULL;
-  GSList *tmp_list;
+  PangoSList *family_list = NULL;
+  PangoSList *tmp_list;
   PangoCoreTextFontMap *ctfontmap = (PangoCoreTextFontMap *)fontmap;
 
   if (!n_families)
     return;
 
-  g_hash_table_foreach (ctfontmap->families,
+  pb_hash_table_foreach (ctfontmap->families,
                         list_families_foreach, &family_list);
 
-  *n_families = g_slist_length (family_list);
+  *n_families = pb_slist_length (family_list);
 
   if (families)
     {
       int i = 0;
 
-      *families = g_new (PangoFontFamily *, *n_families);
+      *families = pb_new (PangoFontFamily *, *n_families);
 
       tmp_list = family_list;
       while (tmp_list)
@@ -1470,7 +1471,7 @@ pango_core_text_font_map_list_families (PangoFontMap      *fontmap,
         }
     }
 
-  g_slist_free (family_list);
+  pb_slist_free (family_list);
 }
 
 static PangoFontset *
@@ -1487,15 +1488,15 @@ pango_core_text_font_map_load_fontset (PangoFontMap               *fontmap,
   pango_core_text_fontset_key_init (&key, ctfontmap,
                                     context, desc, language);
 
-  fontset = g_hash_table_lookup (ctfontmap->fontset_hash, &key);
+  fontset = pb_hash_table_lookup (ctfontmap->fontset_hash, &key);
 
-  if (G_UNLIKELY (!fontset))
+  if (PB_UNLIKELY (!fontset))
     {
       gboolean insert_in_hash = TRUE;
 
       fontset = pango_core_text_fontset_new (&key, desc);
 
-      if (G_UNLIKELY (!fontset))
+      if (PB_UNLIKELY (!fontset))
         {
           /* If no font(set) could be loaded, we fallback to "Apple Color
            * Emoji" for emoji font, fallback to "Sans" for other fonts,
@@ -1519,13 +1520,13 @@ pango_core_text_font_map_load_fontset (PangoFontMap               *fontmap,
           pango_core_text_fontset_key_init (&key, ctfontmap, context, tmp_desc,
                                             language);
 
-          fontset = g_hash_table_lookup (ctfontmap->fontset_hash, &key);
-          if (G_LIKELY (fontset))
+          fontset = pb_hash_table_lookup (ctfontmap->fontset_hash, &key);
+          if (PB_LIKELY (fontset))
             insert_in_hash = FALSE;
           else
             fontset = pango_core_text_fontset_new (&key, tmp_desc);
 
-          if (G_UNLIKELY (!fontset))
+          if (PB_UNLIKELY (!fontset))
             {
               /* We could not load Sans in the requested style; reset
                * variant, weight and stretch to sensible defaults (we should
@@ -1542,24 +1543,24 @@ pango_core_text_font_map_load_fontset (PangoFontMap               *fontmap,
                   warned_full_fallback = TRUE;
 
                   ctmp = pango_font_description_to_string (desc);
-                  g_warning ("couldn't load font \"%s\", modified variant/"
+                  pb_warning ("couldn't load font \"%s\", modified variant/"
                              "weight/stretch as fallback, expect ugly output.",
                              ctmp);
-                  g_free (ctmp);
+                  pb_free (ctmp);
                 }
 
-              fontset = g_hash_table_lookup (ctfontmap->fontset_hash, &key);
-              if (G_LIKELY (fontset))
+              fontset = pb_hash_table_lookup (ctfontmap->fontset_hash, &key);
+              if (PB_LIKELY (fontset))
                 insert_in_hash = FALSE;
               else
                 fontset = pango_core_text_fontset_new (&key, tmp_desc);
 
-              if (G_UNLIKELY (!fontset))
+              if (PB_UNLIKELY (!fontset))
                 {
                   /* If even that failed, display a sensible error message
                    * and bail out, in contrast to failing randomly.
                    */
-                  g_error ("Could not load fallback font, bailing out.");
+                  pb_error ("Could not load fallback font, bailing out.");
                 }
             }
 
@@ -1568,7 +1569,7 @@ pango_core_text_font_map_load_fontset (PangoFontMap               *fontmap,
         }
 
       if (insert_in_hash)
-        g_hash_table_insert (ctfontmap->fontset_hash,
+        pb_hash_table_insert (ctfontmap->fontset_hash,
                              pango_core_text_fontset_get_key (fontset),
                              fontset);
     }
@@ -1588,17 +1589,17 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
   CFIndex i, count;
 
   ctfontmap->serial = 1;
-  ctfontmap->families = g_hash_table_new_full (g_str_hash, g_str_equal,
-                                               g_free, g_object_unref);
+  ctfontmap->families = pb_hash_table_new_full (pb_str_hash, pb_str_equal,
+                                               pb_free, g_object_unref);
 
 
-  ctfontmap->font_hash = g_hash_table_new_full ((GHashFunc)pango_core_text_font_key_hash,
-                                                (GEqualFunc)pango_core_text_font_key_equal,
+  ctfontmap->font_hash = pb_hash_table_new_full ((PbHashFunc)pango_core_text_font_key_hash,
+                                                (PbEqualFunc)pango_core_text_font_key_equal,
                                                 (GDestroyNotify)pango_core_text_font_key_free,
                                                 NULL);
 
-  ctfontmap->fontset_hash = g_hash_table_new_full ((GHashFunc)pango_core_text_fontset_key_hash,
-                                                   (GEqualFunc)pango_core_text_fontset_key_equal,
+  ctfontmap->fontset_hash = pb_hash_table_new_full ((PbHashFunc)pango_core_text_fontset_key_hash,
+                                                   (PbEqualFunc)pango_core_text_fontset_key_equal,
                                                    NULL,
                                                    (GDestroyNotify)g_object_unref);
 
@@ -1621,19 +1622,19 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
 
       family_name = pb_utf8_casefold (buffer, -1);
 
-      family = g_hash_table_lookup (ctfontmap->families, family_name);
+      family = pb_hash_table_lookup (ctfontmap->families, family_name);
       if (!family)
         {
           family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
-          g_hash_table_insert (ctfontmap->families, g_strdup (family_name),
+          pb_hash_table_insert (ctfontmap->families, pb_strdup (family_name),
                                family);
 
-          family->family_name = g_strdup (buffer);
+          family->family_name = pb_strdup (buffer);
         }
 
-      g_free (buffer);
+      pb_free (buffer);
 
-      g_free (family_name);
+      pb_free (family_name);
 
       /* We assume that all faces in the family are monospaced or none. */
       dict = CTFontDescriptorCopyAttribute (desc, kCTFontTraitsAttribute);
@@ -1655,13 +1656,13 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
     "Sans", "Serif", "system-ui", "cursive", "fantasy", "Monospace"
   };
 
-  for (int i = 0; i <  G_N_ELEMENTS(aliases); i++)
+  for (int i = 0; i <  PB_N_ELEMENTS(aliases); i++)
   {
     family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
-    family->family_name = g_strdup (aliases[i]);
-    if (g_ascii_strcasecmp (family->family_name, "Monospace") == 0)
+    family->family_name = pb_strdup (aliases[i]);
+    if (pb_ascii_strcasecmp (family->family_name, "Monospace") == 0)
       family->is_monospace = TRUE;
-    g_hash_table_insert (ctfontmap->families,
+    pb_hash_table_insert (ctfontmap->families,
                          pb_utf8_casefold (family->family_name, -1), family);
   }
   /* Insert .AppleSystemUIFont because it isn't included in the result
@@ -1669,8 +1670,8 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
    * included in the families fontset it can't be used to render text.
    */
   family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
-  family->family_name = g_strdup (".AppleSystemUIFont");
-    g_hash_table_insert (ctfontmap->families,
+  family->family_name = pb_strdup (".AppleSystemUIFont");
+    pb_hash_table_insert (ctfontmap->families,
                          pb_utf8_casefold (family->family_name, -1), family);
 
 }
@@ -1760,8 +1761,8 @@ struct _PangoCoreTextFontset
   PangoCoreTextFontsetKey *key;
   CFArrayRef cascade_list;
 
-  GPtrArray *fonts;
-  GPtrArray *coverages;
+  PbPtrArray *fonts;
+  PbPtrArray *coverages;
   guint real_font_count;
 };
 
@@ -1790,13 +1791,13 @@ pango_core_text_fontset_new (PangoCoreTextFontsetKey    *key,
 
   fontset = g_object_new (PANGO_TYPE_CORE_TEXT_FONTSET, NULL);
   family = pango_font_description_get_family (description);
-  family_names = g_strsplit (family ? family : "", ",", -1);
+  family_names = pb_strsplit (family ? family : "", ",", -1);
 
   for (i = 0; family_names[i]; ++i)
     {
       name = pb_utf8_casefold (family_names[i], -1);
-      font_family = g_hash_table_lookup (key->fontmap->families, name);
-      g_free (name);
+      font_family = pb_hash_table_lookup (key->fontmap->families, name);
+      pb_free (name);
 
       if (font_family)
         {
@@ -1816,14 +1817,14 @@ pango_core_text_fontset_new (PangoCoreTextFontsetKey    *key,
 
               if (font)
                 {
-                  g_ptr_array_add (fontset->fonts, font);
+                  pb_ptr_array_add (fontset->fonts, font);
                   if (best_font == NULL) best_font = font;
                 }
             }
         }
     }
 
-  g_strfreev (family_names);
+  pb_strfreev (family_names);
 
   if (!best_font)
     {
@@ -1861,8 +1862,8 @@ pango_core_text_fontset_new (PangoCoreTextFontsetKey    *key,
     }
 
   /* length of cascade list + real_font_count for the "real" fonts at the front */
-  g_ptr_array_set_size (fontset->fonts, CFArrayGetCount (fontset->cascade_list) + fontset->real_font_count);
-  g_ptr_array_set_size (fontset->coverages, CFArrayGetCount (fontset->cascade_list) + fontset->real_font_count);
+  pb_ptr_array_set_size (fontset->fonts, CFArrayGetCount (fontset->cascade_list) + fontset->real_font_count);
+  pb_ptr_array_set_size (fontset->coverages, CFArrayGetCount (fontset->cascade_list) + fontset->real_font_count);
 
   return fontset;
 }
@@ -1891,20 +1892,20 @@ pango_core_text_fontset_get_font_at (PangoCoreTextFontset *ctfontset,
 {
   /* These fonts are loaded as soon as the fontset is created */
   if (i < ctfontset->real_font_count)
-    return g_ptr_array_index (ctfontset->fonts, i);
+    return pb_ptr_array_index (ctfontset->fonts, i);
 
   if (i >= ctfontset->fonts->len)
     return NULL;
 
-  if (g_ptr_array_index (ctfontset->fonts, i) == NULL)
+  if (pb_ptr_array_index (ctfontset->fonts, i) == NULL)
     {
       CTFontDescriptorRef ctdescriptor = CFArrayGetValueAtIndex (ctfontset->cascade_list, i - ctfontset->real_font_count);
       PangoFont *font = pango_core_text_fontset_load_font (ctfontset, ctdescriptor);
-      g_ptr_array_index (ctfontset->fonts, i) = font;
-      g_ptr_array_index (ctfontset->coverages, i) = NULL;
+      pb_ptr_array_index (ctfontset->fonts, i) = font;
+      pb_ptr_array_index (ctfontset->coverages, i) = NULL;
     }
 
-  return g_ptr_array_index (ctfontset->fonts, i);
+  return pb_ptr_array_index (ctfontset->fonts, i);
 }
 
 static void
@@ -1925,8 +1926,8 @@ pango_core_text_fontset_init (PangoCoreTextFontset *ctfontset)
 {
   ctfontset->key = NULL;
   ctfontset->cascade_list = NULL;
-  ctfontset->fonts = g_ptr_array_new ();
-  ctfontset->coverages = g_ptr_array_new ();
+  ctfontset->fonts = pb_ptr_array_new ();
+  ctfontset->coverages = pb_ptr_array_new ();
   ctfontset->real_font_count = 0;
 }
 
@@ -1938,19 +1939,19 @@ pango_core_text_fontset_finalize (GObject *object)
 
   for (i = 0; i < ctfontset->fonts->len; i++)
     {
-      PangoFont *font = g_ptr_array_index (ctfontset->fonts, i);
+      PangoFont *font = pb_ptr_array_index (ctfontset->fonts, i);
       if (font)
         g_object_unref (font);
     }
-  g_ptr_array_free (ctfontset->fonts, TRUE);
+  pb_ptr_array_free (ctfontset->fonts, TRUE);
 
   for (i = 0; i < ctfontset->coverages->len; i++)
     {
-      PangoCoverage *coverage = g_ptr_array_index (ctfontset->coverages, i);
+      PangoCoverage *coverage = pb_ptr_array_index (ctfontset->coverages, i);
       if (coverage)
         g_object_unref (coverage);
     }
-  g_ptr_array_free (ctfontset->coverages, TRUE);
+  pb_ptr_array_free (ctfontset->coverages, TRUE);
 
   if (ctfontset->cascade_list)
     CFRelease (ctfontset->cascade_list);
@@ -1995,14 +1996,14 @@ pango_core_text_fontset_get_font (PangoFontset *fontset,
       if (!font)
         continue;
 
-      coverage = g_ptr_array_index (ctfontset->coverages, i);
+      coverage = pb_ptr_array_index (ctfontset->coverages, i);
 
       if (coverage == NULL)
         {
-          font = g_ptr_array_index (ctfontset->fonts, i);
+          font = pb_ptr_array_index (ctfontset->fonts, i);
 
           coverage = pango_font_get_coverage (font, ctfontset->key->language);
-          g_ptr_array_index (ctfontset->coverages, i) = coverage;
+          pb_ptr_array_index (ctfontset->coverages, i) = coverage;
         }
 
       level = pango_coverage_get (coverage, wc);
@@ -2016,10 +2017,10 @@ pango_core_text_fontset_get_font (PangoFontset *fontset,
         }
     }
 
-  if (G_UNLIKELY (result == -1))
+  if (PB_UNLIKELY (result == -1))
     return NULL;
 
-  font = g_ptr_array_index (ctfontset->fonts, result);
+  font = pb_ptr_array_index (ctfontset->fonts, result);
   return g_object_ref (font);
 }
 
@@ -2068,7 +2069,7 @@ pango_core_text_font_map_find_face (PangoCoreTextFontMap       *map,
 
   family = pb_utf8_casefold (family_name, -1);
 
-  font_family = g_hash_table_lookup (map->families, family);
+  font_family = pb_hash_table_lookup (map->families, family);
 
   if (font_family)
     {
@@ -2090,9 +2091,9 @@ pango_core_text_font_map_find_face (PangoCoreTextFontMap       *map,
         }
     }
 
-  g_free (family);
-  g_free (family_name);
-  g_free (style_name);
+  pb_free (family);
+  pb_free (family_name);
+  pb_free (style_name);
 
   return result;
 }

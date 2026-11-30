@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pangocoretext.h"
 #include "pangocoretext-private.h"
@@ -55,7 +56,7 @@ pango_core_text_font_finalize (GObject *object)
   if (priv->coverage)
     g_object_unref (priv->coverage);
 
-  g_free (priv->features);
+  pb_free (priv->features);
 
   G_OBJECT_CLASS (pango_core_text_font_parent_class)->finalize (object);
 }
@@ -137,7 +138,7 @@ ct_font_descriptor_get_coverage (CTFontDescriptorRef desc)
   ptr = CFDataGetBytePtr (bitmap);
 
   /* First handle the BMP plane. */
-  length = MIN (CFDataGetLength (bitmap), plane_size);
+  length = PB_MIN (CFDataGetLength (bitmap), plane_size);
 
   /* FIXME: can and should this be done more efficiently? */
   for (i = 0; i < length; i++)
@@ -180,7 +181,7 @@ ct_font_descriptor_get_coverage (CTFontDescriptorRef desc)
 
 static PangoCoverage *
 pango_core_text_font_get_coverage (PangoFont     *font,
-                                   PangoLanguage *language G_GNUC_UNUSED)
+                                   PangoLanguage *language PB_UNUSED)
 {
   PangoCoreTextFont *ctfont = (PangoCoreTextFont *)font;
   PangoCoreTextFontPrivate *priv = ctfont->priv;
@@ -241,7 +242,7 @@ pango_core_text_font_get_features (PangoFont    *font,
 
   if (*str)
     {
-      char **feats = g_strsplit (str, ",", -1);
+      char **feats = pb_strsplit (str, ",", -1);
 
       for (int i = 0; feats[i] && *num_features < len; i++)
         {
@@ -249,7 +250,7 @@ pango_core_text_font_get_features (PangoFont    *font,
             (*num_features)++;
         }
 
-      g_strfreev (feats);
+      pb_strfreev (feats);
     }
 }
 
@@ -281,7 +282,7 @@ _pango_core_text_font_set_font_map (PangoCoreTextFont    *font,
 {
   PangoCoreTextFontPrivate *priv = font->priv;
 
-  g_return_if_fail (priv->fontmap == NULL);
+  pb_return_if_fail (priv->fontmap == NULL);
 
   priv->fontmap = (PangoFontMap *) fontmap;
   if (fontmap)
@@ -327,7 +328,7 @@ _pango_core_text_font_set_font_key (PangoCoreTextFont    *font,
       priv->coverage = NULL;
     }
 
-  g_clear_pointer (&priv->features, g_free);
+  pb_clear_pointer (&priv->features, pb_free);
 }
 
 PangoCoreTextFontKey *

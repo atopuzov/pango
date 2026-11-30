@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pangocairo.h"
 #include "pangocairo-private.h"
@@ -102,7 +103,7 @@ pango_cairo_font_map_new (void)
       " fontconfig"
 #endif
       ;
-    g_critical ("Unknown $PANGOCAIRO_BACKEND value.\n  Available backends are:%s", backends);
+    pb_critical ("Unknown $PANGOCAIRO_BACKEND value.\n  Available backends are:%s", backends);
   }
   return NULL;
 }
@@ -178,7 +179,7 @@ pango_cairo_font_map_get_default (void)
 {
   PangoFontMap *fontmap = g_private_get (&default_font_map);
 
-  if (G_UNLIKELY (!fontmap))
+  if (PB_UNLIKELY (!fontmap))
     {
       fontmap = pango_cairo_font_map_new ();
       g_private_replace (&default_font_map, fontmap);
@@ -212,7 +213,7 @@ pango_cairo_font_map_get_default (void)
 void
 pango_cairo_font_map_set_default (PangoCairoFontMap *fontmap)
 {
-  g_return_if_fail (fontmap == NULL || PANGO_IS_CAIRO_FONT_MAP (fontmap));
+  pb_return_if_fail (fontmap == NULL || PANGO_IS_CAIRO_FONT_MAP (fontmap));
 
   if (fontmap)
     g_object_ref (fontmap);
@@ -239,7 +240,7 @@ void
 pango_cairo_font_map_set_resolution (PangoCairoFontMap *fontmap,
                                      double             dpi)
 {
-  g_return_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap));
+  pb_return_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap));
 
   (* PANGO_CAIRO_FONT_MAP_GET_IFACE (fontmap)->set_resolution) (fontmap, dpi);
 }
@@ -259,7 +260,7 @@ pango_cairo_font_map_set_resolution (PangoCairoFontMap *fontmap,
 double
 pango_cairo_font_map_get_resolution (PangoCairoFontMap *fontmap)
 {
-  g_return_val_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap), 96.);
+  pb_return_val_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap), 96.);
 
   return (* PANGO_CAIRO_FONT_MAP_GET_IFACE (fontmap)->get_resolution) (fontmap);
 }
@@ -279,7 +280,7 @@ pango_cairo_font_map_get_resolution (PangoCairoFontMap *fontmap)
 PangoContext *
 pango_cairo_font_map_create_context (PangoCairoFontMap *fontmap)
 {
-  g_return_val_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap), NULL);
+  pb_return_val_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap), NULL);
 
   return pango_font_map_create_context (PANGO_FONT_MAP (fontmap));
 }
@@ -297,7 +298,7 @@ pango_cairo_font_map_create_context (PangoCairoFontMap *fontmap)
 cairo_font_type_t
 pango_cairo_font_map_get_font_type (PangoCairoFontMap *fontmap)
 {
-  g_return_val_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap), CAIRO_FONT_TYPE_TOY);
+  pb_return_val_if_fail (PANGO_IS_CAIRO_FONT_MAP (fontmap), CAIRO_FONT_TYPE_TOY);
 
   return (* PANGO_CAIRO_FONT_MAP_GET_IFACE (fontmap)->get_font_type) (fontmap);
 }

@@ -22,6 +22,7 @@
 #ifndef __PANGOCAIRO_PRIVATE_H__
 #define __PANGOCAIRO_PRIVATE_H__
 
+#include "pango-base-private.h"
 #include <pango/pangocairo.h>
 #include <pango/pango-renderer.h>
 
@@ -81,8 +82,8 @@ struct _PangoCairoFontPrivate
   cairo_scaled_font_t *scaled_font;
   cairo_scaled_font_t *hex_box_scaled_font;
   PangoCairoFontHexBoxInfo *hbi;
-  GHashTable *hex_box_glyphs;
-  GArray *hex_box_pango_glyphs;
+  PbHashTable *hex_box_glyphs;
+  PbArray *hex_box_pango_glyphs;
   unsigned int hex_box_glyph_base;
 
   gboolean is_hinted;
@@ -91,7 +92,7 @@ struct _PangoCairoFontPrivate
   PangoRectangle font_extents;
   PangoCairoFontGlyphExtentsCacheEntry *glyph_extents_cache;
 
-  GSList *metrics_by_lang;
+  PangoSList *metrics_by_lang;
 };
 
 struct _PangoCairoFontIface

@@ -24,6 +24,7 @@
 #ifndef __PANGOCORETEXT_PRIVATE_H__
 #define __PANGOCORETEXT_PRIVATE_H__
 
+#include "pango-base-private.h"
 #include "pangocoretext.h"
 #include "pango-font-private.h"
 #include "pango-fontmap-private.h"
@@ -78,10 +79,10 @@ struct _PangoCoreTextFontMap
   PangoFontMap parent_instance;
 
   guint serial;
-  GHashTable *fontset_hash;
-  GHashTable *font_hash;
+  PbHashTable *fontset_hash;
+  PbHashTable *font_hash;
 
-  GHashTable *families;
+  PbHashTable *families;
 };
 
 struct _PangoCoreTextFontMapClass

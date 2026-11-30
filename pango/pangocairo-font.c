@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <math.h>
 #include "pangocairo.h"
@@ -54,7 +55,7 @@ pango_cairo_font_default_init (PangoCairoFontIface *iface)
 static PangoCairoFontPrivateScaledFontData *
 _pango_cairo_font_private_scaled_font_data_create (void)
 {
-  return g_slice_new (PangoCairoFontPrivateScaledFontData);
+  return pb_new (PangoCairoFontPrivateScaledFontData, 1);
 }
 
 static void
@@ -63,7 +64,7 @@ _pango_cairo_font_private_scaled_font_data_destroy (PangoCairoFontPrivateScaledF
   if (data)
     {
       cairo_font_options_destroy (data->options);
-      g_slice_free (PangoCairoFontPrivateScaledFontData, data);
+      pb_free (data);
     }
 }
 
@@ -80,7 +81,7 @@ pango_cairo_hex_box_font_user_data_destroy (void *data)
   PangoCairoHexBoxFontUserData *user_data = data;
 
   g_clear_object (&user_data->cfont);
-  g_free (user_data);
+  pb_free (user_data);
 }
 
 static PangoCairoFontPrivate *
@@ -109,24 +110,24 @@ pango_cairo_hex_box_encode_glyph (PangoCairoFontPrivate *cf_priv,
   if (!cf_priv->hex_box_glyphs)
     {
       cf_priv->hex_box_glyph_base = 1;
-      cf_priv->hex_box_glyphs = g_hash_table_new (g_direct_hash, g_direct_equal);
-      cf_priv->hex_box_pango_glyphs = g_array_new (FALSE, FALSE, sizeof (PangoGlyph));
+      cf_priv->hex_box_glyphs = pb_hash_table_new (pb_direct_hash, pb_direct_equal);
+      cf_priv->hex_box_pango_glyphs = pb_array_new (FALSE, FALSE, sizeof (PangoGlyph));
     }
 
-  value = g_hash_table_lookup (cf_priv->hex_box_glyphs, GUINT_TO_POINTER (glyph));
+  value = pb_hash_table_lookup (cf_priv->hex_box_glyphs, PB_UINT_TO_PTR (glyph));
   if (value)
-    return GPOINTER_TO_UINT (value);
+    return PB_PTR_TO_UINT (value);
 
   if (cf_priv->hex_box_glyph_base + cf_priv->hex_box_pango_glyphs->len > 0xFFFF)
     return glyph;
 
-  value = GUINT_TO_POINTER (cf_priv->hex_box_glyph_base + cf_priv->hex_box_pango_glyphs->len);
-  g_hash_table_insert (cf_priv->hex_box_glyphs,
-                       GUINT_TO_POINTER (glyph),
+  value = PB_UINT_TO_PTR (cf_priv->hex_box_glyph_base + cf_priv->hex_box_pango_glyphs->len);
+  pb_hash_table_insert (cf_priv->hex_box_glyphs,
+                       PB_UINT_TO_PTR (glyph),
                        value);
-  g_array_append_val (cf_priv->hex_box_pango_glyphs, glyph);
+  pb_array_append_val (cf_priv->hex_box_pango_glyphs, glyph);
 
-  return GPOINTER_TO_UINT (value);
+  return PB_PTR_TO_UINT (value);
 }
 
 static PangoGlyph
@@ -136,7 +137,7 @@ pango_cairo_hex_box_decode_glyph (PangoCairoFontPrivate *cf_priv,
   if (cf_priv->hex_box_pango_glyphs &&
       glyph >= cf_priv->hex_box_glyph_base &&
       glyph < cf_priv->hex_box_glyph_base + cf_priv->hex_box_pango_glyphs->len)
-    return g_array_index (cf_priv->hex_box_pango_glyphs,
+    return pb_array_index (cf_priv->hex_box_pango_glyphs,
                           PangoGlyph,
                           glyph - cf_priv->hex_box_glyph_base);
 
@@ -163,8 +164,8 @@ pango_cairo_hex_box_draw_frame (cairo_t  *cr,
   cairo_rectangle (cr,
                    x + half_line_width,
                    y + half_line_width,
-                   MAX (width - line_width, 0),
-                   MAX (height - line_width, 0));
+                   PB_MAX (width - line_width, 0),
+                   PB_MAX (height - line_width, 0));
 
   if (invalid)
     {
@@ -226,7 +227,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
   int rows, cols;
 
   ch = glyph & ~PANGO_GLYPH_UNKNOWN_FLAG;
-  invalid_input = G_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || ch > 0x10FFFF);
+  invalid_input = PB_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || ch > 0x10FFFF);
 
   _pango_cairo_font_private_get_glyph_extents_missing (cf_priv, glyph, NULL, &logical_rect);
   width = (double) logical_rect.width / PANGO_SCALE;
@@ -238,7 +239,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
       return;
     }
 
-  if (G_UNLIKELY (invalid_input))
+  if (PB_UNLIKELY (invalid_input))
     {
       rows = hbi->rows;
       cols = 1;
@@ -249,7 +250,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
       double y = hbi->box_descent - 0.5 * hbi->box_height;
 
       cairo_new_sub_path (cr);
-      cairo_arc (cr, x, y, 1.5 * hbi->line_width, 0, 2 * G_PI);
+      cairo_arc (cr, x, y, 1.5 * hbi->line_width, 0, 2 * PB_PI);
       cairo_close_path (cr);
       cairo_fill (cr);
       return;
@@ -260,7 +261,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
       double offset = 0.2 * width;
       double x = offset;
       double al = width - 2 * offset;
-      double tl = MIN (hbi->digit_width, 0.75 * al);
+      double tl = PB_MIN (hbi->digit_width, 0.75 * al);
       double tw2 = 2.5 * hbi->line_width;
       double lw2 = 0.5 * hbi->line_width;
 
@@ -283,7 +284,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
     {
       double offset = 0.2 * width;
       double al = width - 2 * offset;
-      double tl = MIN (hbi->digit_width, 0.75 * al);
+      double tl = PB_MIN (hbi->digit_width, 0.75 * al);
       double ah = al - 0.5 * tl;
       double tw2 = 2.5 * hbi->line_width;
       double x = offset;
@@ -311,7 +312,7 @@ pango_cairo_hex_box_render_missing_glyph (PangoCairoFontPrivate *cf_priv,
     {
       rows = hbi->rows;
       cols = (ch > 0xffff ? 6 : 4) / rows;
-      g_snprintf (buf, sizeof (buf), (ch > 0xffff) ? "%06X" : "%04X", ch);
+      pb_snprintf (buf, sizeof (buf), (ch > 0xffff) ? "%06X" : "%04X", ch);
       name = buf;
     }
 
@@ -466,19 +467,19 @@ _pango_cairo_font_private_get_scaled_font (PangoCairoFontPrivate *cf_priv)
 {
   cairo_font_face_t *font_face;
 
-  if (G_LIKELY (cf_priv->scaled_font))
+  if (PB_LIKELY (cf_priv->scaled_font))
     return cf_priv->scaled_font;
 
   /* need to create it */
 
-  if (G_UNLIKELY (cf_priv->data == NULL))
+  if (PB_UNLIKELY (cf_priv->data == NULL))
     {
       /* we have tried to create and failed before */
       return NULL;
     }
 
   font_face = (* PANGO_CAIRO_FONT_GET_IFACE (cf_priv->cfont)->create_font_face) (cf_priv->cfont);
-  if (G_UNLIKELY (font_face == NULL))
+  if (PB_UNLIKELY (font_face == NULL))
     goto done;
 
   cf_priv->scaled_font = cairo_scaled_font_create (font_face,
@@ -490,13 +491,13 @@ _pango_cairo_font_private_get_scaled_font (PangoCairoFontPrivate *cf_priv)
 
 done:
 
-  if (G_UNLIKELY (cf_priv->scaled_font == NULL || cairo_scaled_font_status (cf_priv->scaled_font) != CAIRO_STATUS_SUCCESS))
+  if (PB_UNLIKELY (cf_priv->scaled_font == NULL || cairo_scaled_font_status (cf_priv->scaled_font) != CAIRO_STATUS_SUCCESS))
     {
       cairo_scaled_font_t *scaled_font = cf_priv->scaled_font;
       PangoFont *font = PANGO_FONT (cf_priv->cfont);
-      static GQuark warned_quark = 0; /* MT-safe */
+      static PbQuark warned_quark = 0; /* MT-safe */
       if (!warned_quark)
-	warned_quark = g_quark_from_static_string ("pangocairo-scaledfont-warned");
+	warned_quark = pb_quark_from_static_string ("pangocairo-scaledfont-warned");
 
       if (!g_object_get_qdata (G_OBJECT (font), warned_quark))
 	{
@@ -507,26 +508,26 @@ done:
 	  s = pango_font_description_to_string (desc);
 	  pango_font_description_free (desc);
 
-	  g_warning ("failed to create cairo %s, expect ugly output. the offending font is '%s'",
+	  pb_warning ("failed to create cairo %s, expect ugly output. the offending font is '%s'",
 		     font_face ? "scaled font" : "font face",
 		     s);
 
 	  if (!font_face)
-		g_warning ("font_face is NULL");
+		pb_warning ("font_face is NULL");
 	  else
-		g_warning ("font_face status is: %s",
+		pb_warning ("font_face status is: %s",
 			   cairo_status_to_string (cairo_font_face_status (font_face)));
 
 	  if (!scaled_font)
-		g_warning ("scaled_font is NULL");
+		pb_warning ("scaled_font is NULL");
 	  else
-		g_warning ("scaled_font status is: %s",
+		pb_warning ("scaled_font status is: %s",
 			   cairo_status_to_string (cairo_scaled_font_status (scaled_font)));
 
-	  g_free (s);
+	  pb_free (s);
 
 	  g_object_set_qdata_full (G_OBJECT (font), warned_quark,
-				   GINT_TO_POINTER (1), NULL);
+				   PB_INT_TO_PTR (1), NULL);
 	}
     }
 
@@ -546,18 +547,18 @@ _pango_cairo_font_get_hex_box_scaled_font (PangoCairoFont *cfont)
   cairo_matrix_t ctm, font_matrix;
   PangoCairoHexBoxFontUserData *user_data;
 
-  if (G_UNLIKELY (!cf_priv))
+  if (PB_UNLIKELY (!cf_priv))
     return NULL;
 
   if (cf_priv->hex_box_scaled_font)
     return cf_priv->hex_box_scaled_font;
 
   native_scaled_font = _pango_cairo_font_private_get_scaled_font (cf_priv);
-  if (G_UNLIKELY (!native_scaled_font || cairo_scaled_font_status (native_scaled_font) != CAIRO_STATUS_SUCCESS))
+  if (PB_UNLIKELY (!native_scaled_font || cairo_scaled_font_status (native_scaled_font) != CAIRO_STATUS_SUCCESS))
     return NULL;
 
   font_face = cairo_user_font_face_create ();
-  if (G_UNLIKELY (cairo_font_face_status (font_face) != CAIRO_STATUS_SUCCESS))
+  if (PB_UNLIKELY (cairo_font_face_status (font_face) != CAIRO_STATUS_SUCCESS))
     {
       cairo_font_face_destroy (font_face);
       return NULL;
@@ -565,9 +566,9 @@ _pango_cairo_font_get_hex_box_scaled_font (PangoCairoFont *cfont)
 
   cairo_user_font_face_set_render_glyph_func (font_face, pango_cairo_hex_box_render_glyph);
   cairo_user_font_face_set_unicode_to_glyph_func (font_face, pango_cairo_hex_box_unicode_to_glyph);
-  user_data = g_new0 (PangoCairoHexBoxFontUserData, 1);
+  user_data = pb_new0 (PangoCairoHexBoxFontUserData, 1);
   user_data->cfont = g_object_ref (cfont);
-  if (G_UNLIKELY (cairo_font_face_set_user_data (font_face,
+  if (PB_UNLIKELY (cairo_font_face_set_user_data (font_face,
                                                  &pango_cairo_hex_box_font_private_key,
                                                  user_data,
                                                  pango_cairo_hex_box_font_user_data_destroy) != CAIRO_STATUS_SUCCESS))
@@ -590,7 +591,7 @@ _pango_cairo_font_get_hex_box_scaled_font (PangoCairoFont *cfont)
   cairo_font_options_destroy (font_options);
   cairo_font_face_destroy (font_face);
 
-  if (G_UNLIKELY (!cf_priv->hex_box_scaled_font ||
+  if (PB_UNLIKELY (!cf_priv->hex_box_scaled_font ||
                   cairo_scaled_font_status (cf_priv->hex_box_scaled_font) != CAIRO_STATUS_SUCCESS))
     {
       cairo_scaled_font_t *scaled_font = cf_priv->hex_box_scaled_font;
@@ -609,7 +610,7 @@ _pango_cairo_font_encode_hex_box_glyph (PangoCairoFont *cfont,
 {
   PangoCairoFontPrivate *cf_priv = PANGO_CAIRO_FONT_PRIVATE (cfont);
 
-  if (G_UNLIKELY (!cf_priv))
+  if (PB_UNLIKELY (!cf_priv))
     return glyph;
 
   return pango_cairo_hex_box_encode_glyph (cf_priv, glyph);
@@ -633,7 +634,7 @@ pango_cairo_font_get_scaled_font (PangoCairoFont *cfont)
 {
   PangoCairoFontPrivate *cf_priv;
 
-  if (G_UNLIKELY (!cfont))
+  if (PB_UNLIKELY (!cfont))
     return NULL;
 
   cf_priv = PANGO_CAIRO_FONT_PRIVATE (cfont);
@@ -647,7 +648,7 @@ pango_cairo_font_get_font_options (PangoCairoFont       *cfont,
 {
   PangoCairoFontPrivate *cf_priv;
 
-  if (G_UNLIKELY (!cfont))
+  if (PB_UNLIKELY (!cfont))
     return;
 
   cf_priv = PANGO_CAIRO_FONT_PRIVATE (cfont);
@@ -671,7 +672,7 @@ _pango_cairo_font_install (PangoFont *font,
 {
   cairo_scaled_font_t *scaled_font = pango_cairo_font_get_scaled_font ((PangoCairoFont *)font);
 
-  if (G_UNLIKELY (scaled_font == NULL || cairo_scaled_font_status (scaled_font) != CAIRO_STATUS_SUCCESS))
+  if (PB_UNLIKELY (scaled_font == NULL || cairo_scaled_font_status (scaled_font) != CAIRO_STATUS_SUCCESS))
     return FALSE;
 
   cairo_set_scaled_font (cr, scaled_font);
@@ -684,7 +685,7 @@ static int
 max_glyph_width (PangoLayout *layout)
 {
   int max_width = 0;
-  GSList *l, *r;
+  PangoSList *l, *r;
 
   for (l = pango_layout_get_lines_readonly (layout); l; l = l->next)
     {
@@ -717,7 +718,7 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
   PangoCairoFont *cfont = (PangoCairoFont *) font;
   PangoCairoFontPrivate *cf_priv = PANGO_CAIRO_FONT_PRIVATE (font);
   PangoCairoFontMetricsInfo *info = NULL; /* Quiet gcc */
-  GSList *tmp_list;
+  PangoSList *tmp_list;
   static int in_get_metrics;
 
   const char *sample_str = pango_language_get_sample_string (language);
@@ -752,9 +753,9 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
         return pango_font_metrics_new ();
       fontmap = g_object_ref (fontmap);
 
-      info = g_slice_new0 (PangoCairoFontMetricsInfo);
+      info = pb_new0 (PangoCairoFontMetricsInfo, 1);
 
-      cf_priv->metrics_by_lang = g_slist_prepend (cf_priv->metrics_by_lang, info);
+      cf_priv->metrics_by_lang = pb_slist_prepend (cf_priv->metrics_by_lang, info);
 
       info->sample_str = sample_str;
 
@@ -787,7 +788,7 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
           pango_layout_get_extents (layout, NULL, &extents);
 
           sample_str_width = pango_utf8_strwidth (sample_str);
-          g_assert (sample_str_width > 0);
+          pb_assert (sample_str_width > 0);
           info->metrics->approximate_char_width = extents.width / sample_str_width;
 
           pango_layout_set_text (layout, "0123456789", -1);
@@ -865,7 +866,7 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
     return cf_priv->hbi;
 
   scaled_font = _pango_cairo_font_private_get_scaled_font (cf_priv);
-  if (G_UNLIKELY (scaled_font == NULL || cairo_scaled_font_status (scaled_font) != CAIRO_STATUS_SUCCESS))
+  if (PB_UNLIKELY (scaled_font == NULL || cairo_scaled_font_status (scaled_font) != CAIRO_STATUS_SUCCESS))
     return NULL;
 
   is_hinted = cf_priv->is_hinted;
@@ -966,7 +967,7 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
   cairo_font_options_destroy (font_options);
 
   scaled_mini_font = pango_cairo_font_get_scaled_font ((PangoCairoFont *) mini_font);
-  if (G_UNLIKELY (scaled_mini_font == NULL || cairo_scaled_font_status (scaled_mini_font) != CAIRO_STATUS_SUCCESS))
+  if (PB_UNLIKELY (scaled_mini_font == NULL || cairo_scaled_font_status (scaled_mini_font) != CAIRO_STATUS_SUCCESS))
     return NULL;
 
   for (i = 0 ; i < 16 ; i++)
@@ -975,8 +976,8 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
 
       c[0] = hexdigits[i];
       cairo_scaled_font_text_extents (scaled_mini_font, c, &extents);
-      width = MAX (width, extents.width);
-      height = MAX (height, extents.height);
+      width = PB_MAX (width, extents.width);
+      height = PB_MAX (height, extents.height);
     }
 
   cairo_scaled_font_extents (scaled_font, &font_extents);
@@ -987,9 +988,9 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
     }
 
   pad = (font_extents.ascent + font_extents.descent) / 43;
-  pad = MIN (pad, mini_size);
+  pad = PB_MIN (pad, mini_size);
 
-  hbi = g_slice_new (PangoCairoFontHexBoxInfo);
+  hbi = pb_new (PangoCairoFontHexBoxInfo, 1);
   hbi->font = (PangoCairoFont *) mini_font;
   hbi->rows = rows;
 
@@ -1007,7 +1008,7 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
       hbi->pad_y = HINT_Y (hbi->pad_y);
     }
 
-  hbi->line_width = MIN (hbi->pad_x, hbi->pad_y);
+  hbi->line_width = PB_MIN (hbi->pad_x, hbi->pad_y);
 
   hbi->box_height = 3 * hbi->pad_y + rows * (hbi->pad_y + hbi->digit_height);
 
@@ -1039,7 +1040,7 @@ _pango_cairo_font_hex_box_info_destroy (PangoCairoFontHexBoxInfo *hbi)
   if (hbi)
     {
       g_object_unref (hbi->font);
-      g_slice_free (PangoCairoFontHexBoxInfo, hbi);
+      pb_free (hbi);
     }
 }
 
@@ -1103,7 +1104,7 @@ static void
 free_metrics_info (PangoCairoFontMetricsInfo *info)
 {
   pango_font_metrics_unref (info->metrics);
-  g_slice_free (PangoCairoFontMetricsInfo, info);
+  pb_free (info);
 }
 
 void
@@ -1123,20 +1124,20 @@ _pango_cairo_font_private_finalize (PangoCairoFontPrivate *cf_priv)
   cf_priv->hbi = NULL;
 
   if (cf_priv->hex_box_glyphs)
-    g_hash_table_destroy (cf_priv->hex_box_glyphs);
+    pb_hash_table_destroy (cf_priv->hex_box_glyphs);
   cf_priv->hex_box_glyphs = NULL;
 
   if (cf_priv->hex_box_pango_glyphs)
-    g_array_free (cf_priv->hex_box_pango_glyphs, TRUE);
+    pb_array_free (cf_priv->hex_box_pango_glyphs, TRUE);
   cf_priv->hex_box_pango_glyphs = NULL;
   cf_priv->hex_box_glyph_base = 0;
 
   if (cf_priv->glyph_extents_cache)
-    g_free (cf_priv->glyph_extents_cache);
+    pb_free (cf_priv->glyph_extents_cache);
   cf_priv->glyph_extents_cache = NULL;
 
-  g_slist_foreach (cf_priv->metrics_by_lang, (GFunc)free_metrics_info, NULL);
-  g_slist_free (cf_priv->metrics_by_lang);
+  pb_slist_foreach (cf_priv->metrics_by_lang, (PbFunc)free_metrics_info, NULL);
+  pb_slist_free (cf_priv->metrics_by_lang);
   cf_priv->metrics_by_lang = NULL;
 }
 
@@ -1202,7 +1203,7 @@ _pango_cairo_font_private_get_glyph_extents_missing (PangoCairoFontPrivate *cf_p
       return;
     }
 
-  if (G_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || ch > 0x10FFFF))
+  if (PB_UNLIKELY (glyph == PANGO_GLYPH_INVALID_INPUT || ch > 0x10FFFF))
     {
       rows = hbi->rows;
       cols = 1;
@@ -1301,7 +1302,7 @@ _pango_cairo_font_private_glyph_extents_cache_init (PangoCairoFontPrivate *cf_pr
 
   if (!cf_priv->glyph_extents_cache)
     {
-      cf_priv->glyph_extents_cache = g_new0 (PangoCairoFontGlyphExtentsCacheEntry, GLYPH_CACHE_NUM_ENTRIES);
+      cf_priv->glyph_extents_cache = pb_new0 (PangoCairoFontGlyphExtentsCacheEntry, GLYPH_CACHE_NUM_ENTRIES);
       /* Make sure all cache entries are invalid initially */
       cf_priv->glyph_extents_cache[0].glyph = 1; /* glyph 1 cannot happen in bucket 0 */
     }
@@ -1412,7 +1413,7 @@ _pango_cairo_font_private_get_glyph_extents (PangoCairoFontPrivate *cf_priv,
           break;
         case PANGO_GRAVITY_AUTO:
         default:
-          g_assert_not_reached ();
+          pb_assert_not_reached ();
         }
     }
 }

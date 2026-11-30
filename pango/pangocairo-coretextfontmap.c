@@ -21,6 +21,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pangocoretext-private.h"
 #include "pangocairo.h"
@@ -126,35 +127,35 @@ pango_cairo_core_text_font_map_get_resolution_core_text (PangoCoreTextFontMap *c
 }
 
 static gconstpointer
-pango_cairo_core_text_font_map_context_key_get (PangoCoreTextFontMap *fontmap G_GNUC_UNUSED,
+pango_cairo_core_text_font_map_context_key_get (PangoCoreTextFontMap *fontmap PB_UNUSED,
                                                 PangoContext         *context)
 {
   return _pango_cairo_context_get_merged_font_options (context);
 }
 
 static gpointer
-pango_cairo_core_text_font_map_context_key_copy (PangoCoreTextFontMap *fontmap G_GNUC_UNUSED,
+pango_cairo_core_text_font_map_context_key_copy (PangoCoreTextFontMap *fontmap PB_UNUSED,
                                                  gconstpointer         key)
 {
   return cairo_font_options_copy (key);
 }
 
 static void
-pango_cairo_core_text_font_map_context_key_free (PangoCoreTextFontMap *fontmap G_GNUC_UNUSED,
+pango_cairo_core_text_font_map_context_key_free (PangoCoreTextFontMap *fontmap PB_UNUSED,
                                                  gpointer              key)
 {
   cairo_font_options_destroy (key);
 }
 
 static guint32
-pango_cairo_core_text_font_map_context_key_hash (PangoCoreTextFontMap *fontmap G_GNUC_UNUSED,
+pango_cairo_core_text_font_map_context_key_hash (PangoCoreTextFontMap *fontmap PB_UNUSED,
                                                  gconstpointer         key)
 {
   return (guint32)cairo_font_options_hash (key);
 }
 
 static gboolean
-pango_cairo_core_text_font_map_context_key_equal (PangoCoreTextFontMap *fontmap G_GNUC_UNUSED,
+pango_cairo_core_text_font_map_context_key_equal (PangoCoreTextFontMap *fontmap PB_UNUSED,
                                                   gconstpointer         key_a,
                                                   gconstpointer         key_b)
 {

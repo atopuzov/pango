@@ -19,6 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 #include "config.h"
+#include "pango-base-private.h"
 
 /* FreeType has undefined macros in its headers */
 #pragma GCC diagnostic push
@@ -82,7 +83,7 @@ pango_cairo_fc_font_map_get_resolution_cairo (PangoCairoFontMap *cfontmap)
 }
 
 static cairo_font_type_t
-pango_cairo_fc_font_map_get_font_type (PangoCairoFontMap *cfontmap G_GNUC_UNUSED)
+pango_cairo_fc_font_map_get_font_type (PangoCairoFontMap *cfontmap PB_UNUSED)
 {
   return CAIRO_FONT_TYPE_FT;
 }
@@ -99,7 +100,7 @@ G_DEFINE_TYPE_WITH_CODE (PangoCairoFcFontMap, pango_cairo_fc_font_map, PANGO_TYP
                          G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT_MAP, cairo_font_map_iface_init))
 
 static void
-pango_cairo_fc_font_map_fontset_key_substitute (PangoFcFontMap    *fcfontmap G_GNUC_UNUSED,
+pango_cairo_fc_font_map_fontset_key_substitute (PangoFcFontMap    *fcfontmap PB_UNUSED,
 						PangoFcFontsetKey *fontkey,
 						FcPattern         *pattern)
 {
@@ -135,21 +136,21 @@ pango_cairo_fc_font_map_get_resolution_fc (PangoFcFontMap *fcfontmap,
 }
 
 static gconstpointer
-pango_cairo_fc_font_map_context_key_get (PangoFcFontMap *fcfontmap G_GNUC_UNUSED,
+pango_cairo_fc_font_map_context_key_get (PangoFcFontMap *fcfontmap PB_UNUSED,
 					 PangoContext   *context)
 {
   return _pango_cairo_context_get_merged_font_options (context);
 }
 
 static gpointer
-pango_cairo_fc_font_map_context_key_copy (PangoFcFontMap *fcfontmap G_GNUC_UNUSED,
+pango_cairo_fc_font_map_context_key_copy (PangoFcFontMap *fcfontmap PB_UNUSED,
 					  gconstpointer   key)
 {
   return cairo_font_options_copy (key);
 }
 
 static void
-pango_cairo_fc_font_map_context_key_free (PangoFcFontMap *fcfontmap G_GNUC_UNUSED,
+pango_cairo_fc_font_map_context_key_free (PangoFcFontMap *fcfontmap PB_UNUSED,
 					  gpointer        key)
 {
   cairo_font_options_destroy (key);
@@ -157,14 +158,14 @@ pango_cairo_fc_font_map_context_key_free (PangoFcFontMap *fcfontmap G_GNUC_UNUSE
 
 
 static guint32
-pango_cairo_fc_font_map_context_key_hash (PangoFcFontMap *fcfontmap G_GNUC_UNUSED,
+pango_cairo_fc_font_map_context_key_hash (PangoFcFontMap *fcfontmap PB_UNUSED,
 					  gconstpointer        key)
 {
   return (guint32)cairo_font_options_hash (key);
 }
 
 static gboolean
-pango_cairo_fc_font_map_context_key_equal (PangoFcFontMap *fcfontmap G_GNUC_UNUSED,
+pango_cairo_fc_font_map_context_key_equal (PangoFcFontMap *fcfontmap PB_UNUSED,
 					   gconstpointer   key_a,
 					   gconstpointer   key_b)
 {

@@ -22,6 +22,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <hb.h>
 #include <CoreText/CoreText.h>
@@ -56,7 +57,7 @@ cairo_font_iface_init (PangoCairoFontIface *iface)
 {
   iface->create_font_face = pango_cairo_core_text_font_create_font_face;
   iface->create_base_metrics_for_context = pango_cairo_core_text_font_create_base_metrics_for_context;
-  iface->cf_priv_offset = G_STRUCT_OFFSET (PangoCairoCoreTextFont, cf_priv);
+  iface->cf_priv_offset = PB_STRUCT_OFFSET (PangoCairoCoreTextFont, cf_priv);
 }
 
 G_DEFINE_TYPE_WITH_CODE (PangoCairoCoreTextFont, pango_cairo_core_text_font, PANGO_TYPE_CORE_TEXT_FONT,
@@ -157,7 +158,7 @@ pango_cairo_core_text_font_class_init (PangoCairoCoreTextFontClass *class)
 }
 
 static void
-pango_cairo_core_text_font_init (PangoCairoCoreTextFont *cafont G_GNUC_UNUSED)
+pango_cairo_core_text_font_init (PangoCairoCoreTextFont *cafont PB_UNUSED)
 {
 }
 
@@ -216,7 +217,7 @@ create_ct_variations (CTFontRef   ctfont,
 
   if (variations)
     {
-      char **tokens = g_strsplit (variations, ",", -1);
+      char **tokens = pb_strsplit (variations, ",", -1);
 
       for (int i = 0; tokens[i]; i++)
         {
@@ -235,7 +236,7 @@ create_ct_variations (CTFontRef   ctfont,
             }
         }
 
-      g_strfreev (tokens);
+      pb_strfreev (tokens);
     }
 
   if (instance)

@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 /* FreeType has undefined macros in its header */
 #pragma GCC diagnostic push
@@ -100,7 +101,7 @@ cairo_font_iface_init (PangoCairoFontIface *iface)
 {
   iface->create_font_face = pango_cairo_fc_font_create_font_face;
   iface->create_base_metrics_for_context = pango_cairo_fc_font_create_base_metrics_for_context;
-  iface->cf_priv_offset = G_STRUCT_OFFSET (PangoCairoFcFont, cf_priv);
+  iface->cf_priv_offset = PB_STRUCT_OFFSET (PangoCairoFcFont, cf_priv);
 }
 
 G_DEFINE_TYPE_WITH_CODE (PangoCairoFcFont, pango_cairo_fc_font, PANGO_TYPE_FC_FONT,
@@ -139,7 +140,7 @@ pango_cairo_fc_font_lock_face (PangoFcFont *font)
   PangoCairoFcFont *cffont = (PangoCairoFcFont *) (font);
   cairo_scaled_font_t *scaled_font = _pango_cairo_font_private_get_scaled_font (&cffont->cf_priv);
 
-  if (G_UNLIKELY (!scaled_font))
+  if (PB_UNLIKELY (!scaled_font))
     return NULL;
 
   return cairo_ft_scaled_font_lock_face (scaled_font);
@@ -151,7 +152,7 @@ pango_cairo_fc_font_unlock_face (PangoFcFont *font)
   PangoCairoFcFont *cffont = (PangoCairoFcFont *) (font);
   cairo_scaled_font_t *scaled_font = _pango_cairo_font_private_get_scaled_font (&cffont->cf_priv);
 
-  if (G_UNLIKELY (!scaled_font))
+  if (PB_UNLIKELY (!scaled_font))
     return;
 
   cairo_ft_scaled_font_unlock_face (scaled_font);
@@ -174,7 +175,7 @@ pango_cairo_fc_font_class_init (PangoCairoFcFontClass *class)
 }
 
 static void
-pango_cairo_fc_font_init (PangoCairoFcFont *cffont G_GNUC_UNUSED)
+pango_cairo_fc_font_init (PangoCairoFcFont *cffont PB_UNUSED)
 {
 }
 
@@ -242,8 +243,8 @@ _pango_cairo_fc_font_new (PangoCairoFcFontMap *cffontmap,
   int i;
   cairo_font_options_t *options;
 
-  g_return_val_if_fail (PANGO_IS_CAIRO_FC_FONT_MAP (cffontmap), NULL);
-  g_return_val_if_fail (pattern != NULL, NULL);
+  pb_return_val_if_fail (PANGO_IS_CAIRO_FC_FONT_MAP (cffontmap), NULL);
+  pb_return_val_if_fail (pattern != NULL, NULL);
 
   cffont = g_object_new (PANGO_TYPE_CAIRO_FC_FONT,
 			 "pattern", pattern,
