@@ -190,10 +190,6 @@ pango_set_log_handler (PangoLogFunc func,
 static void
 default_log_handler (PangoLogLevel level, const char *message)
 {
-  static const char *const names[] = {
-    "DEBUG", "MESSAGE", "WARNING", "CRITICAL", "ERROR"
-  };
-
 #ifdef __ANDROID__
   static const int priorities[] = {
     ANDROID_LOG_DEBUG, ANDROID_LOG_INFO, ANDROID_LOG_WARN,
@@ -202,6 +198,10 @@ default_log_handler (PangoLogLevel level, const char *message)
 
   __android_log_print (priorities[level], "Pango", "%s", message);
 #else
+  static const char *const names[] = {
+    "DEBUG", "MESSAGE", "WARNING", "CRITICAL", "ERROR"
+  };
+
   /* Debug messages are only shown if the user asks for them. */
   if (level == PANGO_LOG_DEBUG && !getenv ("PANGO_DEBUG_LOG"))
     return;
@@ -3079,10 +3079,11 @@ pb_get_prgname (void)
 {
   if (!prgname)
     {
-#if defined(__APPLE__) || defined(__FreeBSD__)
+#if defined(__APPLE__) || defined(__FreeBSD__) || defined(__ANDROID__)
+      /* Bionic declares it in stdlib.h. */
       extern const char *getprogname (void);
       prgname = getprogname ();
-#elif defined(__linux__) || defined(__ANDROID__)
+#elif defined(__linux__)
       /* errno.h declares it when _GNU_SOURCE is defined. */
       prgname = program_invocation_short_name;
 #endif

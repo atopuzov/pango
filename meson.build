@@ -241,6 +241,11 @@ mathlib_dep = cc.find_library('m', required: false)
 fribidi_dep = dependency('fribidi', version: fribidi_req, default_options: ['docs=false'])
 pango_deps += [mathlib_dep, fribidi_dep, threads_dep]
 
+if host_system == 'android'
+  # pb_log writes to logcat.
+  pango_deps += cc.find_library('log')
+endif
+
 thai_dep = dependency('libthai', version: libthai_req, required: get_option('libthai'))
 if thai_dep.found()
   pango_conf.set('HAVE_LIBTHAI', 1)
