@@ -1,0 +1,8 @@
+# Tests that fail in the same way in the original code (Pango 1.59.0 with GLib).
+# Format: TARGET-PATTERN TEST-NAME  # reason
+# Do not add a test here to hide a new failure. See GLIB_REMOVAL_PROGRESS.md.
+linux-*  test-font       # small caps and custom fonts: also fails on main (Debian)
+linux-*  test-font-data  # font metrics with the system fonts: also fails on main (Debian)
+wasm     test-font       # as on Linux
+wasm     test-font-data  # as on Linux
+wasm     golden-render-fc # the Python script cannot start a .js file under Meson; run with a wrapper (see the notes)
