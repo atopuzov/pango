@@ -92,8 +92,6 @@ pango_script_for_unichar (uint32_t ch)
 
 /**********************************************************************/
 
-static PangoScriptIter *pango_script_iter_copy (PangoScriptIter *iter);
-
 
 PangoScriptIter *
 _pango_script_iter_init (PangoScriptIter *iter,
