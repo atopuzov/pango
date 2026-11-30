@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include <string.h>
 
@@ -116,8 +117,8 @@ pango_log2vis_get_embedding_levels (const gchar    *text,
   if (length < 0)
     length = strlen (text);
 
-  n_chars = g_utf8_strlen (text, length);
-  embedding_levels = g_new (guint8, n_chars);
+  n_chars = pb_utf8_strlen (text, length);
+  embedding_levels = pb_new (guint8, n_chars);
 
   pango_log2vis_fill_embedding_levels (text, length, n_chars, embedding_levels, pbase_dir);
 
@@ -172,13 +173,13 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
     }
   else
     {
-      bidi_types = g_new (FriBidiCharType, n_chars);
-      bracket_types = g_new (FriBidiBracketType, n_chars);
+      bidi_types = pb_new (FriBidiCharType, n_chars);
+      bracket_types = pb_new (FriBidiBracketType, n_chars);
     }
 
-  for (i = 0, p = text; p < text + length; p = g_utf8_next_char(p), i++)
+  for (i = 0, p = text; p < text + length; p = pb_utf8_next_char(p), i++)
     {
-      gunichar ch = g_utf8_get_char (p);
+      gunichar ch = pb_utf8_get_char (p);
       FriBidiCharType char_type = fribidi_get_bidi_type (ch);
 
       if (i == n_chars)
@@ -188,7 +189,7 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
       ored_types |= char_type;
       if (FRIBIDI_IS_STRONG (char_type))
         anded_strongs &= char_type;
-      if (G_UNLIKELY(bidi_types[i] == FRIBIDI_TYPE_ON))
+      if (PB_UNLIKELY(bidi_types[i] == FRIBIDI_TYPE_ON))
         bracket_types[i] = fribidi_get_bracket (ch);
       else
         bracket_types[i] = FRIBIDI_NO_BRACKET;
@@ -247,7 +248,7 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
 						   &fribidi_base_dir,
 						   (FriBidiLevel*)embedding_levels_list);
 
-  if (G_UNLIKELY(max_level == 0))
+  if (PB_UNLIKELY(max_level == 0))
     {
       /* fribidi_get_par_embedding_levels() failed. */
       memset (embedding_levels_list, 0, length);
@@ -256,8 +257,8 @@ pango_log2vis_fill_embedding_levels (const gchar    *text,
 resolved:
   if (n_chars >= 64)
     {
-      g_free (bidi_types);
-      g_free (bracket_types);
+      pb_free (bidi_types);
+      pb_free (bracket_types);
     }
 
   *pbase_dir = (fribidi_base_dir == FRIBIDI_PAR_LTR) ?  PANGO_DIRECTION_LTR : PANGO_DIRECTION_RTL;
