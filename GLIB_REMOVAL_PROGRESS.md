@@ -219,12 +219,16 @@ Android (NDK 27.3, API 24, arm64, emulator Medium_Phone API 37, arm64-v8a):
   `test-break`, `test-fonts`, `test-itemize` and `test-layout` skip all or most cases
   (they need the test fonts in the source tree). `test-font` and `test-font-data` fail:
   the same two fail on `main` on macOS and in the Debian container.
-- OPEN, not understood: `testiter` aborts on Android at `testiter.c:147`
-  (`extents.width == x1 - x0`, 3584 against 1183). The test sets the font "cantarell 11",
-  which Android does not have, with Arabic and Hebrew text with vowel marks. The same test
-  passes on macOS and on Debian. I could not build `main` for Android (its GLib subproject
-  fails at `Dependency "iconv" not found`), so I have no baseline. The cause can be the
-  fallback font or a defect: I am speculating. `golden-render` was not run.
+- `testiter` aborts on Android at `testiter.c:147` (`extents.width == x1 - x0`, 3584 against
+  1183). The cause is the font, not the port. Android has no "cantarell", so Pango uses
+  Noto Naskh Arabic. In a cluster of four characters (a lam-heh ligature with a shadda mark,
+  width 14336), `pango_layout_iter_get_char_extents` splits the width equally (14336 / 4 =
+  3584). `pango_glyph_string_index_to_x` uses the ligature caret positions of the font
+  (`hb_ot_layout_get_ligature_carets`), and this font has them (1183). The test expects
+  that both agree. `main` (with GLib) has the same code and the same assertion. In a Debian
+  container, `main` and `glib-removal` both fail with the same numbers when Noto Naskh
+  Arabic is the first font, and both pass with DejaVu. Not a regression. `golden-render`
+  was not run on Android.
 - The macOS gate after these changes: config A 31 OK, 1 fail, 4 skip; config B 25 OK;
   `-Dthreads=none` 30 OK, 1 fail, 4 skip. No change.
 
