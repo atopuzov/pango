@@ -28,8 +28,18 @@
 typedef struct
 {
   int ref_count;
-  /* The data is after the header. Keep the alignment of the data. */
-  _Alignas (max_align_t) char data[];
+  /* The data is after the header. The union has the strictest alignment of the
+   * basic types, so that the data has it too. (max_align_t and _Alignas need
+   * C11 mode in Microsoft Visual C++.) */
+  union
+  {
+    long long ll;
+    double d;
+    long double ld;
+    void *p;
+    void (*fp) (void);
+    char data[1];
+  } u;
 } RcBox;
 
 void *
@@ -39,13 +49,13 @@ pb_atomic_rc_box_alloc0 (size_t block_size)
 
   box->ref_count = 1;
 
-  return box->data;
+  return box->u.data;
 }
 
 void *
 pb_atomic_rc_box_acquire (void *mem_block)
 {
-  RcBox *box = (RcBox *) (void *) ((char *) mem_block - offsetof (RcBox, data));
+  RcBox *box = (RcBox *) (void *) ((char *) mem_block - offsetof (RcBox, u.data));
 
   pb_atomic_int_inc (&box->ref_count);
 
@@ -55,7 +65,7 @@ pb_atomic_rc_box_acquire (void *mem_block)
 void
 pb_atomic_rc_box_release_full (void *mem_block, PbDestroyNotify clear_func)
 {
-  RcBox *box = (RcBox *) (void *) ((char *) mem_block - offsetof (RcBox, data));
+  RcBox *box = (RcBox *) (void *) ((char *) mem_block - offsetof (RcBox, u.data));
 
   if (pb_atomic_int_dec_and_test (&box->ref_count))
     {
