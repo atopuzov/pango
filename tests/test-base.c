@@ -624,13 +624,14 @@ test_misc (void)
   char *s;
 
   s = pb_build_filename ("a", "b", "c.txt", NULL);
-  pango_assert_cmpstr (s, ==, "a/b/c.txt");
+  pango_assert_cmpstr (s, ==, "a" PB_DIR_SEPARATOR_S "b" PB_DIR_SEPARATOR_S "c.txt");
   pb_free (s);
+  /* "/" is a separator on all systems. The result has the separator of the system. */
   s = pb_build_filename ("/a/", "/b/", "c", NULL);
-  pango_assert_cmpstr (s, ==, "/a/b/c");
+  pango_assert_cmpstr (s, ==, PB_DIR_SEPARATOR_S "a" PB_DIR_SEPARATOR_S "b" PB_DIR_SEPARATOR_S "c");
   pb_free (s);
   s = pb_build_filename ("/", "x", NULL);
-  pango_assert_cmpstr (s, ==, "/x");
+  pango_assert_cmpstr (s, ==, PB_DIR_SEPARATOR_S "x");
   pb_free (s);
 
   pango_assert_true (pb_file_exists ("/"));

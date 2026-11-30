@@ -715,9 +715,11 @@ PB_PRIVATE void         *pb_async_queue_pop   (PbAsyncQueue *queue);
 
 #ifdef _WIN32
 #define PB_DIR_SEPARATOR '\\'
+#define PB_DIR_SEPARATOR_S "\\"
 #define PB_SEARCHPATH_SEPARATOR ';'
 #else
 #define PB_DIR_SEPARATOR '/'
+#define PB_DIR_SEPARATOR_S "/"
 #define PB_SEARCHPATH_SEPARATOR ':'
 #endif
 

@@ -3106,6 +3106,17 @@ pb_set_prgname (const char *name)
   prgname = pb_strdup (name);
 }
 
+/* On Windows, "/" and "\\" are both separators. The result has "\\", as in GLib. */
+static bool
+is_dir_separator (char c)
+{
+#ifdef _WIN32
+  return c == '/' || c == '\\';
+#else
+  return c == '/';
+#endif
+}
+
 char *
 pb_build_filename (const char *first_element, ...)
 {
@@ -3124,13 +3135,14 @@ pb_build_filename (const char *first_element, ...)
         {
           /* Skip leading separators, except for the first non-empty element. */
           if (need_sep)
-            while (*start == PB_DIR_SEPARATOR)
+            while (is_dir_separator (*start))
               start++;
           if (*start)
             {
               if (need_sep)
                 pb_string_append_c (result, PB_DIR_SEPARATOR);
-              pb_string_append (result, start);
+              for (; *start; start++)
+                pb_string_append_c (result, is_dir_separator (*start) ? PB_DIR_SEPARATOR : *start);
               /* Remove trailing separators, but keep a single root separator. */
               while (result->len > 1 && result->str[result->len - 1] == PB_DIR_SEPARATOR)
                 pb_string_truncate (result, result->len - 1);
