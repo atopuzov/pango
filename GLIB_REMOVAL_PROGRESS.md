@@ -247,15 +247,21 @@ emscripten 7.0.1 (image `emscripten/emsdk`, arm64), Meson 1.12.1, tests run with
   `-Wcast-function-type-strict` on the macOS build lists the other casts. All keep the same
   number of arguments and the same wasm types (pointers, `int`, `bool`), so they are safe
   on wasm. They stay as the optional clean-up.
-- Results with Node (`meson test`, 35 tests): 24 OK, 8 fail, 3 skip.
-  - Fail because wasm has no processes: `testlanguage` (it starts itself with `popen`),
-    `markup-parse`, `test-break`, `test-layout` and `test-fonts` (they start `diff`).
+- The tests no longer start the `diff` program. `diff_with_file` and `diff_bytes` in
+  `tests/test-common.c` compare the texts in the process (ignore case, like `diff -i`; ignore
+  carriage returns on Windows only, like `--strip-trailing-cr`). A reference file that cannot
+  be read is now an error (before: the test passed without a message). On wasm, `test-layout`
+  sets the language "en-us" (the C library of emscripten has no en_US locale), and
+  `testlanguage` skips (it needs `popen`). Checked: a changed reference file makes
+  `markup-parse` fail, and the macOS results do not change.
+- Results with Node (`meson test`, 35 tests): 29 OK, 3 fail, 3 skip.
   - Fail as on `main` on Linux: `test-font` (small caps) and `test-font-data`.
   - `golden-render-fc` fails under `meson test` only because the Python script cannot start
     the `.js` file. With a wrapper script that runs `node golden-render.js`, all 23
     fontconfig goldens are identical, byte for byte. No golden changed.
-- Not done: a browser run, `-sNODERAWFS` is for Node only, and the layout and break tests
-  that need `diff`.
+  - `-Dthreads=none`: 28 OK, same 3 fail.
+  - `markup-parse`, `test-break`, `test-fonts` and `test-layout` run on wasm and pass.
+- Not done: a browser run (`-sNODERAWFS` is for Node only).
 
 ## Final acceptance (Phase 13)
 - GLib-free check of section 2.5: `otool -L` and `nm -u` on the three libraries and on the
