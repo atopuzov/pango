@@ -19,8 +19,8 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
 #include <pango/pango.h>
+#include "pango-test.h"
 
 typedef struct _ColorSpec {
   const char *spec;
@@ -49,14 +49,14 @@ test_one_color (ColorSpec *spec)
 
       if (!spec->valid)
         {
-          g_assert_false (accepted);
+          pango_assert_false (accepted);
         }
       else
         {
-          g_assert_true (accepted);
-          g_assert_cmpuint (color.red, ==, spec->red);
-          g_assert_cmpuint (color.green, ==, spec->green);
-          g_assert_cmpuint (color.blue, ==, spec->blue);
+          pango_assert_true (accepted);
+          pango_assert_cmpuint (color.red, ==, spec->red);
+          pango_assert_cmpuint (color.green, ==, spec->green);
+          pango_assert_cmpuint (color.blue, ==, spec->blue);
         }
     }
 
@@ -66,15 +66,15 @@ test_one_color (ColorSpec *spec)
 
       if (!spec->valid)
         {
-          g_assert_false (accepted);
+          pango_assert_false (accepted);
         }
       else
         {
-          g_assert_true (accepted);
-          g_assert_cmpuint (color.red, ==, spec->red);
-          g_assert_cmpuint (color.green, ==, spec->green);
-          g_assert_cmpuint (color.blue, ==, spec->blue);
-          g_assert_cmpuint (alpha, ==, spec->alpha);
+          pango_assert_true (accepted);
+          pango_assert_cmpuint (color.red, ==, spec->red);
+          pango_assert_cmpuint (color.green, ==, spec->green);
+          pango_assert_cmpuint (color.blue, ==, spec->blue);
+          pango_assert_cmpuint (alpha, ==, spec->alpha);
         }
     }
 }
@@ -130,9 +130,9 @@ test_color_copy (void)
 
   copy = pango_color_copy (&orig);
 
-  g_assert_cmpint (orig.red, ==, copy->red);
-  g_assert_cmpint (orig.green, ==, copy->green);
-  g_assert_cmpint (orig.blue, ==, copy->blue);
+  pango_assert_cmpint (orig.red, ==, copy->red);
+  pango_assert_cmpint (orig.green, ==, copy->green);
+  pango_assert_cmpint (orig.blue, ==, copy->blue);
 
   pango_color_free (copy);
 }
@@ -145,19 +145,19 @@ test_color_serialize (void)
 
   string = pango_color_to_string (&orig);
 
-  g_assert_cmpstr (string, ==, "#000000c81388");
+  pango_assert_cmpstr (string, ==, "#000000c81388");
 
-  g_free (string);
+  pb_free (string);
 }
 
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/color/parse", test_color);
-  g_test_add_func ("/color/copy", test_color_copy);
-  g_test_add_func ("/color/serialize", test_color_serialize);
+  pango_test_add_func ("/color/parse", test_color);
+  pango_test_add_func ("/color/copy", test_color_copy);
+  pango_test_add_func ("/color/serialize", test_color_serialize);
 
-  return g_test_run ();
+  return pango_test_run ();
 }

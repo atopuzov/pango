@@ -12,8 +12,18 @@ test_env = environment()
 test_env.set('srcdir', meson.current_source_dir())
 test_env.set('G_TEST_SRCDIR', meson.current_source_dir())
 test_env.set('G_TEST_BUILDDIR', meson.current_build_dir())
+test_env.set('PANGO_TEST_SRCDIR', meson.current_source_dir())
+test_env.set('PANGO_TEST_BUILDDIR', meson.current_build_dir())
 test_env.set('LC_ALL', 'en_US.UTF-8')
 test_env.set('FONTCONFIG_FILE', '/etc/fonts/fonts.conf')
+
+# The test harness. It uses the base layer, which libpango exports.
+pango_test_lib = static_library('pango-test', 'pango-test.c',
+                                dependencies: [ libpango_dep, harfbuzz_dep ],
+                                include_directories: [ root_inc, pango_inc ],
+                                c_args: common_cflags + test_cflags)
+pango_test_dep = declare_dependency(link_with: pango_test_lib,
+                                    include_directories: [ pango_inc ])
 
 tests = [
   [ 'test-coverage' ],
@@ -173,7 +183,7 @@ test('test-unicode-equiv', test_unicode_equiv,
 foreach t: tests
   name = t[0]
   src = t.get(1, [ '@0@.c'.format(name) ])
-  deps = t.get(2, [ libpango_dep ]) + [ glib_dep, gobject_dep ]
+  deps = t.get(2, [ libpango_dep ]) + [ glib_dep, gobject_dep, pango_test_dep ]
 
   bin = executable(name, src,
                    dependencies: deps,
