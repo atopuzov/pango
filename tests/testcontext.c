@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 #include <pango/pangocairo.h>
 
@@ -33,16 +33,16 @@ test_list_families (void)
   context = pango_context_new ();
 
   pango_context_list_families (context, &families, &n_families);
-  g_assert_null (families);
-  g_assert_cmpint (n_families, ==, 0);
+  pango_assert_null (families);
+  pango_assert_cmpint (n_families, ==, 0);
 
   pango_context_set_font_map (context, pango_cairo_font_map_get_default ());
 
   pango_context_list_families (context, &families, &n_families);
-  g_assert_nonnull (families);
-  g_assert_cmpint (n_families, >, 0);
+  pango_assert_nonnull (families);
+  pango_assert_cmpint (n_families, >, 0);
 
-  g_free (families);
+  pb_free (families);
 
   pango_object_unref (context);
 }
@@ -55,10 +55,10 @@ test_set_language (void)
   context = pango_context_new ();
 
   pango_context_set_language (context, pango_language_from_string ("de-de"));
-  g_assert_true (pango_context_get_language (context) == pango_language_from_string ("de-de"));
+  pango_assert_true (pango_context_get_language (context) == pango_language_from_string ("de-de"));
 
   pango_context_set_language (context, NULL);
-  g_assert_null (pango_context_get_language (context));
+  pango_assert_null (pango_context_get_language (context));
 
   pango_object_unref (context);
 }
@@ -71,10 +71,10 @@ test_set_base_dir (void)
   context = pango_context_new ();
 
   pango_context_set_base_dir (context, PANGO_DIRECTION_RTL);
-  g_assert_true (pango_context_get_base_dir (context) == PANGO_DIRECTION_RTL);
+  pango_assert_true (pango_context_get_base_dir (context) == PANGO_DIRECTION_RTL);
 
   pango_context_set_base_dir (context, PANGO_DIRECTION_WEAK_LTR);
-  g_assert_true (pango_context_get_base_dir (context) == PANGO_DIRECTION_WEAK_LTR);
+  pango_assert_true (pango_context_get_base_dir (context) == PANGO_DIRECTION_WEAK_LTR);
 
   pango_object_unref (context);
 }
@@ -87,12 +87,12 @@ test_set_base_gravity (void)
   context = pango_context_new ();
 
   pango_context_set_base_gravity (context, PANGO_GRAVITY_SOUTH);
-  g_assert_true (pango_context_get_base_gravity (context) == PANGO_GRAVITY_SOUTH);
-  g_assert_true (pango_context_get_gravity (context) == PANGO_GRAVITY_SOUTH);
+  pango_assert_true (pango_context_get_base_gravity (context) == PANGO_GRAVITY_SOUTH);
+  pango_assert_true (pango_context_get_gravity (context) == PANGO_GRAVITY_SOUTH);
 
   pango_context_set_base_gravity (context, PANGO_GRAVITY_AUTO);
-  g_assert_true (pango_context_get_base_gravity (context) == PANGO_GRAVITY_AUTO);
-  g_assert_true (pango_context_get_gravity (context) == PANGO_GRAVITY_SOUTH);
+  pango_assert_true (pango_context_get_base_gravity (context) == PANGO_GRAVITY_AUTO);
+  pango_assert_true (pango_context_get_gravity (context) == PANGO_GRAVITY_SOUTH);
 
   pango_object_unref (context);
 }
@@ -105,10 +105,10 @@ test_set_gravity_hint (void)
   context = pango_context_new ();
 
   pango_context_set_gravity_hint (context, PANGO_GRAVITY_HINT_NATURAL);
-  g_assert_true (pango_context_get_gravity_hint (context) == PANGO_GRAVITY_HINT_NATURAL);
+  pango_assert_true (pango_context_get_gravity_hint (context) == PANGO_GRAVITY_HINT_NATURAL);
 
   pango_context_set_gravity_hint (context, PANGO_GRAVITY_HINT_STRONG);
-  g_assert_true (pango_context_get_gravity_hint (context) == PANGO_GRAVITY_HINT_STRONG);
+  pango_assert_true (pango_context_get_gravity_hint (context) == PANGO_GRAVITY_HINT_STRONG);
 
   pango_object_unref (context);
 }
@@ -121,10 +121,10 @@ test_set_round_glyph_positions (void)
   context = pango_context_new ();
 
   pango_context_set_round_glyph_positions (context, true);
-  g_assert_true (pango_context_get_round_glyph_positions (context));
+  pango_assert_true (pango_context_get_round_glyph_positions (context));
 
   pango_context_set_round_glyph_positions (context, false);
-  g_assert_false (pango_context_get_round_glyph_positions (context));
+  pango_assert_false (pango_context_get_round_glyph_positions (context));
 
   pango_object_unref (context);
 }
@@ -132,14 +132,14 @@ test_set_round_glyph_positions (void)
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
-  g_test_add_func ("/context/list-families", test_list_families);
-  g_test_add_func ("/context/set-language", test_set_language);
-  g_test_add_func ("/context/set-base-dir", test_set_base_dir);
-  g_test_add_func ("/context/set-base-gravity", test_set_base_gravity);
-  g_test_add_func ("/context/set-gravity-hint", test_set_gravity_hint);
-  g_test_add_func ("/context/set-round-glyph-positions", test_set_round_glyph_positions);
+  pango_test_add_func ("/context/list-families", test_list_families);
+  pango_test_add_func ("/context/set-language", test_set_language);
+  pango_test_add_func ("/context/set-base-dir", test_set_base_dir);
+  pango_test_add_func ("/context/set-base-gravity", test_set_base_gravity);
+  pango_test_add_func ("/context/set-gravity-hint", test_set_gravity_hint);
+  pango_test_add_func ("/context/set-round-glyph-positions", test_set_round_glyph_positions);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
