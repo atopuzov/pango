@@ -17,6 +17,7 @@
 
 #pragma once
 
+#include <limits.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdbool.h>
@@ -29,6 +30,7 @@
 #include <pango/pango.h>
 
 #include "pango-base-private.h"
+#include "pango-unicode-private.h"
 
 #ifdef __cplusplus
 extern "C" {
