@@ -341,6 +341,14 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   calls it. `libpango` exports no data symbol now (checked with `nm` on macOS). NOT verified with
   MSVC. The UCRT64 build has a harmless GCC warning for `%zu` (`PB_SIZE_FORMAT`): the format
   checker of GCC does not know it for the Windows printf, and the UCRT runtime does.
+- Sixth run on GitHub: MSVC (x64 and x86) now compiles and links everything. `meson install` stopped:
+  `File 'subprojects/freetype/freetype.lib' could not be found` (the FreeType wrap with
+  `default_library=both` on MSVC). The MSVC targets now build without FreeType and FontConfig
+  (`-Dfreetype=disabled -Dfontconfig=disabled -Dcairo:freetype=disabled -Dcairo:fontconfig=disabled
+  -Dharfbuzz:freetype=disabled`), so the MSVC archive has no `libpangoft2`. The Win32 and
+  DirectWrite backends do not need them. The option names were checked with a mingw `meson setup`.
+  The MSVC tests have not run yet. In this run no macOS job (not even iOS) has a log, and the
+  release has the 7 other archives.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
