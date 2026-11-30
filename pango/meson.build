@@ -19,6 +19,7 @@ pango_sources = [
   'pango-language.c',
   'pango-layout.c',
   'pango-markup.c',
+  'pango-markup-parser.c',
   'pango-matrix.c',
   'pango-renderer.c',
   'pango-script.c',

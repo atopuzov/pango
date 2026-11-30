@@ -440,7 +440,8 @@ PB_PRIVATE const char *pb_intern_static_string     (const char *string);
 /* Error domains and codes that the base layer uses. */
 enum {
   PANGO_ERROR_DOMAIN_FILE = 1,
-  PANGO_ERROR_DOMAIN_CONVERT
+  PANGO_ERROR_DOMAIN_CONVERT,
+  PANGO_ERROR_DOMAIN_MARKUP
 };
 
 enum {

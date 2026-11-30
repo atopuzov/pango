@@ -108,6 +108,18 @@ test('test-base', test_base,
      suite: 'pango',
      protocol: 'tap')
 
+test_markup_parser = executable('test-markup-parser',
+                                [ 'test-markup-parser.c', '../pango/pango-markup-parser.c',
+                                  '../pango/pango-base.c', '../pango/pango-unicode.c' ],
+                                dependencies: [ glib_dep, gobject_dep, harfbuzz_dep ],
+                                include_directories: [ root_inc, pango_inc ],
+                                c_args: common_cflags + test_cflags)
+test('test-markup-parser', test_markup_parser,
+     args: ['-k', '--tap'],
+     env: test_env,
+     suite: 'pango',
+     protocol: 'tap')
+
 test_env_de = environment()
 test_env_de.set('srcdir', meson.current_source_dir())
 test_env_de.set('G_TEST_SRCDIR', meson.current_source_dir())
