@@ -19,7 +19,7 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "pango-test.h"
 #include <pango/pango.h>
 
 static void
@@ -28,31 +28,41 @@ test_language_to_string (void)
   PangoLanguage *lang;
 
   lang = pango_language_from_string ("ja-jp");
-  g_assert_cmpstr (pango_language_to_string (lang), ==, "ja-jp");
-  g_assert_cmpstr ((pango_language_to_string) (lang), ==, "ja-jp");
+  pango_assert_cmpstr (pango_language_to_string (lang), ==, "ja-jp");
+  pango_assert_cmpstr ((pango_language_to_string) (lang), ==, "ja-jp");
+}
+
+static const char *self_path;
+
+/* The test runs in a child process, because the language list is
+ * computed once for each process. The child prints "ok". */
+static void
+test_language_env_child (void)
+{
+  PangoLanguage **preferred;
+
+  setenv ("PANGO_LANGUAGE", "de:ja", true);
+  setenv ("LANGUAGE", "fr", true);
+
+  preferred = pango_language_get_preferred ();
+  pango_assert_nonnull (preferred);
+  pango_assert_true (preferred[0] == pango_language_from_string ("de"));
+  pango_assert_true (preferred[1] == pango_language_from_string ("ja"));
+  pango_assert_null (preferred[2]);
+
+  printf ("ok\n");
 }
 
 static void
 test_language_env (void)
 {
-  if (g_test_subprocess ())
-    {
-      PangoLanguage **preferred;
+  const char *argv[] = { self_path, "--language-env-child", NULL };
+  char *output;
 
-      g_setenv ("PANGO_LANGUAGE", "de:ja", true);
-      g_setenv ("LANGUAGE", "fr", true);
-
-      preferred = pango_language_get_preferred ();
-      g_assert_nonnull (preferred);
-      g_assert_true (preferred[0] == pango_language_from_string ("de"));
-      g_assert_true (preferred[1] == pango_language_from_string ("ja"));
-      g_assert_null (preferred[2]);
-
-      return;
-    }
-
-  g_test_trap_subprocess (NULL, 0, 0);
-  g_test_trap_assert_passed ();
+  output = pango_test_run_command (argv, NULL);
+  pango_assert_nonnull (output);
+  pango_assert_cmpstr (output, ==, "ok\n");
+  pb_free (output);
 }
 
 static void
@@ -61,21 +71,29 @@ test_set_default (void)
   PangoLanguage *before = pango_language_get_default ();
 
   pango_language_set_default ("de-CH");
-  g_assert_true (pango_language_get_default () == pango_language_from_string ("de-ch"));
+  pango_assert_true (pango_language_get_default () == pango_language_from_string ("de-ch"));
   pango_language_set_default ("fr");
-  g_assert_true (pango_language_get_default () == pango_language_from_string ("fr"));
+  pango_assert_true (pango_language_get_default () == pango_language_from_string ("fr"));
   pango_language_set_default (NULL);
-  g_assert_true (pango_language_get_default () == before);
+  pango_assert_true (pango_language_get_default () == before);
 }
 
 int
 main (int argc, char *argv[])
 {
-  g_test_init (&argc, &argv, NULL);
+  self_path = argv[0];
 
-  g_test_add_func ("/language/to-string", test_language_to_string);
-  g_test_add_func ("/language/language-env", test_language_env);
-  g_test_add_func ("/language/set-default", test_set_default);
+  if (argc > 1 && strcmp (argv[1], "--language-env-child") == 0)
+    {
+      test_language_env_child ();
+      return 0;
+    }
 
-  return g_test_run ();
+  pango_test_init (&argc, &argv);
+
+  pango_test_add_func ("/language/to-string", test_language_to_string);
+  pango_test_add_func ("/language/language-env", test_language_env);
+  pango_test_add_func ("/language/set-default", test_set_default);
+
+  return pango_test_run ();
 }

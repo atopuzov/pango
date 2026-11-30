@@ -1,4 +1,4 @@
-#include <glib.h>
+#include "pango-test.h"
 #include <stdlib.h>
 #include <string.h>
 #include <pango/pango.h>
@@ -11,7 +11,8 @@ const char *text = "Hamburgerfonts\nวิวิวิวิวิวิ\nبهد
 int num_iters = 50;
 int num_threads = 5;
 
-GMutex mutex;
+PbMutex mutex;
+static PbAsyncQueue *done_queue;
 
 static cairo_surface_t *
 create_surface (void)
@@ -54,8 +55,8 @@ thread_func (void * data)
 
   layout = create_layout (cr);
 
-  g_mutex_lock (&mutex);
-  g_mutex_unlock (&mutex);
+  pb_mutex_lock (&mutex);
+  pb_mutex_unlock (&mutex);
 
   for (i = 0; i < num_iters; i++)
     draw (cr, layout, i);
@@ -64,37 +65,38 @@ thread_func (void * data)
 
   cairo_destroy (cr);
 
+  pb_async_queue_push (done_queue, data);
+
   return 0;
 }
 
 static void
 pangocairo_threads (void)
 {
-  GPtrArray *threads = g_ptr_array_new ();
-  GPtrArray *surfaces = g_ptr_array_new ();
+    PbPtrArray *surfaces = pb_ptr_array_new ();
   int i;
 
-  g_mutex_lock (&mutex);
+  done_queue = pb_async_queue_new ();
+  pb_mutex_lock (&mutex);
 
   for (i = 0; i < num_threads; i++)
     {
       char buf[10];
       cairo_surface_t *surface = create_surface ();
-      g_ptr_array_add (surfaces, surface);
-      g_snprintf (buf, sizeof (buf), "%d", i);
-      g_ptr_array_add (threads,
-		       g_thread_new (buf,
-				     thread_func,
-				     surface));
+      pb_ptr_array_add (surfaces, surface);
+      pb_snprintf (buf, sizeof (buf), "%d", i);
+      pb_thread_unref (pb_thread_new (buf, thread_func, surface));
     }
 
   /* Let them loose! */
-  g_mutex_unlock (&mutex);
+  pb_mutex_unlock (&mutex);
 
+  /* Wait until every thread has finished. */
   for (i = 0; i < num_threads; i++)
-    g_thread_join (g_ptr_array_index (threads, i));
+    pb_async_queue_pop (done_queue);
 
-  g_ptr_array_unref (threads);
+  pb_async_queue_unref (done_queue);
+  done_queue = NULL;
 
   /* Now, draw a reference image and check results. */
   {
@@ -111,18 +113,18 @@ pangocairo_threads (void)
 
     /* cairo_surface_write_to_png (ref_surface, "test-pangocairo-threads-reference.png"); */
 
-    g_assert_cmpint (WIDTH, ==, cairo_format_stride_for_width (CAIRO_FORMAT_A8, WIDTH));
+    pango_assert_cmpint (WIDTH, ==, cairo_format_stride_for_width (CAIRO_FORMAT_A8, WIDTH));
 
     for (i = 0; i < num_threads; i++)
       {
-	cairo_surface_t *surface = g_ptr_array_index (surfaces, i);
+	cairo_surface_t *surface = pb_ptr_array_index (surfaces, i);
 	unsigned char *data = cairo_image_surface_get_data (surface);
 	if (memcmp (ref_data, data, len))
 	  {
-	    g_test_message ("image for thread %d different from reference image", i);
+	    pango_test_message ("image for thread %d different from reference image", i);
 	    cairo_surface_write_to_png (ref_surface, "test-pangocairo-threads-reference.png");
 	    cairo_surface_write_to_png (surface, "test-pangocairo-threads-failed.png");
-	    g_test_fail ();
+	    pango_test_fail ();
             break;
 	  }
 	cairo_surface_destroy (surface);
@@ -131,7 +133,7 @@ pangocairo_threads (void)
     cairo_surface_destroy (ref_surface);
   }
 
-  g_ptr_array_unref (surfaces);
+  pb_ptr_array_unref (surfaces);
 
   pango_cairo_font_map_set_default (NULL);
 
@@ -140,14 +142,14 @@ pangocairo_threads (void)
 int
 main (int argc, char **argv)
 {
-  g_test_init (&argc, &argv, NULL);
+  pango_test_init (&argc, &argv);
 
   if (argc > 1)
     num_threads = atoi (argv[1]);
   if (argc > 2)
     num_iters = atoi (argv[2]);
 
-  g_test_add_func ("/pangocairo/threads", pangocairo_threads);
+  pango_test_add_func ("/pangocairo/threads", pangocairo_threads);
 
-  return g_test_run ();
+  return pango_test_run ();
 }
