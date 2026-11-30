@@ -48,6 +48,7 @@ test_all_code_points (void)
       CHECK ("iswide", ch, (int) pb_unichar_iswide (ch), (int) g_unichar_iswide (ch), "%d");
       CHECK ("iszerowidth", ch, (int) pb_unichar_iszerowidth (ch), (int) g_unichar_iszerowidth (ch), "%d");
       CHECK ("isalnum", ch, (int) pb_unichar_isalnum (ch), (int) g_unichar_isalnum (ch), "%d");
+      CHECK ("isalpha", ch, (int) pb_unichar_isalpha (ch), (int) g_unichar_isalpha (ch), "%d");
       CHECK ("islower", ch, (int) pb_unichar_islower (ch), (int) g_unichar_islower (ch), "%d");
       CHECK ("toupper", ch, pb_unichar_toupper (ch), g_unichar_toupper (ch), "%04X");
       CHECK ("tolower", ch, pb_unichar_tolower (ch), g_unichar_tolower (ch), "%04X");

@@ -307,6 +307,7 @@ PB_PRIVATE bool                pb_unichar_decompose   (uint32_t ch, uint32_t *a,
 PB_PRIVATE bool                pb_unichar_iswide      (uint32_t ch);
 PB_PRIVATE bool                pb_unichar_iszerowidth (uint32_t ch);
 PB_PRIVATE bool                pb_unichar_isalnum     (uint32_t ch);
+PB_PRIVATE bool                pb_unichar_isalpha     (uint32_t ch);
 PB_PRIVATE bool                pb_unichar_islower     (uint32_t ch);
 
 PB_PRIVATE uint32_t            pb_unichar_toupper     (uint32_t ch);

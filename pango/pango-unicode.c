@@ -193,6 +193,12 @@ pb_unichar_isalnum (uint32_t ch)
 }
 
 bool
+pb_unichar_isalpha (uint32_t ch)
+{
+  return IS_ALPHA_TYPE (pb_unichar_type (ch));
+}
+
+bool
 pb_unichar_islower (uint32_t ch)
 {
   return pb_unichar_type (ch) == PB_UNICODE_LOWERCASE_LETTER;
