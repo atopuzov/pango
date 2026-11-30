@@ -75,6 +75,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-object-private.h"
 #include "pango-glyph.h"                /* For pango_shape() */
 #include "pango-break.h"
 #include "pango-item-private.h"
@@ -146,7 +147,7 @@ struct _PangoLayoutLinePrivate
 
 struct _PangoLayoutClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
 
 };
@@ -201,9 +202,9 @@ static void pango_layout_get_empty_extents_and_height_at_index (PangoLayout    *
                                                                 gboolean        apply_line_height,
                                                                 int            *height);
 
-static void pango_layout_finalize    (GObject          *object);
+static void pango_layout_finalize    (PangoObject          *object);
 
-G_DEFINE_TYPE (PangoLayout, pango_layout, G_TYPE_OBJECT)
+PANGO_DEFINE_TYPE (PangoLayout, pango_layout, PANGO_TYPE_OBJECT)
 
 static void
 pango_layout_init (PangoLayout *layout)
@@ -242,13 +243,13 @@ pango_layout_init (PangoLayout *layout)
 static void
 pango_layout_class_init (PangoLayoutClass *klass)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (klass);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (klass);
 
   object_class->finalize = pango_layout_finalize;
 }
 
 static void
-pango_layout_finalize (GObject *object)
+pango_layout_finalize (PangoObject *object)
 {
   PangoLayout *layout;
 
@@ -258,7 +259,7 @@ pango_layout_finalize (GObject *object)
   pb_free (layout->log_attrs);
 
   if (layout->context)
-    g_object_unref (layout->context);
+    pango_object_unref (layout->context);
 
   if (layout->attrs)
     pango_attr_list_unref (layout->attrs);
@@ -271,7 +272,7 @@ pango_layout_finalize (GObject *object)
   if (layout->tabs)
     pango_tab_array_free (layout->tabs);
 
-  G_OBJECT_CLASS (pango_layout_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_layout_parent_class)->finalize (object);
 }
 
 /**
@@ -290,11 +291,11 @@ pango_layout_new (PangoContext *context)
 
   pb_return_val_if_fail (context != NULL, NULL);
 
-  layout = g_object_new (PANGO_TYPE_LAYOUT, NULL);
+  layout = pango_object_new (PANGO_TYPE_LAYOUT);
 
   layout->context = context;
   layout->context_serial = pango_context_get_serial (context);
-  g_object_ref (context);
+  pango_object_ref (context);
 
   return layout;
 }
@@ -5335,7 +5336,7 @@ pango_layout_check_lines (PangoLayout *layout)
 
   state.disable_reuse = FALSE;
 #ifdef PANGO_LAYOUT_VERIFY_REUSE
-  state.disable_reuse = g_object_get_data (G_OBJECT (layout), "pango-no-reuse") != NULL;
+  state.disable_reuse = pango_object_get_data (PANGO_OBJECT (layout), "pango-no-reuse") != NULL;
 #endif
   state.log_widths = NULL;
   state.num_log_widths = 0;
@@ -5530,9 +5531,7 @@ pango_layout_line_unref (PangoLayoutLine *line)
     }
 }
 
-G_DEFINE_BOXED_TYPE (PangoLayoutLine, pango_layout_line,
-                     pango_layout_line_ref,
-                     pango_layout_line_unref);
+;
 
 /**
  * pango_layout_line_get_start_index:
@@ -6077,7 +6076,7 @@ pango_layout_get_empty_extents_and_height_at_index (PangoLayout    *layout,
               logical_rect->y = 0;
               logical_rect->height = 0;
             }
-          g_object_unref (font);
+          pango_object_unref (font);
         }
       else
         {
@@ -7651,7 +7650,7 @@ pango_layout_iter_copy (PangoLayoutIter *iter)
 
   new = pb_new (PangoLayoutIter, 1);
 
-  new->layout = g_object_ref (iter->layout);
+  new->layout = pango_object_ref (iter->layout);
   new->line_list_link = iter->line_list_link;
   new->line = iter->line;
   pango_layout_line_ref (new->line);
@@ -7687,9 +7686,7 @@ pango_layout_iter_copy (PangoLayoutIter *iter)
   return new;
 }
 
-G_DEFINE_BOXED_TYPE (PangoLayoutIter, pango_layout_iter,
-                     pango_layout_iter_copy,
-                     pango_layout_iter_free);
+;
 
 /**
  * pango_layout_get_iter:
@@ -7721,7 +7718,7 @@ _pango_layout_get_iter (PangoLayout    *layout,
 
   pb_return_if_fail (PANGO_IS_LAYOUT (layout));
 
-  iter->layout = g_object_ref (layout);
+  iter->layout = pango_object_ref (layout);
 
   pango_layout_check_lines (layout);
 
@@ -7773,7 +7770,7 @@ _pango_layout_iter_destroy (PangoLayoutIter *iter)
 
   pb_free (iter->line_extents);
   pango_layout_line_unref (iter->line);
-  g_object_unref (iter->layout);
+  pango_object_unref (iter->layout);
 }
 
 /**

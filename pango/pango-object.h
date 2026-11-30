@@ -66,6 +66,14 @@ typedef const PangoTypeInfo *PangoType;
  */
 #define PANGO_TYPE_FLAG_ABSTRACT (1u << 0)
 
+/**
+ * PANGO_TYPE_FLAG_INTERFACE:
+ *
+ * The flag for a type that is an interface. Such a type has no class and
+ * no instances. A type implements it with an interface entry.
+ */
+#define PANGO_TYPE_FLAG_INTERFACE (1u << 1)
+
 /* The entry of an interface in the description of a type. The interface
  * is a struct of functions that is part of the class struct of the type
  * that implements it: offset is the position of the struct in the class
@@ -158,6 +166,53 @@ void          pango_object_add_weak_pointer    (PangoObject *object, void **weak
 PANGO_AVAILABLE_IN_ALL
 void          pango_object_remove_weak_pointer (PangoObject *object, void **weak_pointer_location);
 
+/**
+ * pango_object_clear:
+ * @pp: the address of a pointer to an object
+ *
+ * Sets the pointer to %NULL and unrefs the object that it pointed to.
+ */
+#define pango_object_clear(pp)                                \
+  do {                                                        \
+    __typeof__ (*(pp)) _pb_o = *(pp);                         \
+    if (_pb_o)                                                \
+      {                                                       \
+        *(pp) = NULL;                                         \
+        pango_object_unref (_pb_o);                           \
+      }                                                       \
+  } while (0)
+
+/**
+ * pango_object_set:
+ * @pp: the address of a pointer to an object
+ * @new_object: (nullable): the new object
+ *
+ * Sets the pointer to the new object. Takes a reference on the new object
+ * and unrefs the old one.
+ */
+#define pango_object_set(pp, new_object)                      \
+  do {                                                        \
+    __typeof__ (*(pp)) _pb_new = (new_object);                \
+    __typeof__ (*(pp)) _pb_old = *(pp);                       \
+    if (_pb_new != _pb_old)                                   \
+      {                                                       \
+        if (_pb_new)                                          \
+          pango_object_ref (_pb_new);                         \
+        *(pp) = _pb_new;                                      \
+        if (_pb_old)                                          \
+          pango_object_unref (_pb_old);                       \
+      }                                                       \
+  } while (0)
+
+/* Data on objects, with string keys. */
+PANGO_AVAILABLE_IN_ALL
+void *        pango_object_get_data      (PangoObject *object, const char *key);
+PANGO_AVAILABLE_IN_ALL
+void          pango_object_set_data      (PangoObject *object, const char *key, void *data);
+PANGO_AVAILABLE_IN_ALL
+void          pango_object_set_data_full (PangoObject *object, const char *key, void *data,
+                                          PangoDestroyNotify destroy);
+
 /* The functions that the macros below use. */
 PANGO_AVAILABLE_IN_ALL
 PangoType     pango_type_register_static (PangoTypeInfo *info);
@@ -231,6 +286,21 @@ static PangoTypeInfo type_name##_type_info = {                                  
   #TypeName, type_name##_parent_type, sizeof (TypeName##Class), sizeof (TypeName),               \
   (PRIVATE_SIZE), type_name##_class_init_wrapper, type_name##_instance_init_wrapper,             \
   (FLAGS), (INTERFACES), NULL, NULL, 0, 0                                                        \
+};                                                                                               \
+PangoType                                                                                        \
+type_name##_get_type (void)                                                                      \
+{                                                                                                \
+  return pango_type_register_static (&type_name##_type_info);                                    \
+}
+
+/* The type of an interface. Use it for a type that has only a name and
+ * is implemented by other types.
+ */
+#define PANGO_DEFINE_INTERFACE(TypeName, type_name)                                              \
+static PangoType type_name##_no_parent (void) { return NULL; }                                   \
+static PangoTypeInfo type_name##_type_info = {                                                   \
+  #TypeName, type_name##_no_parent, 0, 0, 0, NULL, NULL,                                         \
+  PANGO_TYPE_FLAG_ABSTRACT | PANGO_TYPE_FLAG_INTERFACE, NULL, NULL, NULL, 0, 0                   \
 };                                                                                               \
 PangoType                                                                                        \
 type_name##_get_type (void)                                                                      \

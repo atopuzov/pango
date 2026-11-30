@@ -242,10 +242,10 @@ test_layout_iter (void)
       iter_cluster_test (layout);
     }
 
-  g_object_unref (layout);
-  g_object_unref (context);
+  pango_object_unref (layout);
+  pango_object_unref (context);
   pango_font_description_free (font_desc);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -306,10 +306,10 @@ test_glyphitem_iter (void)
     }
   }
 
-  g_object_unref (layout);
-  g_object_unref (context);
+  pango_object_unref (layout);
+  pango_object_unref (context);
   pango_font_description_free (font_desc);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 int

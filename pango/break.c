@@ -2624,7 +2624,7 @@ pango_attr_break (const char    *text,
       start->is_cursor_position |= attr_before.is_cursor_position;
     }
 
-  pb_slist_free_full (attributes, (GDestroyNotify)pango_attribute_destroy);
+  pb_slist_free_full (attributes, (PangoDestroyNotify)pango_attribute_destroy);
 }
 
 /**

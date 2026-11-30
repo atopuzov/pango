@@ -32,9 +32,9 @@
 
 typedef struct _PangoCairoRendererClass PangoCairoRendererClass;
 
-#define PANGO_CAIRO_RENDERER_CLASS(klass)    (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CAIRO_RENDERER, PangoCairoRendererClass))
-#define PANGO_IS_CAIRO_RENDERER_CLASS(klass) (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_CAIRO_RENDERER))
-#define PANGO_CAIRO_RENDERER_GET_CLASS(obj)  (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_CAIRO_RENDERER, PangoCairoRendererClass))
+#define PANGO_CAIRO_RENDERER_CLASS(klass)    (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CAIRO_RENDERER, PangoCairoRendererClass))
+#define PANGO_IS_CAIRO_RENDERER_CLASS(klass) (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_CAIRO_RENDERER))
+#define PANGO_CAIRO_RENDERER_GET_CLASS(obj)  (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoCairoRendererClass))
 
 struct _PangoCairoRenderer
 {
@@ -55,7 +55,7 @@ struct _PangoCairoRendererClass
   PangoRendererClass parent_class;
 };
 
-G_DEFINE_TYPE (PangoCairoRenderer, pango_cairo_renderer, PANGO_TYPE_RENDERER)
+PANGO_DEFINE_TYPE (PangoCairoRenderer, pango_cairo_renderer, PANGO_TYPE_RENDERER)
 
 static void
 set_color (PangoCairoRenderer *crenderer,
@@ -1055,7 +1055,7 @@ acquire_renderer (void)
     {
       if (PB_UNLIKELY (!cached_renderer))
         {
-	  cached_renderer = g_object_new (PANGO_TYPE_CAIRO_RENDERER, NULL);
+	  cached_renderer = pango_object_new (PANGO_TYPE_CAIRO_RENDERER);
 	  cached_renderer->is_cached_renderer = TRUE;
 	}
 
@@ -1063,7 +1063,7 @@ acquire_renderer (void)
     }
   else
     {
-      renderer = g_object_new (PANGO_TYPE_CAIRO_RENDERER, NULL);
+      renderer = pango_object_new (PANGO_TYPE_CAIRO_RENDERER);
     }
 
   pango_renderer_set_components (PANGO_RENDERER (renderer), PANGO_RENDER_COMPONENT_ALL);
@@ -1085,7 +1085,7 @@ release_renderer (PangoCairoRenderer *renderer)
       PB_UNLOCK (cached_renderer);
     }
   else
-    g_object_unref (renderer);
+    pango_object_unref (renderer);
 }
 
 static void

@@ -26,11 +26,11 @@
 G_BEGIN_DECLS
 
 #define PANGO_TYPE_RENDERER            (pango_renderer_get_type())
-#define PANGO_RENDERER(object)         (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_RENDERER, PangoRenderer))
-#define PANGO_IS_RENDERER(object)      (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_RENDERER))
-#define PANGO_RENDERER_CLASS(klass)    (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_RENDERER, PangoRendererClass))
-#define PANGO_IS_RENDERER_CLASS(klass) (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_RENDERER))
-#define PANGO_RENDERER_GET_CLASS(obj)  (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_RENDERER, PangoRendererClass))
+#define PANGO_RENDERER(object)         (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_RENDERER, PangoRenderer))
+#define PANGO_IS_RENDERER(object)      (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_RENDERER))
+#define PANGO_RENDERER_CLASS(klass)    (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_RENDERER, PangoRendererClass))
+#define PANGO_IS_RENDERER_CLASS(klass) (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_RENDERER))
+#define PANGO_RENDERER_GET_CLASS(obj)  (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoRendererClass))
 
 typedef struct _PangoRenderer        PangoRenderer;
 typedef struct _PangoRendererClass   PangoRendererClass;
@@ -77,7 +77,7 @@ typedef enum
 struct _PangoRenderer
 {
   /*< private >*/
-  GObject parent_instance;
+  PangoObject parent_instance;
 
   PangoUnderline underline;
   gboolean strikethrough;
@@ -137,7 +137,7 @@ struct _PangoRenderer
 struct _PangoRendererClass
 {
   /*< private >*/
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /* vtable - not signals */
   /*< public >*/
@@ -201,7 +201,7 @@ struct _PangoRendererClass
 };
 
 PANGO_AVAILABLE_IN_1_8
-GType pango_renderer_get_type            (void);
+PangoType pango_renderer_get_type            (void);
 
 PANGO_AVAILABLE_IN_1_8
 void pango_renderer_draw_layout          (PangoRenderer    *renderer,
@@ -335,7 +335,7 @@ PANGO_AVAILABLE_IN_1_58
 PangoRenderComponent  pango_renderer_get_components (PangoRenderer         *renderer);
 
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoRenderer, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoRenderer, pango_object_unref)
 
 G_END_DECLS
 

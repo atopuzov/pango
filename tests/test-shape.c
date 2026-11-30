@@ -191,8 +191,8 @@ test_file (const gchar *filename, GString *string)
 
   pango_attr_list_unref (itemize_attrs);
   pango_attr_list_unref (shape_attrs);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 
   for (l = items; l; l = l->next)
     {
@@ -335,7 +335,7 @@ test_file (const gchar *filename, GString *string)
   g_string_free (s8, TRUE);
   g_string_free (s9, TRUE);
 
-  g_list_free_full (items, (GDestroyNotify)pango_item_free);
+  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
   g_free (contents);
   g_free (text);
 

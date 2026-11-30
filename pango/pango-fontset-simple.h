@@ -40,15 +40,15 @@ G_BEGIN_DECLS
  * the array of fonts that make up the fontset.
  */
 #define PANGO_TYPE_FONTSET_SIMPLE       (pango_fontset_simple_get_type ())
-#define PANGO_FONTSET_SIMPLE(object)    (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONTSET_SIMPLE, PangoFontsetSimple))
-#define PANGO_IS_FONTSET_SIMPLE(object) (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONTSET_SIMPLE))
+#define PANGO_FONTSET_SIMPLE(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONTSET_SIMPLE, PangoFontsetSimple))
+#define PANGO_IS_FONTSET_SIMPLE(object) (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONTSET_SIMPLE))
 
 typedef struct _PangoFontsetSimple  PangoFontsetSimple;
 typedef struct _PangoFontsetSimpleClass  PangoFontsetSimpleClass;
 
 
 PANGO_AVAILABLE_IN_ALL
-GType                   pango_fontset_simple_get_type (void);
+PangoType                   pango_fontset_simple_get_type (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoFontsetSimple *    pango_fontset_simple_new    (PangoLanguage      *language);
@@ -58,7 +58,7 @@ void                    pango_fontset_simple_append (PangoFontsetSimple *fontset
 PANGO_AVAILABLE_IN_ALL
 int                     pango_fontset_simple_size   (PangoFontsetSimple *fontset);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontsetSimple, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontsetSimple, pango_object_unref)
 
 G_END_DECLS
 

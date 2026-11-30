@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-object-private.h"
 
 #include "pangocairo.h"
 #include "pangocairo-private.h"
@@ -41,7 +42,7 @@ struct _PangoCairoContextInfo
 
   PangoCairoShapeRendererFunc shape_renderer_func;
   gpointer                    shape_renderer_data;
-  GDestroyNotify              shape_renderer_notify;
+  PangoDestroyNotify              shape_renderer_notify;
 };
 
 static void
@@ -71,15 +72,15 @@ get_context_info (PangoContext *context,
     context_info_quark = pb_quark_from_static_string ("pango-cairo-context-info");
 
 retry:
-  info = g_object_get_qdata (G_OBJECT (context), context_info_quark);
+  info = pb_object_get_qdata (PANGO_OBJECT (context), context_info_quark);
 
   if (PB_UNLIKELY (!info) && create)
     {
       info = pb_new0 (PangoCairoContextInfo, 1);
       info->dpi = -1.0;
 
-      if (!g_object_replace_qdata (G_OBJECT (context), context_info_quark, NULL,
-                                   info, (GDestroyNotify)free_context_info,
+      if (!pb_object_replace_qdata (PANGO_OBJECT (context), context_info_quark, NULL,
+                                   info, (PangoDestroyNotify)free_context_info,
                                    NULL))
         {
           free_context_info (info);
@@ -362,7 +363,7 @@ void
 pango_cairo_context_set_shape_renderer (PangoContext                *context,
 					PangoCairoShapeRendererFunc  func,
 					gpointer                     data,
-					GDestroyNotify               dnotify)
+					PangoDestroyNotify               dnotify)
 {
   PangoCairoContextInfo *info;
 
@@ -487,7 +488,7 @@ pango_cairo_create_layout (cairo_t *cr)
 
   context = pango_cairo_create_context (cr);
   layout = pango_layout_new (context);
-  g_object_unref (context);
+  pango_object_unref (context);
 
   return layout;
 }

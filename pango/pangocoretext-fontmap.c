@@ -37,15 +37,15 @@ typedef struct _FontHashKey      FontHashKey;
 typedef struct _PangoCoreTextFontset PangoCoreTextFontset;
 
 #define PANGO_TYPE_CORE_TEXT_FAMILY              (pango_core_text_family_get_type ())
-#define PANGO_CORE_TEXT_FAMILY(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FAMILY, PangoCoreTextFamily))
-#define PANGO_IS_CORE_TEXT_FAMILY(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FAMILY))
-#define PANGO_CORE_TEXT_FAMILY_CLASS(klass)     (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_CORE_TEXT_FAMILY, PangoCoreTextFamilyClass))
-#define PANGO_IS_CORE_TEXT_FAMILY_CLASS(klass)  (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_CORE_TEXT_FAMILY))
-#define PANGO_CORE_TEXT_FAMILY_GET_CLASS(object) (G_TYPE_INSTANCE_GET_CLASS((object), PANGO_CORE_TEXT_FAMILY, PangoCoreTextFamilyClass))
+#define PANGO_CORE_TEXT_FAMILY(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FAMILY, PangoCoreTextFamily))
+#define PANGO_IS_CORE_TEXT_FAMILY(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FAMILY))
+#define PANGO_CORE_TEXT_FAMILY_CLASS(klass)     (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_CORE_TEXT_FAMILY, PangoCoreTextFamilyClass))
+#define PANGO_IS_CORE_TEXT_FAMILY_CLASS(klass)  (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_CORE_TEXT_FAMILY))
+#define PANGO_CORE_TEXT_FAMILY_GET_CLASS(object) (PANGO_TYPE_INSTANCE_GET_CLASS ((object), PangoCoreTextFamilyClass))
 
 #define PANGO_TYPE_CORE_TEXT_FONTSET           (pango_core_text_fontset_get_type ())
-#define PANGO_CORE_TEXT_FONTSET(object)        (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FONTSET, PangoCoreTextFontset))
-#define PANGO_IS_CORE_TEXT_FONTSET(object)     (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FONTSET))
+#define PANGO_CORE_TEXT_FONTSET(object)        (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FONTSET, PangoCoreTextFontset))
+#define PANGO_IS_CORE_TEXT_FONTSET(object)     (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FONTSET))
 
 
 struct _PangoCoreTextFamily
@@ -69,11 +69,11 @@ struct _PangoCoreTextFamilyClass
 typedef struct _PangoCoreTextFamilyClass PangoCoreTextFamilyClass;
 
 #define PANGO_TYPE_CORE_TEXT_FACE              (pango_core_text_face_get_type ())
-#define PANGO_CORE_TEXT_FACE(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FACE, PangoCoreTextFace))
-#define PANGO_IS_CORE_TEXT_FACE(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FACE))
-#define PANGO_CORE_TEXT_FACE_CLASS(klass)       (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_CORE_TEXT_FACE, PangoCoreTextFaceClass))
-#define PANGO_IS_CORE_TEXT_FACE_CLASS(klass)    (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_CORE_TEXT_FACE))
-#define PANGO_CORE_TEXT_FACE_GET_CLASS(object) (G_TYPE_INSTANCE_GET_CLASS((object), PANGO_CORE_TEXT_FACE, PangoCoreTextFaceClass))
+#define PANGO_CORE_TEXT_FACE(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FACE, PangoCoreTextFace))
+#define PANGO_IS_CORE_TEXT_FACE(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FACE))
+#define PANGO_CORE_TEXT_FACE_CLASS(klass)       (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_CORE_TEXT_FACE, PangoCoreTextFaceClass))
+#define PANGO_IS_CORE_TEXT_FACE_CLASS(klass)    (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_CORE_TEXT_FACE))
+#define PANGO_CORE_TEXT_FACE_GET_CLASS(object) (PANGO_TYPE_INSTANCE_GET_CLASS ((object), PangoCoreTextFaceClass))
 
 struct _PangoCoreTextFace
 {
@@ -97,9 +97,9 @@ struct _PangoCoreTextFaceClass
 
 typedef struct _PangoCoreTextFaceClass PangoCoreTextFaceClass;
 
-static GType pango_core_text_family_get_type (void);
-static GType pango_core_text_face_get_type (void);
-static GType pango_core_text_fontset_get_type (void);
+static PangoType pango_core_text_family_get_type (void);
+static PangoType pango_core_text_face_get_type (void);
+static PangoType pango_core_text_fontset_get_type (void);
 
 static PangoCoreTextFontset    *pango_core_text_fontset_new     (PangoCoreTextFontsetKey    *key,
                                                                  const PangoFontDescription *description);
@@ -492,7 +492,7 @@ pango_core_text_face_copy (const PangoCoreTextFace *old)
 {
   PangoCoreTextFace *face;
 
-  face = g_object_new (PANGO_TYPE_CORE_TEXT_FACE, NULL);
+  face = pango_object_new (PANGO_TYPE_CORE_TEXT_FACE);
   face->family = old->family;
   face->ctfontdescriptor = CFRetain (old->ctfontdescriptor);
   face->style_name = pb_strdup (old->style_name);
@@ -507,8 +507,7 @@ pango_core_text_face_copy (const PangoCoreTextFace *old)
 static inline PangoCoreTextFace *
 pango_core_text_face_from_ct_font_descriptor (CTFontDescriptorRef desc)
 {
-  PangoCoreTextFace *face = g_object_new (PANGO_TYPE_CORE_TEXT_FACE,
-                                          NULL);
+  PangoCoreTextFace *face = pango_object_new (PANGO_TYPE_CORE_TEXT_FACE);
 
   face->synthetic_italic = FALSE;
   face->synthetic_small_caps = FALSE;
@@ -553,7 +552,7 @@ pango_core_text_face_list_sizes (PangoFontFace  *face,
     *sizes = NULL;
 }
 
-G_DEFINE_TYPE (PangoCoreTextFace, pango_core_text_face, PANGO_TYPE_FONT_FACE);
+PANGO_DEFINE_TYPE (PangoCoreTextFace, pango_core_text_face, PANGO_TYPE_FONT_FACE);
 
 static void
 pango_core_text_face_init (PangoCoreTextFace *face)
@@ -562,14 +561,14 @@ pango_core_text_face_init (PangoCoreTextFace *face)
 }
 
 static void
-pango_core_text_face_finalize (GObject *object)
+pango_core_text_face_finalize (PangoObject *object)
 {
   PangoCoreTextFace *ctface = PANGO_CORE_TEXT_FACE (object);
 
   pb_free (ctface->style_name);
   CFRelease (ctface->ctfontdescriptor);
 
-  G_OBJECT_CLASS (pango_core_text_face_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_core_text_face_parent_class)->finalize (object);
 }
 
 static gboolean
@@ -591,7 +590,7 @@ pango_core_text_face_get_family (PangoFontFace *face)
 static void
 pango_core_text_face_class_init (PangoCoreTextFaceClass *klass)
 {
-  GObjectClass *object_class = (GObjectClass *)klass;
+  PangoObjectClass *object_class = (PangoObjectClass *)klass;
   PangoFontFaceClass *pfclass = PANGO_FONT_FACE_CLASS(klass);
 
   object_class->finalize = pango_core_text_face_finalize;
@@ -811,10 +810,10 @@ pango_core_text_family_is_variable (PangoFontFamily *family)
   return ctfamily->is_variable;
 }
 
-G_DEFINE_TYPE (PangoCoreTextFamily, pango_core_text_family, PANGO_TYPE_FONT_FAMILY);
+PANGO_DEFINE_TYPE (PangoCoreTextFamily, pango_core_text_family, PANGO_TYPE_FONT_FAMILY);
 
 static void
-pango_core_text_family_finalize (GObject *object)
+pango_core_text_family_finalize (PangoObject *object)
 {
   PangoCoreTextFamily *family = PANGO_CORE_TEXT_FAMILY (object);
   int i;
@@ -824,19 +823,19 @@ pango_core_text_family_finalize (GObject *object)
   if (family->n_faces != -1)
     {
       for (i = 0; i < family->n_faces; i++)
-        g_object_unref (family->faces[i]);
+        pango_object_unref (family->faces[i]);
 
       pb_free (family->faces);
     }
 
-  G_OBJECT_CLASS (pango_core_text_family_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_core_text_family_parent_class)->finalize (object);
 }
 
 
 static void
 pango_core_text_family_class_init (PangoCoreTextFamilyClass *klass)
 {
-  GObjectClass *object_class = (GObjectClass *)klass;
+  PangoObjectClass *object_class = (PangoObjectClass *)klass;
   PangoFontFamilyClass *pfclass = PANGO_FONT_FAMILY_CLASS(klass);
 
   object_class->finalize = pango_core_text_family_finalize;
@@ -860,10 +859,10 @@ static void pango_core_text_font_map_class_init (PangoCoreTextFontMapClass *clas
 static void pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap);
 
 
-G_DEFINE_TYPE (PangoCoreTextFontMap, pango_core_text_font_map, PANGO_TYPE_FONT_MAP);
+PANGO_DEFINE_TYPE (PangoCoreTextFontMap, pango_core_text_font_map, PANGO_TYPE_FONT_MAP);
 
 static void
-pango_core_text_font_map_finalize (GObject *object)
+pango_core_text_font_map_finalize (PangoObject *object)
 {
   PangoCoreTextFontMap *fontmap = PANGO_CORE_TEXT_FONT_MAP (object);
 
@@ -871,7 +870,7 @@ pango_core_text_font_map_finalize (GObject *object)
   pb_hash_table_destroy (fontmap->font_hash);
   pb_hash_table_destroy (fontmap->families);
 
-  G_OBJECT_CLASS (pango_core_text_font_map_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_core_text_font_map_parent_class)->finalize (object);
 }
 
 /* Fowler / Noll / Vo (FNV) Hash (http://www.isthe.com/chongo/tech/comp/fnv/)
@@ -1309,7 +1308,7 @@ pango_core_text_font_map_new_font_from_key (PangoCoreTextFontMap *fontmap,
 
   font = pb_hash_table_lookup (fontmap->font_hash, key);
   if (font)
-    return g_object_ref (font);
+    return pango_object_ref (font);
 
   font = PANGO_CORE_TEXT_FONT_MAP_GET_CLASS (fontmap)->create_font (fontmap, key);
 
@@ -1318,7 +1317,7 @@ pango_core_text_font_map_new_font_from_key (PangoCoreTextFontMap *fontmap,
 
   pango_core_text_font_map_add (fontmap, key, font);
 
-  return g_object_ref (font);
+  return pango_object_ref (font);
 }
 
 static PangoCoreTextFont *
@@ -1421,9 +1420,9 @@ pango_core_text_font_map_load_font (PangoFontMap               *fontmap,
       pango_fontset_foreach (fontset, get_first_font, &font);
 
       if (font)
-        g_object_ref (font);
+        pango_object_ref (font);
 
-      g_object_unref (fontset);
+      pango_object_unref (fontset);
     }
 
   return font;
@@ -1577,7 +1576,7 @@ pango_core_text_font_map_load_fontset (PangoFontMap               *fontmap,
   /* Cannot use pango_core_text_fontset_key_free() here */
   pango_font_description_free (key.desc);
 
-  return g_object_ref (PANGO_FONTSET (fontset));
+  return pango_object_ref (PANGO_FONTSET (fontset));
 }
 
 static void
@@ -1590,18 +1589,18 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
 
   ctfontmap->serial = 1;
   ctfontmap->families = pb_hash_table_new_full (pb_str_hash, pb_str_equal,
-                                               pb_free, g_object_unref);
+                                               pb_free, pango_object_unref);
 
 
   ctfontmap->font_hash = pb_hash_table_new_full ((PbHashFunc)pango_core_text_font_key_hash,
                                                 (PbEqualFunc)pango_core_text_font_key_equal,
-                                                (GDestroyNotify)pango_core_text_font_key_free,
+                                                (PangoDestroyNotify)pango_core_text_font_key_free,
                                                 NULL);
 
   ctfontmap->fontset_hash = pb_hash_table_new_full ((PbHashFunc)pango_core_text_fontset_key_hash,
                                                    (PbEqualFunc)pango_core_text_fontset_key_equal,
                                                    NULL,
-                                                   (GDestroyNotify)g_object_unref);
+                                                   (PangoDestroyNotify)pango_object_unref);
 
   collection = CTFontCollectionCreateFromAvailableFonts (0);
   ctfaces = CTFontCollectionCreateMatchingFontDescriptors (collection);
@@ -1625,7 +1624,7 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
       family = pb_hash_table_lookup (ctfontmap->families, family_name);
       if (!family)
         {
-          family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
+          family = pango_object_new (PANGO_TYPE_CORE_TEXT_FAMILY);
           pb_hash_table_insert (ctfontmap->families, pb_strdup (family_name),
                                family);
 
@@ -1658,7 +1657,7 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
 
   for (int i = 0; i <  PB_N_ELEMENTS(aliases); i++)
   {
-    family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
+    family = pango_object_new (PANGO_TYPE_CORE_TEXT_FAMILY);
     family->family_name = pb_strdup (aliases[i]);
     if (pb_ascii_strcasecmp (family->family_name, "Monospace") == 0)
       family->is_monospace = TRUE;
@@ -1669,7 +1668,7 @@ pango_core_text_font_map_init (PangoCoreTextFontMap *ctfontmap)
    * set from CTFontCollectionCreateFromAvailableFonts. If it's not
    * included in the families fontset it can't be used to render text.
    */
-  family = g_object_new (PANGO_TYPE_CORE_TEXT_FAMILY, NULL);
+  family = pango_object_new (PANGO_TYPE_CORE_TEXT_FAMILY);
   family->family_name = pb_strdup (".AppleSystemUIFont");
     pb_hash_table_insert (ctfontmap->families,
                          pb_utf8_casefold (family->family_name, -1), family);
@@ -1720,9 +1719,9 @@ pango_core_text_font_map_reload_font (PangoFontMap *fontmap,
 static void
 pango_core_text_font_map_class_init (PangoCoreTextFontMapClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontMapClass *fontmap_class = PANGO_FONT_MAP_CLASS (class);
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   object_class->finalize = pango_core_text_font_map_finalize;
 
@@ -1733,7 +1732,7 @@ pango_core_text_font_map_class_init (PangoCoreTextFontMapClass *class)
   fontmap_class->changed = pango_core_text_font_map_changed;
   fontmap_class->get_face = pango_core_text_font_map_get_face;
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (class);
 
   pclass->reload_font = pango_core_text_font_map_reload_font;
 }
@@ -1742,7 +1741,7 @@ pango_core_text_font_map_class_init (PangoCoreTextFontMapClass *class)
  * PangoCoreTextFontSet
  */
 
-static void              pango_core_text_fontset_finalize     (GObject                   *object);
+static void              pango_core_text_fontset_finalize     (PangoObject                   *object);
 static void              pango_core_text_fontset_init         (PangoCoreTextFontset      *fontset);
 static PangoLanguage *   pango_core_text_fontset_get_language (PangoFontset              *fontset);
 static  PangoFont *      pango_core_text_fontset_get_font     (PangoFontset              *fontset,
@@ -1773,7 +1772,7 @@ struct _PangoCoreTextFontsetClass
 
 typedef struct _PangoCoreTextFontsetClass PangoCoreTextFontsetClass;
 
-G_DEFINE_TYPE (PangoCoreTextFontset,
+PANGO_DEFINE_TYPE (PangoCoreTextFontset,
                pango_core_text_fontset,
                PANGO_TYPE_FONTSET);
 
@@ -1789,7 +1788,7 @@ pango_core_text_fontset_new (PangoCoreTextFontsetKey    *key,
   gchar *name;
   int i;
 
-  fontset = g_object_new (PANGO_TYPE_CORE_TEXT_FONTSET, NULL);
+  fontset = pango_object_new (PANGO_TYPE_CORE_TEXT_FONTSET);
   family = pango_font_description_get_family (description);
   family_names = pb_strsplit (family ? family : "", ",", -1);
 
@@ -1828,7 +1827,7 @@ pango_core_text_fontset_new (PangoCoreTextFontsetKey    *key,
 
   if (!best_font)
     {
-      g_object_unref (fontset);
+      pango_object_unref (fontset);
       return NULL;
     }
 
@@ -1911,7 +1910,7 @@ pango_core_text_fontset_get_font_at (PangoCoreTextFontset *ctfontset,
 static void
 pango_core_text_fontset_class_init (PangoCoreTextFontsetClass *klass)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (klass);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (klass);
   PangoFontsetClass *fontset_class = PANGO_FONTSET_CLASS (klass);
 
   object_class->finalize = pango_core_text_fontset_finalize;
@@ -1932,7 +1931,7 @@ pango_core_text_fontset_init (PangoCoreTextFontset *ctfontset)
 }
 
 static void
-pango_core_text_fontset_finalize (GObject *object)
+pango_core_text_fontset_finalize (PangoObject *object)
 {
   PangoCoreTextFontset *ctfontset = PANGO_CORE_TEXT_FONTSET (object);
   unsigned int i;
@@ -1941,7 +1940,7 @@ pango_core_text_fontset_finalize (GObject *object)
     {
       PangoFont *font = pb_ptr_array_index (ctfontset->fonts, i);
       if (font)
-        g_object_unref (font);
+        pango_object_unref (font);
     }
   pb_ptr_array_free (ctfontset->fonts, TRUE);
 
@@ -1949,7 +1948,7 @@ pango_core_text_fontset_finalize (GObject *object)
     {
       PangoCoverage *coverage = pb_ptr_array_index (ctfontset->coverages, i);
       if (coverage)
-        g_object_unref (coverage);
+        pango_object_unref (coverage);
     }
   pb_ptr_array_free (ctfontset->coverages, TRUE);
 
@@ -1961,7 +1960,7 @@ pango_core_text_fontset_finalize (GObject *object)
   if (ctfontset->key)
     pango_core_text_fontset_key_free (ctfontset->key);
 
-  G_OBJECT_CLASS (pango_core_text_fontset_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_core_text_fontset_parent_class)->finalize (object);
 }
 
 static PangoCoreTextFontsetKey *
@@ -2021,7 +2020,7 @@ pango_core_text_fontset_get_font (PangoFontset *fontset,
     return NULL;
 
   font = pb_ptr_array_index (ctfontset->fonts, result);
-  return g_object_ref (font);
+  return pango_object_ref (font);
 }
 
 static void

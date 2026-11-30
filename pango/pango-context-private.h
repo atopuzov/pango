@@ -28,7 +28,7 @@ G_BEGIN_DECLS
 
 struct _PangoContext
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
   guint serial;
   guint fontmap_serial;
 

@@ -143,9 +143,7 @@ pango_language_free (PangoLanguage *language PB_UNUSED)
  * `PangoLanguage` pointers can be efficiently
  * copied and compared with each other.
  */
-G_DEFINE_BOXED_TYPE (PangoLanguage, pango_language,
-                     pango_language_copy,
-                     pango_language_free);
+;
 
 /**
  * _pango_get_lc_ctype:

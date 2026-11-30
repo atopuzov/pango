@@ -17,7 +17,7 @@ generate_font_map (void)
   gsize len;
   char *conf;
 
-  map = g_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP, NULL);
+  map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 
   config = FcConfigCreate ();
 
@@ -83,8 +83,8 @@ list_fonts (PangoFontMap *fontmap, const char *contents)
 
   pango_fontset_foreach (fonts, append_one, str);
 
-  g_object_unref (fonts);
-  g_object_unref (context);
+  pango_object_unref (fonts);
+  pango_object_unref (context);
   pango_font_description_free (desc);
 
   g_free (s);
@@ -109,7 +109,7 @@ test_fontset (gconstpointer d)
   if (!PANGO_IS_FC_FONT_MAP (fontmap))
     {
       g_test_skip ("Not an fc fontmap. Skipping...");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -121,7 +121,7 @@ test_fontset (gconstpointer d)
       g_test_skip (msg);
       g_free (msg);
       g_free (old_locale);
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -158,7 +158,7 @@ test_fontset (gconstpointer d)
     }
 
   g_free (diff);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -181,7 +181,7 @@ generate_expected_output (const char *path)
 
   g_free (s);
   g_free (contents);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 int

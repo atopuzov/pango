@@ -233,7 +233,7 @@ assert_attributes (GSList     *attrs,
         g_assert_not_reached ();
     }
 
-  g_slist_free_full (attrs2, (GDestroyNotify)pango_attribute_destroy);
+  g_slist_free_full (attrs2, (PangoDestroyNotify)pango_attribute_destroy);
   pango_attr_list_unref (list2);
 }
 
@@ -252,7 +252,7 @@ assert_attr_list_order (PangoAttrList *list)
       start = attr->start_index;
     }
 
-  g_slist_free_full (attrs, (GDestroyNotify) pango_attribute_destroy);
+  g_slist_free_full (attrs, (PangoDestroyNotify) pango_attribute_destroy);
 }
 
 static void
@@ -284,7 +284,7 @@ assert_attr_iterator (PangoAttrIterator *iter,
 
   attrs = pango_attr_iterator_get_attrs (iter);
   assert_attributes (attrs, expected);
-  g_slist_free_full (attrs, (GDestroyNotify)pango_attribute_destroy);
+  g_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
 }
 
 static PangoAttribute *
@@ -944,7 +944,7 @@ test_iter_get_font (void)
   g_assert_null (lang);
   assert_attributes (attrs, "20 -1 rise 100\n"
                             "20 -1 fallback false\n");
-  g_slist_free_full (attrs, (GDestroyNotify)pango_attribute_destroy);
+  g_slist_free_full (attrs, (PangoDestroyNotify)pango_attribute_destroy);
 
   pango_font_description_free (desc);
   pango_font_description_free (desc2);

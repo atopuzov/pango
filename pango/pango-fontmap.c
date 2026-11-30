@@ -49,19 +49,18 @@ static gboolean pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
                                                    const char    *filename,
                                                    PangoError       **error);
 
-G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoFontMap, pango_font_map, G_TYPE_OBJECT,
-                                  g_type_add_class_private (g_define_type_id, sizeof (PangoFontMapClassPrivate)))
+PANGO_DEFINE_ABSTRACT_TYPE (PangoFontMap, pango_font_map, PANGO_TYPE_OBJECT)
 
 static void
 pango_font_map_class_init (PangoFontMapClass *class)
 {
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   class->load_fontset = pango_font_map_real_load_fontset;
   class->get_family = pango_font_map_real_get_family;
   class->changed = pango_font_map_real_changed;
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (class);
 
   pclass->reload_font = pango_font_map_real_reload_font;
   pclass->add_font_file = pango_font_map_real_add_font_file;
@@ -87,7 +86,7 @@ pango_font_map_init (PangoFontMap *fontmap PB_UNUSED)
  * gtk_widget_get_pango_context(). Use those instead.
  *
  * Return value: (transfer full): the newly allocated `PangoContext`,
- *   which should be freed with g_object_unref().
+ *   which should be freed with pango_object_unref().
  *
  * Since: 1.22
  */
@@ -433,7 +432,7 @@ pango_font_map_real_reload_font (PangoFontMap *fontmap,
 
   scaled = pango_font_map_load_font (fontmap, context, desc);
 
-  g_clear_object (&freeme);
+  pango_object_clear (&freeme);
 
   pango_font_description_free (desc);
 
@@ -468,15 +467,14 @@ pango_font_map_reload_font (PangoFontMap *fontmap,
                             PangoContext *context,
                             const char   *variations)
 {
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   pb_return_val_if_fail (PANGO_IS_FONT (font), NULL);
   pb_return_val_if_fail (fontmap == pango_font_get_font_map (font), NULL);
   pb_return_val_if_fail (scale > 0, NULL);
   pb_return_val_if_fail (context == NULL || PANGO_IS_CONTEXT (context), NULL);
 
-  pclass = g_type_class_get_private ((GTypeClass *) PANGO_FONT_MAP_GET_CLASS (fontmap),
-                                     PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (PANGO_FONT_MAP_GET_CLASS (fontmap));
 
   return pclass->reload_font (fontmap, font, scale, context, variations);
 }
@@ -488,7 +486,7 @@ pango_font_map_real_add_font_file (PangoFontMap  *fontmap,
 {
   pb_set_error (error, PANGO_ERROR_DOMAIN_FILE, PANGO_FILE_ERROR_NOT_SUPPORTED,
                "Adding font files not supported for %s",
-               G_OBJECT_TYPE_NAME (fontmap));
+               pango_type_name (pango_object_get_type_of (fontmap)));
 
   return FALSE;
 }
@@ -514,13 +512,12 @@ pango_font_map_add_font_file (PangoFontMap  *fontmap,
                               const char    *filename,
                               PangoError       **error)
 {
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   pb_return_val_if_fail (PANGO_IS_FONT_MAP (fontmap), FALSE);
   pb_return_val_if_fail (filename != NULL, FALSE);
 
-  pclass = g_type_class_get_private ((GTypeClass *) PANGO_FONT_MAP_GET_CLASS (fontmap),
-                                     PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (PANGO_FONT_MAP_GET_CLASS (fontmap));
 
   return pclass->add_font_file (fontmap, filename, error);
 }

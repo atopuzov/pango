@@ -229,12 +229,12 @@ test_file (const gchar *filename, GString *string)
   g_string_free (s6, TRUE);
   g_string_free (s7, TRUE);
 
-  g_list_free_full (items, (GDestroyNotify)pango_item_free);
+  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
   pango_attr_list_unref (attrs);
   g_free (text);
   g_free (contents);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static gchar *
@@ -293,8 +293,8 @@ test_itemize (gconstpointer d)
         }
     }
   g_free (families);
-  g_clear_object (&context);
-  g_clear_object (&fontmap);
+  pango_object_clear (&context);
+  pango_object_clear (&fontmap);
 
   if (!found_cantarell)
     {

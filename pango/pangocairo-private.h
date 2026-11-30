@@ -29,14 +29,12 @@
 G_BEGIN_DECLS
 
 
-#define PANGO_CAIRO_FONT_MAP_GET_IFACE(obj)  (G_TYPE_INSTANCE_GET_INTERFACE ((obj), PANGO_TYPE_CAIRO_FONT_MAP, PangoCairoFontMapIface))
+#define PANGO_CAIRO_FONT_MAP_GET_IFACE(obj)  ((const PangoCairoFontMapIface *) pango_object_get_iface ((obj), PANGO_TYPE_CAIRO_FONT_MAP))
 
 typedef struct _PangoCairoFontMapIface PangoCairoFontMapIface;
 
 struct _PangoCairoFontMapIface
 {
-  GTypeInterface g_iface;
-
   void           (*set_resolution) (PangoCairoFontMap *fontmap,
 				    double             dpi);
   double         (*get_resolution) (PangoCairoFontMap *fontmap);
@@ -45,7 +43,7 @@ struct _PangoCairoFontMapIface
 };
 
 
-#define PANGO_CAIRO_FONT_GET_IFACE(obj) (G_TYPE_INSTANCE_GET_INTERFACE ((obj), PANGO_TYPE_CAIRO_FONT, PangoCairoFontIface))
+#define PANGO_CAIRO_FONT_GET_IFACE(obj) ((const PangoCairoFontIface *) pango_object_get_iface ((obj), PANGO_TYPE_CAIRO_FONT))
 
 typedef struct _PangoCairoFontIface                  PangoCairoFontIface;
 typedef struct _PangoCairoFontPrivate                PangoCairoFontPrivate;
@@ -97,8 +95,6 @@ struct _PangoCairoFontPrivate
 
 struct _PangoCairoFontIface
 {
-  GTypeInterface g_iface;
-
   cairo_font_face_t *(*create_font_face) (PangoCairoFont *cfont);
   PangoFontMetrics *(*create_base_metrics_for_context) (PangoCairoFont *cfont,
 							PangoContext   *context);
@@ -133,13 +129,13 @@ void _pango_cairo_font_private_get_glyph_extents (PangoCairoFontPrivate *cf_priv
 						  PangoRectangle        *logical_rect);
 
 #define PANGO_TYPE_CAIRO_RENDERER            (pango_cairo_renderer_get_type())
-#define PANGO_CAIRO_RENDERER(object)         (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_RENDERER, PangoCairoRenderer))
-#define PANGO_IS_CAIRO_RENDERER(object)      (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_RENDERER))
+#define PANGO_CAIRO_RENDERER(object)         (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_RENDERER, PangoCairoRenderer))
+#define PANGO_IS_CAIRO_RENDERER(object)      (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_RENDERER))
 
 typedef struct _PangoCairoRenderer PangoCairoRenderer;
 
 _PANGO_EXTERN
-GType pango_cairo_renderer_get_type    (void);
+PangoType pango_cairo_renderer_get_type    (void);
 
 
 const cairo_font_options_t *_pango_cairo_context_get_merged_font_options (PangoContext *context);

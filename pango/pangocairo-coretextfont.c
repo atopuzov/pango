@@ -44,6 +44,7 @@ struct _PangoCairoCoreTextFont
 struct _PangoCairoCoreTextFontClass
 {
   PangoCoreTextFontClass parent_class;
+  PangoCairoFontIface cairo_iface;
 };
 
 
@@ -60,8 +61,12 @@ cairo_font_iface_init (PangoCairoFontIface *iface)
   iface->cf_priv_offset = PB_STRUCT_OFFSET (PangoCairoCoreTextFont, cf_priv);
 }
 
-G_DEFINE_TYPE_WITH_CODE (PangoCairoCoreTextFont, pango_cairo_core_text_font, PANGO_TYPE_CORE_TEXT_FONT,
-                         G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT, cairo_font_iface_init))
+static const PangoInterfaceEntry pango_cairo_core_text_font_ifaces[] = {
+  PANGO_INTERFACE_ENTRY (pango_cairo_font_get_type, PangoCairoCoreTextFontClass, cairo_iface, cairo_font_iface_init),
+  PANGO_INTERFACE_ENTRIES_END
+};
+
+PANGO_DEFINE_TYPE_WITH_IFACES (PangoCairoCoreTextFont, pango_cairo_core_text_font, PANGO_TYPE_CORE_TEXT_FONT, pango_cairo_core_text_font_ifaces)
 
 /* we want get_glyph_extents extremely fast, so we use a small wrapper here
  * to avoid having to lookup the interface data like we do for get_metrics
@@ -135,19 +140,19 @@ pango_cairo_core_text_font_describe_absolute (PangoFont *font)
 }
 
 static void
-pango_cairo_core_text_font_finalize (GObject *object)
+pango_cairo_core_text_font_finalize (PangoObject *object)
 {
   PangoCairoCoreTextFont *cafont = (PangoCairoCoreTextFont *) object;
 
   _pango_cairo_font_private_finalize (&cafont->cf_priv);
 
-  G_OBJECT_CLASS (pango_cairo_core_text_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_cairo_core_text_font_parent_class)->finalize (object);
 }
 
 static void
 pango_cairo_core_text_font_class_init (PangoCairoCoreTextFontClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontClass *font_class = PANGO_FONT_CLASS (class);
 
   object_class->finalize = pango_cairo_core_text_font_finalize;
@@ -301,7 +306,7 @@ _pango_cairo_core_text_font_new (PangoCairoCoreTextFontMap *cafontmap,
       CFRelease (variations_dict);
     }
 
-  cafont = g_object_new (PANGO_TYPE_CAIRO_CORE_TEXT_FONT, NULL);
+  cafont = pango_object_new (PANGO_TYPE_CAIRO_CORE_TEXT_FONT);
   cfont = PANGO_CORE_TEXT_FONT (cafont);
 
   cafont->abs_size = pango_core_text_font_key_get_size (key);

@@ -108,10 +108,6 @@ struct _PangoItem
   PangoAnalysis analysis;
 };
 
-#define PANGO_TYPE_ITEM (pango_item_get_type ())
-
-PANGO_AVAILABLE_IN_ALL
-GType                   pango_item_get_type          (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoItem *             pango_item_new               (void);

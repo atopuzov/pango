@@ -199,14 +199,14 @@ test_serialize_font (void)
     g_assert_cmpint (memcmp (d1, d2, len1), ==, 0);
   }
 
-  g_object_unref (font);
-  g_object_unref (font2);
+  pango_object_unref (font);
+  pango_object_unref (font2);
   pango_font_description_free (desc);
 
   hb_blob_destroy (bytes);
   hb_blob_destroy (bytes2);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -247,10 +247,10 @@ test_serialize_layout_minimal (void)
 
   hb_blob_destroy (out_bytes);
 
-  g_object_unref (layout);
+  pango_object_unref (layout);
   hb_blob_destroy (bytes);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -346,9 +346,9 @@ test_serialize_layout_valid (void)
   hb_blob_destroy (out_bytes);
   hb_blob_destroy (bytes);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -384,10 +384,10 @@ test_serialize_layout_context (void)
   g_assert_true (pango_context_get_language (context) == pango_language_from_string ("de-de"));
   g_assert_false (pango_context_get_round_glyph_positions (context));
 
-  g_object_unref (layout);
+  pango_object_unref (layout);
   hb_blob_destroy (bytes);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -467,8 +467,8 @@ test_serialize_layout_invalid (void)
        g_clear_error (&error);
     }
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -497,9 +497,9 @@ test_serialize_shape_flags (void)
 
   hb_blob_destroy (bytes);
   pango_font_description_free (font);
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static PangoFontMap *
@@ -514,7 +514,7 @@ generate_font_map (void)
 
   dir = g_test_build_filename (G_TEST_DIST, "fonts", NULL);
 
-  map = g_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP, NULL);
+  map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 
   config = FcConfigCreate ();
 

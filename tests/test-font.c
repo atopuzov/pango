@@ -296,16 +296,16 @@ test_features_and_variants (void)
   PangoFontDescription *desc3a;
 
   fontmap = get_font_map_with_cantarell ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_skip ("CoreText cannot load the bundled Cantarell font");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     {
       g_test_incomplete ("Small Caps support needs to be added to PangoCairoWin32FontMap");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
   context = pango_font_map_create_context (fontmap);
@@ -330,16 +330,16 @@ test_features_and_variants (void)
   pango_font_description_free (desc2a);
   pango_font_description_free (desc3a);
 
-  g_object_unref (font1);
-  g_object_unref (font2);
-  g_object_unref (font3);
+  pango_object_unref (font1);
+  pango_object_unref (font2);
+  pango_object_unref (font3);
 
   pango_font_description_free (desc1);
   pango_font_description_free (desc2);
   pango_font_description_free (desc3);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Check that other features don't interfere with variants either,
@@ -361,16 +361,16 @@ test_features_and_variants2 (void)
   PangoFontDescription *desc3a;
 
   fontmap = get_font_map_with_cantarell ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_skip ("CoreText cannot load the bundled Cantarell font");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     {
       g_test_incomplete ("Small Caps support needs to be added to PangoCairoWin32FontMap");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
   context = pango_font_map_create_context (fontmap);
@@ -395,16 +395,16 @@ test_features_and_variants2 (void)
   pango_font_description_free (desc2a);
   pango_font_description_free (desc3a);
 
-  g_object_unref (font1);
-  g_object_unref (font2);
-  g_object_unref (font3);
+  pango_object_unref (font1);
+  pango_object_unref (font2);
+  pango_object_unref (font3);
 
   pango_font_description_free (desc1);
   pango_font_description_free (desc2);
   pango_font_description_free (desc3);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -419,7 +419,7 @@ test_metrics (void)
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     desc = pango_font_description_from_string ("Verdana 11");
   else
     desc = pango_font_description_from_string ("Cantarell 11");
@@ -448,8 +448,8 @@ test_metrics (void)
   pango_font_metrics_unref (metrics);
   g_free (str);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -482,9 +482,9 @@ test_extents (void)
   g_assert_cmpint (log.height, >=, 0);
 
   pango_glyph_string_free (glyphs);
-  g_list_free_full (items, (GDestroyNotify)pango_item_free);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -540,12 +540,12 @@ test_enumerate (void)
     }
   g_assert_true (found_face);
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
   g_free (faces);
   g_free (families);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -571,10 +571,10 @@ test_roundtrip_plain (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -602,10 +602,10 @@ test_roundtrip_absolute (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -631,10 +631,10 @@ test_roundtrip_variations (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -648,12 +648,12 @@ test_roundtrip_small_caps (void)
   guint num = 0;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0 ||
-      strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0 ||
+      strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     {
       g_test_incomplete_printf ("Small Caps support needs to be added to %s",
-                                G_OBJECT_TYPE_NAME (fontmap));
-      g_object_unref (fontmap);
+                                pango_type_name (pango_object_get_type_of (fontmap)));
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -677,11 +677,11 @@ test_roundtrip_small_caps (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -695,12 +695,12 @@ test_roundtrip_all_small_caps (void)
   guint num = 0;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0 ||
-      strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0 ||
+      strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     {
       g_test_incomplete_printf ("Small Caps support needs to be added to %s",
-                                G_OBJECT_TYPE_NAME (fontmap));
-      g_object_unref (fontmap);
+                                pango_type_name (pango_object_get_type_of (fontmap)));
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -726,11 +726,11 @@ test_roundtrip_all_small_caps (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -744,12 +744,12 @@ test_roundtrip_unicase (void)
   guint num = 0;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0 ||
-      strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0 ||
+      strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     {
       g_test_incomplete_printf ("Small Caps support needs to be added to %s",
-                                G_OBJECT_TYPE_NAME (fontmap));
-      g_object_unref (fontmap);
+                                pango_type_name (pango_object_get_type_of (fontmap)));
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -773,11 +773,11 @@ test_roundtrip_unicase (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -806,10 +806,10 @@ test_roundtrip_emoji (void)
   g_assert_true (pango_font_description_equal (desc2, desc));
 
   pango_font_description_free (desc2);
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -827,7 +827,7 @@ test_font_models (void)
 
   for (int i = 0; i < n_listed; i++)
     {
-      GObject *obj = (GObject *) families[i];
+      PangoObject *obj = (PangoObject *) families[i];
       PangoFontFace **faces;
       int n_faces;
 
@@ -850,7 +850,7 @@ test_font_models (void)
 
       for (int j = 0; j < n_faces; j++)
         {
-          GObject *obj2 = (GObject *) faces[j];
+          PangoObject *obj2 = (PangoObject *) faces[j];
           int *sizes;
           int n_sizes;
 
@@ -887,7 +887,7 @@ test_font_models (void)
     }
 
   g_free (families);
-  g_object_unref (map);
+  pango_object_unref (map);
 }
 
 static void
@@ -1024,8 +1024,8 @@ test_font_scale (void)
 
       pango_font_description_free (desc);
       cairo_font_options_destroy (options);
-      g_object_unref (context);
-      g_object_unref (fontmap);
+      pango_object_unref (context);
+      pango_object_unref (fontmap);
 
       return;
     }
@@ -1053,7 +1053,7 @@ test_font_scale (void)
   cairo_scaled_font_get_font_options (sf, options2);
   g_assert_true (cairo_font_options_equal (options, options2));
 
-  g_object_unref (scaled_font);
+  pango_object_unref (scaled_font);
   pango_font_description_free (scaled_desc);
   g_free (str);
 
@@ -1079,14 +1079,14 @@ test_font_scale (void)
   cairo_font_options_destroy (options);
   cairo_font_options_destroy (options2);
 
-  g_object_unref (scaled_font);
+  pango_object_unref (scaled_font);
   pango_font_description_free (scaled_desc);
   g_free (str);
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -1122,8 +1122,8 @@ test_font_scale_variations (void)
 
       pango_font_description_free (desc);
       cairo_font_options_destroy (options);
-      g_object_unref (context);
-      g_object_unref (fontmap);
+      pango_object_unref (context);
+      pango_object_unref (fontmap);
 
       return;
     }
@@ -1134,15 +1134,15 @@ test_font_scale_variations (void)
   str = pango_font_description_to_string (scaled_desc);
   g_assert_cmpstr (str, ==, "Cantarell 11 @wght=666");
 
-  g_object_unref (scaled_font);
+  pango_object_unref (scaled_font);
   pango_font_description_free (scaled_desc);
   g_free (str);
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
   cairo_font_options_destroy (options);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -1160,10 +1160,10 @@ test_font_custom (void)
 
   fontmap = pango_cairo_font_map_new ();
 
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_incomplete_printf ("%s does not support adding custom fonts",
-                                G_OBJECT_TYPE_NAME (fontmap));
+                                pango_type_name (pango_object_get_type_of (fontmap)));
       return;
     }
 
@@ -1183,7 +1183,7 @@ test_font_custom (void)
   /* Adding a font should not affect existing fonts *and* their faces */
   g_assert_true (pango_font_get_face (font) == face);
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
 
   /* Check that we get the added font */
@@ -1200,7 +1200,7 @@ test_font_custom (void)
    * FIXME: do a similar check for dwrite
    */
 #ifdef HAVE_FREETYPE
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoFcFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoFcFontMap") == 0)
     {
       FcPattern *pattern;
       const char *filename;
@@ -1213,9 +1213,9 @@ test_font_custom (void)
     }
 #endif
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
+  pango_object_unref (context);
 
   /* Add the font again, check that nothing changed */
   pango_font_map_list_families (fontmap, NULL, &n_families_before);
@@ -1226,7 +1226,7 @@ test_font_custom (void)
 
   g_free (path);
 
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -1252,8 +1252,8 @@ test_font_lifecycle (void)
   hb_font1 = pango_font_get_hb_font (font);
 
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 
   face2 = pango_font_get_face (font);
   if (face2)
@@ -1265,7 +1265,7 @@ test_font_lifecycle (void)
 
   g_assert_true (hb_font_get_face (hb_font1) == hb_font_get_face (hb_font2));
 
-  g_object_unref (font);
+  pango_object_unref (font);
 }
 
 int

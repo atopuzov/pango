@@ -94,9 +94,7 @@ pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
   string->num_glyphs = new_len;
 }
 
-G_DEFINE_BOXED_TYPE (PangoGlyphString, pango_glyph_string,
-                     pango_glyph_string_copy,
-                     pango_glyph_string_free);
+;
 
 /**
  * pango_glyph_string_copy:

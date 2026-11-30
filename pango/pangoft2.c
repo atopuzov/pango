@@ -39,9 +39,9 @@
 #define FT_LOAD_TARGET_MONO  FT_LOAD_MONOCHROME
 #endif
 
-#define PANGO_FT2_FONT_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FT2_FONT, PangoFT2FontClass))
-#define PANGO_FT2_IS_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FT2_FONT))
-#define PANGO_FT2_FONT_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FT2_FONT, PangoFT2FontClass))
+#define PANGO_FT2_FONT_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FT2_FONT, PangoFT2FontClass))
+#define PANGO_FT2_IS_FONT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FT2_FONT))
+#define PANGO_FT2_FONT_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFT2FontClass))
 
 typedef struct _PangoFT2FontClass   PangoFT2FontClass;
 
@@ -50,7 +50,7 @@ struct _PangoFT2FontClass
   PangoFcFontClass parent_class;
 };
 
-static void     pango_ft2_font_finalize          (GObject        *object);
+static void     pango_ft2_font_finalize          (PangoObject        *object);
 
 static void     pango_ft2_font_get_glyph_extents (PangoFont      *font,
                                                   PangoGlyph      glyph,
@@ -72,10 +72,8 @@ _pango_ft2_font_new (PangoFT2FontMap *ft2fontmap,
   pb_return_val_if_fail (fontmap != NULL, NULL);
   pb_return_val_if_fail (pattern != NULL, NULL);
 
-  ft2font = (PangoFT2Font *)g_object_new (PANGO_TYPE_FT2_FONT,
-					  "pattern", pattern,
-					  "fontmap", fontmap,
-					  NULL);
+  ft2font = (PangoFT2Font *) pango_object_new (PANGO_TYPE_FT2_FONT);
+  _pango_fc_font_init_internal (PANGO_FC_FONT (ft2font), PANGO_FC_FONT_MAP (fontmap), pattern);
 
   if (FcPatternGetDouble (pattern, FC_PIXEL_SIZE, 0, &d) == FcResultMatch)
     ft2font->size = d*PANGO_SCALE;
@@ -257,7 +255,7 @@ pango_ft2_font_get_face (PangoFont *font)
   return ft2font->face;
 }
 
-G_DEFINE_TYPE (PangoFT2Font, pango_ft2_font, PANGO_TYPE_FC_FONT)
+PANGO_DEFINE_TYPE (PangoFT2Font, pango_ft2_font, PANGO_TYPE_FC_FONT)
 
 static void
 pango_ft2_font_init (PangoFT2Font *ft2font)
@@ -272,7 +270,7 @@ pango_ft2_font_init (PangoFT2Font *ft2font)
 static void
 pango_ft2_font_class_init (PangoFT2FontClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontClass *font_class = PANGO_FONT_CLASS (class);
   PangoFcFontClass *fc_font_class = PANGO_FC_FONT_CLASS (class);
 
@@ -447,7 +445,7 @@ pango_ft2_free_glyph_info_callback (gpointer key PB_UNUSED,
 }
 
 static void
-pango_ft2_font_finalize (GObject *object)
+pango_ft2_font_finalize (PangoObject *object)
 {
   PangoFT2Font *ft2font = (PangoFT2Font *)object;
 
@@ -461,7 +459,7 @@ pango_ft2_font_finalize (GObject *object)
 			       pango_ft2_free_glyph_info_callback, object);
   pb_hash_table_destroy (ft2font->glyph_info);
 
-  G_OBJECT_CLASS (pango_ft2_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_ft2_font_parent_class)->finalize (object);
 }
 
 /**
@@ -545,7 +543,7 @@ _pango_ft2_font_set_cache_glyph_data (PangoFont     *font,
 
 void
 _pango_ft2_font_set_glyph_cache_destroy (PangoFont      *font,
-					 GDestroyNotify  destroy_notify)
+					 PangoDestroyNotify  destroy_notify)
 {
   if (!PANGO_FT2_IS_FONT (font))
     return;

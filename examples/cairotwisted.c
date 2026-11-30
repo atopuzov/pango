@@ -501,7 +501,7 @@ draw_text (cairo_t *cr,
   cairo_move_to (cr, x, y);
   pango_cairo_layout_line_path (cr, line);
 
-  g_object_unref (layout);
+  pango_object_unref (layout);
 }
 
 static void

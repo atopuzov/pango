@@ -44,7 +44,7 @@ test_list_families (void)
 
   g_free (families);
 
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 static void
@@ -60,7 +60,7 @@ test_set_language (void)
   pango_context_set_language (context, NULL);
   g_assert_null (pango_context_get_language (context));
 
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 static void
@@ -76,7 +76,7 @@ test_set_base_dir (void)
   pango_context_set_base_dir (context, PANGO_DIRECTION_WEAK_LTR);
   g_assert_true (pango_context_get_base_dir (context) == PANGO_DIRECTION_WEAK_LTR);
 
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 static void
@@ -94,7 +94,7 @@ test_set_base_gravity (void)
   g_assert_true (pango_context_get_base_gravity (context) == PANGO_GRAVITY_AUTO);
   g_assert_true (pango_context_get_gravity (context) == PANGO_GRAVITY_SOUTH);
 
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 static void
@@ -110,7 +110,7 @@ test_set_gravity_hint (void)
   pango_context_set_gravity_hint (context, PANGO_GRAVITY_HINT_STRONG);
   g_assert_true (pango_context_get_gravity_hint (context) == PANGO_GRAVITY_HINT_STRONG);
 
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 static void
@@ -126,7 +126,7 @@ test_set_round_glyph_positions (void)
   pango_context_set_round_glyph_positions (context, FALSE);
   g_assert_false (pango_context_get_round_glyph_positions (context));
 
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 int

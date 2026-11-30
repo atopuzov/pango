@@ -96,7 +96,7 @@
  *
  * Todo:
  *
- * - Make PangoCoverage a GObject and subclass it as PangoFcCoverage which
+ * - Make PangoCoverage a PangoObject and subclass it as PangoFcCoverage which
  *   will directly use FcCharset. (#569622)
  *
  * - Lazy trimming of FcFontSort() results.  Requires fontconfig with
@@ -131,16 +131,16 @@ typedef struct _PangoFcPatterns     PangoFcPatterns;
 typedef struct _PangoFcFontset      PangoFcFontset;
 
 #define PANGO_FC_TYPE_FAMILY            (pango_fc_family_get_type ())
-#define PANGO_FC_FAMILY(object)         (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FAMILY, PangoFcFamily))
-#define PANGO_FC_IS_FAMILY(object)      (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FAMILY))
+#define PANGO_FC_FAMILY(object)         (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FAMILY, PangoFcFamily))
+#define PANGO_FC_IS_FAMILY(object)      (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FAMILY))
 
 #define PANGO_FC_TYPE_FACE              (pango_fc_face_get_type ())
-#define PANGO_FC_FACE(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FACE, PangoFcFace))
-#define PANGO_FC_IS_FACE(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FACE))
+#define PANGO_FC_FACE(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FACE, PangoFcFace))
+#define PANGO_FC_IS_FACE(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FACE))
 
 #define PANGO_FC_TYPE_FONTSET           (pango_fc_fontset_get_type ())
-#define PANGO_FC_FONTSET(object)        (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FONTSET, PangoFcFontset))
-#define PANGO_FC_IS_FONTSET(object)     (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FONTSET))
+#define PANGO_FC_FONTSET(object)        (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FONTSET, PangoFcFontset))
+#define PANGO_FC_IS_FONTSET(object)     (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FONTSET))
 
 struct _PangoFcFontMapPrivate
 {
@@ -222,15 +222,15 @@ struct _PangoFcFindFuncInfo
 {
   PangoFcDecoderFindFunc findfunc;
   gpointer               user_data;
-  GDestroyNotify         dnotify;
+  PangoDestroyNotify         dnotify;
   gpointer               ddata;
 };
 
-static GType    pango_fc_family_get_type     (void);
-static GType    pango_fc_face_get_type       (void);
-static GType    pango_fc_fontset_get_type    (void);
+static PangoType    pango_fc_family_get_type     (void);
+static PangoType    pango_fc_face_get_type       (void);
+static PangoType    pango_fc_fontset_get_type    (void);
 
-static void          pango_fc_font_map_finalize      (GObject                      *object);
+static void          pango_fc_font_map_finalize      (PangoObject                      *object);
 static PangoFont *   pango_fc_font_map_load_font     (PangoFontMap                 *fontmap,
 						       PangoContext                 *context,
 						       const PangoFontDescription   *description);
@@ -344,7 +344,7 @@ pango_fc_font_face_data_free (PangoFcFontFaceData *data)
   FcPatternDestroy (data->pattern);
 
   if (data->coverage)
-    g_object_unref (data->coverage);
+    pango_object_unref (data->coverage);
 
   pb_free (data->languages);
 
@@ -881,7 +881,7 @@ thread_data_new (FcOp             op,
     return td;
 
   /* We don't want the fontmap dying on us */
-  g_object_ref (patterns->fontmap);
+  pango_object_ref (patterns->fontmap);
 
   td->patterns = pango_fc_patterns_ref (patterns);
   td->pattern = FcPatternDuplicate (patterns->pattern);
@@ -907,7 +907,7 @@ thread_data_free (gpointer data)
     pango_fc_patterns_unref (td->patterns);
   pb_free (td);
 
-  g_clear_object (&fontmap);
+  pango_object_clear (&fontmap);
 }
 
 static gpointer
@@ -1290,7 +1290,7 @@ pango_fc_patterns_get_font_pattern (PangoFcPatterns *pats, int i, gboolean *prep
  * PangoFcFontset
  */
 
-static void              pango_fc_fontset_finalize     (GObject                 *object);
+static void              pango_fc_fontset_finalize     (PangoObject                 *object);
 static PangoLanguage *   pango_fc_fontset_get_language (PangoFontset            *fontset);
 static  PangoFont *      pango_fc_fontset_get_font     (PangoFontset            *fontset,
 							guint                    wc);
@@ -1315,7 +1315,7 @@ struct _PangoFcFontset
 
 typedef PangoFontsetClass PangoFcFontsetClass;
 
-G_DEFINE_TYPE (PangoFcFontset, pango_fc_fontset, PANGO_TYPE_FONTSET)
+PANGO_DEFINE_TYPE (PangoFcFontset, pango_fc_fontset, PANGO_TYPE_FONTSET)
 
 static PangoFcFontset *
 pango_fc_fontset_new (PangoFcFontsetKey *key,
@@ -1323,7 +1323,7 @@ pango_fc_fontset_new (PangoFcFontsetKey *key,
 {
   PangoFcFontset *fontset;
 
-  fontset = g_object_new (PANGO_FC_TYPE_FONTSET, NULL);
+  fontset = pango_object_new (PANGO_FC_TYPE_FONTSET);
 
   fontset->key = pango_fc_fontset_key_copy (key);
   fontset->patterns = pango_fc_patterns_ref (patterns);
@@ -1388,7 +1388,7 @@ pango_fc_fontset_get_font_at (PangoFcFontset *fontset,
 static void
 pango_fc_fontset_class_init (PangoFcFontsetClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontsetClass *fontset_class = PANGO_FONTSET_CLASS (class);
 
   object_class->finalize = pango_fc_fontset_finalize;
@@ -1406,7 +1406,7 @@ pango_fc_fontset_init (PangoFcFontset *fontset)
 }
 
 static void
-pango_fc_fontset_finalize (GObject *object)
+pango_fc_fontset_finalize (PangoObject *object)
 {
   PangoFcFontset *fontset = PANGO_FC_FONTSET (object);
   unsigned int i;
@@ -1415,7 +1415,7 @@ pango_fc_fontset_finalize (GObject *object)
   {
     PangoFont *font = pb_ptr_array_index(fontset->fonts, i);
     if (font)
-      g_object_unref (font);
+      pango_object_unref (font);
   }
   pb_ptr_array_free (fontset->fonts, TRUE);
 
@@ -1423,7 +1423,7 @@ pango_fc_fontset_finalize (GObject *object)
     {
       PangoCoverage *coverage = pb_ptr_array_index (fontset->coverages, i);
       if (coverage)
-	g_object_unref (coverage);
+	pango_object_unref (coverage);
     }
   pb_ptr_array_free (fontset->coverages, TRUE);
 
@@ -1433,7 +1433,7 @@ pango_fc_fontset_finalize (GObject *object)
   if (fontset->patterns)
     pango_fc_patterns_unref (fontset->patterns);
 
-  G_OBJECT_CLASS (pango_fc_fontset_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_fc_fontset_parent_class)->finalize (object);
 }
 
 static PangoLanguage *
@@ -1485,7 +1485,7 @@ pango_fc_fontset_get_font (PangoFontset  *fontset,
     return NULL;
 
   font = pb_ptr_array_index (fcfontset->fonts, result);
-  return g_object_ref (font);
+  return pango_object_ref (font);
 }
 
 static void
@@ -1511,7 +1511,7 @@ pango_fc_fontset_foreach (PangoFontset           *fontset,
  * PangoFcFontMap
  */
 
-G_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (PangoFcFontMap, pango_fc_font_map, PANGO_TYPE_FONT_MAP)
+PANGO_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (PangoFcFontMap, pango_fc_font_map, PANGO_TYPE_FONT_MAP)
 
 static void
 start_fontconfig_thread (PangoFcFontMap *fcfontmap)
@@ -1578,19 +1578,19 @@ pango_fc_font_map_init (PangoFcFontMap *fcfontmap)
   priv->fontset_hash = pb_hash_table_new_full ((PbHashFunc)pango_fc_fontset_key_hash,
 					      (PbEqualFunc)pango_fc_fontset_key_equal,
 					      NULL,
-					      (GDestroyNotify)g_object_unref);
+					      (PangoDestroyNotify)pango_object_unref);
   priv->fontset_cache = pb_queue_new ();
 
   priv->patterns_hash = pb_hash_table_new (NULL, NULL);
 
   priv->pattern_hash = pb_hash_table_new_full ((PbHashFunc) FcPatternHash,
 					      (PbEqualFunc) FcPatternEqual,
-					      (GDestroyNotify) FcPatternDestroy,
+					      (PangoDestroyNotify) FcPatternDestroy,
 					      NULL);
 
   priv->font_face_data_hash = pb_hash_table_new_full ((PbHashFunc)pango_fc_font_face_data_hash,
 						     (PbEqualFunc)pango_fc_font_face_data_equal,
-						     (GDestroyNotify)pango_fc_font_face_data_free,
+						     (PangoDestroyNotify)pango_fc_font_face_data_free,
 						     NULL);
   priv->dpi = -1;
 
@@ -1628,7 +1628,7 @@ pango_fc_font_map_fini (PangoFcFontMap *fcfontmap)
   priv->pattern_hash = NULL;
 
   for (i = 0; i < priv->n_families; i++)
-    g_object_unref (priv->families[i]);
+    pango_object_unref (priv->families[i]);
   pb_free (priv->families);
   priv->n_families = -1;
   priv->families = NULL;
@@ -1644,9 +1644,9 @@ pango_fc_font_map_fini (PangoFcFontMap *fcfontmap)
 static void
 pango_fc_font_map_class_init (PangoFcFontMapClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontMapClass *fontmap_class = PANGO_FONT_MAP_CLASS (class);
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   object_class->finalize = pango_fc_font_map_finalize;
   fontmap_class->load_font = pango_fc_font_map_load_font;
@@ -1656,7 +1656,7 @@ pango_fc_font_map_class_init (PangoFcFontMapClass *class)
   fontmap_class->get_face = pango_fc_font_map_get_face;
   fontmap_class->changed = pango_fc_font_map_changed;
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (class);
 
   pclass->reload_font = pango_fc_font_map_reload_font;
   pclass->add_font_file = pango_fc_font_map_add_font_file;
@@ -1668,7 +1668,7 @@ pango_fc_font_map_class_init (PangoFcFontMapClass *class)
  * @fcfontmap: The `PangoFcFontMap` to add this method to.
  * @findfunc: The `PangoFcDecoderFindFunc` callback function
  * @user_data: User data.
- * @dnotify: A `GDestroyNotify` callback that will be called when the
+ * @dnotify: A `PangoDestroyNotify` callback that will be called when the
  *   fontmap is finalized and the decoder is released.
  *
  * This function saves a callback method in the `PangoFcFontMap` that
@@ -1685,7 +1685,7 @@ void
 pango_fc_font_map_add_decoder_find_func (PangoFcFontMap        *fcfontmap,
 					 PangoFcDecoderFindFunc findfunc,
 					 gpointer               user_data,
-					 GDestroyNotify         dnotify)
+					 PangoDestroyNotify         dnotify)
 {
   PangoFcFontMapPrivate *priv;
   PangoFcFindFuncInfo *info;
@@ -1741,7 +1741,7 @@ pango_fc_font_map_find_decoder (PangoFcFontMap *fcfontmap,
 }
 
 static void
-pango_fc_font_map_finalize (GObject *object)
+pango_fc_font_map_finalize (PangoObject *object)
 {
   PangoFcFontMap *fcfontmap = PANGO_FC_FONT_MAP (object);
 
@@ -1753,7 +1753,7 @@ pango_fc_font_map_finalize (GObject *object)
   if (fcfontmap->priv->config)
     FcConfigDestroy (fcfontmap->priv->config);
 
-  G_OBJECT_CLASS (pango_fc_font_map_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_fc_font_map_parent_class)->finalize (object);
 }
 
 /* Add a mapping from key to fcfont */
@@ -1867,7 +1867,7 @@ create_family (PangoFcFontMap *fcfontmap,
 	       int             spacing,
                gboolean        variable)
 {
-  PangoFcFamily *family = g_object_new (PANGO_FC_TYPE_FAMILY, NULL);
+  PangoFcFamily *family = pango_object_new (PANGO_FC_TYPE_FAMILY);
   family->fontmap = fcfontmap;
   family->family_name = pb_strdup (family_name);
   family->spacing = spacing;
@@ -2202,14 +2202,14 @@ pango_fc_font_map_new_font_from_key (PangoFcFontMap *fcfontmap,
 
   fcfont = pb_hash_table_lookup (priv->font_hash, key);
   if (fcfont)
-    return g_object_ref (PANGO_FONT (fcfont));
+    return pango_object_ref (PANGO_FONT (fcfont));
 
   class = PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap);
 
   if (class->create_font)
     fcfont = class->create_font (fcfontmap, key);
   else
-    pb_warning ("%s needs to implement create_font", G_OBJECT_TYPE_NAME (fcfontmap));
+    pb_warning ("%s needs to implement create_font", pango_type_name (pango_object_get_type_of (fcfontmap)));
 
   if (!fcfont)
     return NULL;
@@ -2242,7 +2242,7 @@ pango_fc_font_map_new_font (PangoFcFontMap    *fcfontmap,
 
   fcfont = pb_hash_table_lookup (priv->font_hash, &key);
   if (fcfont)
-    return g_object_ref (PANGO_FONT (fcfont));
+    return pango_object_ref (PANGO_FONT (fcfont));
 
   class = PANGO_FC_FONT_MAP_GET_CLASS (fcfontmap);
 
@@ -2285,9 +2285,7 @@ pango_fc_font_map_new_font (PangoFcFontMap    *fcfontmap,
 
   /* In case the backend didn't set the fontmap */
   if (!fcfont->fontmap)
-    g_object_set (fcfont,
-		  "fontmap", fcfontmap,
-		  NULL);
+    _pango_fc_font_init_internal (fcfont, fcfontmap, NULL);
 
   /* cache it on fontmap */
   pango_fc_font_map_add (fcfontmap, &key, fcfont);
@@ -2337,7 +2335,7 @@ void
 pango_fc_font_map_set_default_substitute (PangoFcFontMap        *fontmap,
 					  PangoFcSubstituteFunc func,
 					  gpointer              data,
-					  GDestroyNotify        notify)
+					  PangoDestroyNotify        notify)
 {
   if (fontmap->substitute_destroy)
     fontmap->substitute_destroy (fontmap->substitute_data);
@@ -2448,9 +2446,9 @@ pango_fc_font_map_load_font (PangoFontMap               *fontmap,
       pango_fontset_foreach (fontset, get_first_font, &font);
 
       if (font)
-	g_object_ref (font);
+	pango_object_ref (font);
 
-      g_object_unref (fontset);
+      pango_object_unref (fontset);
     }
 
   return font;
@@ -2527,7 +2525,7 @@ pango_fc_font_map_load_fontset (PangoFontMap                 *fontmap,
   pb_free (key.variations);
   pb_free (key.features);
 
-  return g_object_ref (PANGO_FONTSET (fontset));
+  return pango_object_ref (PANGO_FONTSET (fontset));
 }
 
 /**
@@ -2714,9 +2712,9 @@ typedef struct {
   PangoCoverageClass parent_class;
 } PangoFcCoverageClass;
 
-GType pango_fc_coverage_get_type (void);
+PangoType pango_fc_coverage_get_type (void);
 
-G_DEFINE_TYPE (PangoFcCoverage, pango_fc_coverage, PANGO_TYPE_COVERAGE)
+PANGO_DEFINE_TYPE (PangoFcCoverage, pango_fc_coverage, PANGO_TYPE_COVERAGE)
 
 static void
 pango_fc_coverage_init (PangoFcCoverage *coverage)
@@ -2775,7 +2773,7 @@ pango_fc_coverage_real_copy (PangoCoverage *coverage)
   PangoFcCoverage *fc_coverage = (PangoFcCoverage*)coverage;
   PangoFcCoverage *copy;
 
-  copy = g_object_new (pango_fc_coverage_get_type (), NULL);
+  copy = pango_object_new (pango_fc_coverage_get_type ());
   copy->covered = FcCharSetCopy (fc_coverage->covered);
   copy->not_covered = FcCharSetCopy (fc_coverage->not_covered);
 
@@ -2783,20 +2781,20 @@ pango_fc_coverage_real_copy (PangoCoverage *coverage)
 }
 
 static void
-pango_fc_coverage_finalize (GObject *object)
+pango_fc_coverage_finalize (PangoObject *object)
 {
   PangoFcCoverage *fc_coverage = (PangoFcCoverage*)object;
 
   FcCharSetDestroy (fc_coverage->covered);
   FcCharSetDestroy (fc_coverage->not_covered);
 
-  G_OBJECT_CLASS (pango_fc_coverage_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_fc_coverage_parent_class)->finalize (object);
 }
 
 static void
 pango_fc_coverage_class_init (PangoFcCoverageClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoCoverageClass *coverage_class = PANGO_COVERAGE_CLASS (class);
 
   object_class->finalize = pango_fc_coverage_finalize;
@@ -2829,7 +2827,7 @@ _pango_fc_font_map_get_coverage (PangoFcFontMap *fcfontmap,
       data->coverage = _pango_fc_font_map_fc_to_coverage (charset);
     }
 
-  return g_object_ref (data->coverage);
+  return pango_object_ref (data->coverage);
 }
 
 /**
@@ -2847,7 +2845,7 @@ _pango_fc_font_map_fc_to_coverage (FcCharSet *charset)
 {
   PangoFcCoverage *coverage;
 
-  coverage = g_object_new (pango_fc_coverage_get_type (), NULL);
+  coverage = pango_object_new (pango_fc_coverage_get_type ());
   coverage->covered = FcCharSetCopy (charset);
   coverage->not_covered = FcCharSetCreate ();
 
@@ -3193,7 +3191,7 @@ font_description_from_pattern (FcPattern *pattern,
 
 typedef PangoFontFaceClass PangoFcFaceClass;
 
-G_DEFINE_TYPE (PangoFcFace, pango_fc_face, PANGO_TYPE_FONT_FACE)
+PANGO_DEFINE_TYPE (PangoFcFace, pango_fc_face, PANGO_TYPE_FONT_FACE)
 
 static PangoFontDescription *
 make_alias_description (PangoFcFamily *fcfamily,
@@ -3360,14 +3358,14 @@ pango_fc_face_get_family (PangoFontFace *face)
 }
 
 static void
-pango_fc_face_finalize (GObject *object)
+pango_fc_face_finalize (PangoObject *object)
 {
   PangoFcFace *fcface = PANGO_FC_FACE (object);
 
   pb_free (fcface->style);
   FcPatternDestroy (fcface->pattern);
 
-  G_OBJECT_CLASS (pango_fc_face_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_fc_face_parent_class)->finalize (object);
 }
 
 static void
@@ -3378,7 +3376,7 @@ pango_fc_face_init (PangoFcFace *self)
 static void
 pango_fc_face_class_init (PangoFcFaceClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
 
   object_class->finalize = pango_fc_face_finalize;
 
@@ -3396,7 +3394,7 @@ pango_fc_face_class_init (PangoFcFaceClass *class)
 
 typedef PangoFontFamilyClass PangoFcFamilyClass;
 
-G_DEFINE_TYPE (PangoFcFamily, pango_fc_family, PANGO_TYPE_FONT_FAMILY)
+PANGO_DEFINE_TYPE (PangoFcFamily, pango_fc_family, PANGO_TYPE_FONT_FAMILY)
 
 static PangoFcFace *
 create_face (PangoFcFamily *fcfamily,
@@ -3404,7 +3402,7 @@ create_face (PangoFcFamily *fcfamily,
 	     FcPattern     *pattern,
 	     gboolean       fake)
 {
-  PangoFcFace *face = g_object_new (PANGO_FC_TYPE_FACE, NULL);
+  PangoFcFace *face = pango_object_new (PANGO_FC_TYPE_FACE);
   face->style = pb_strdup (style);
   if (pattern)
     FcPatternReference (pattern);
@@ -3658,7 +3656,7 @@ pango_fc_family_is_variable (PangoFontFamily *family)
 }
 
 static void
-pango_fc_family_finalize (GObject *object)
+pango_fc_family_finalize (PangoObject *object)
 {
   PangoFcFamily *fcfamily = PANGO_FC_FAMILY (object);
 
@@ -3667,18 +3665,18 @@ pango_fc_family_finalize (GObject *object)
   for (int i = 0; i < fcfamily->n_faces; i++)
     {
       fcfamily->faces[i]->family = NULL;
-      g_object_unref (fcfamily->faces[i]);
+      pango_object_unref (fcfamily->faces[i]);
     }
   FcFontSetDestroy (fcfamily->patterns);
   pb_free (fcfamily->faces);
 
-  G_OBJECT_CLASS (pango_fc_family_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_fc_family_parent_class)->finalize (object);
 }
 
 static void
 pango_fc_family_class_init (PangoFcFamilyClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
 
   object_class->finalize = pango_fc_family_finalize;
 
@@ -3759,7 +3757,7 @@ insert_face (PangoFcFontMap *fcfontmap,
               FcPatternReference (pattern);
               family->faces[i] = create_face (family, name, pattern, FALSE);
 
-              g_object_unref (face);
+              pango_object_unref (face);
 
               break;
             }
@@ -3830,7 +3828,7 @@ pango_fc_font_map_add_pattern (PangoFcFontMap *fcfontmap,
         }
       else
         {
-          g_object_unref (family);
+          pango_object_unref (family);
         }
     }
 }

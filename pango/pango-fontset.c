@@ -34,7 +34,7 @@
 static PangoFontMetrics *pango_fontset_real_get_metrics (PangoFontset *fontset);
 
 
-G_DEFINE_ABSTRACT_TYPE (PangoFontset, pango_fontset, G_TYPE_OBJECT);
+PANGO_DEFINE_ABSTRACT_TYPE (PangoFontset, pango_fontset, PANGO_TYPE_OBJECT);
 
 static void
 pango_fontset_init (PangoFontset *self)
@@ -147,7 +147,7 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
 
   count = 0;
   metrics = pango_font_metrics_new ();
-  fonts_seen = pb_hash_table_new_full (NULL, NULL, g_object_unref, NULL);
+  fonts_seen = pb_hash_table_new_full (NULL, NULL, pango_object_unref, NULL);
 
   /* Initialize the metrics from the first font in the fontset */
   pango_fontset_foreach (fontset, get_first_metrics_foreach, metrics);
@@ -182,7 +182,7 @@ pango_fontset_real_get_metrics (PangoFontset  *fontset)
               pango_font_metrics_unref (raw_metrics);
             }
           else
-            g_object_unref (font);
+            pango_object_unref (font);
         }
 
       p = pb_utf8_next_char (p);

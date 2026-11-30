@@ -47,10 +47,10 @@ cairo_dwrite_font_face_create_for_dwrite_fontface (void *dwrite_font_face);
 #endif
 
 #define PANGO_TYPE_CAIRO_WIN32_FONT           (pango_cairo_win32_font_get_type ())
-#define PANGO_CAIRO_WIN32_FONT(object)        (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_WIN32_FONT, PangoCairoWin32Font))
-#define PANGO_CAIRO_WIN32_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CAIRO_WIN32_FONT, PangoCairoWin32FontClass))
-#define PANGO_CAIRO_IS_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_CAIRO_WIN32_FONT))
-#define PANGO_CAIRO_WIN32_FONT_GET_CLASS(obj) (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_CAIRO_WIN32_FONT, PangoCairoWin32FontClass))
+#define PANGO_CAIRO_WIN32_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_WIN32_FONT, PangoCairoWin32Font))
+#define PANGO_CAIRO_WIN32_FONT_CLASS(klass)   (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CAIRO_WIN32_FONT, PangoCairoWin32FontClass))
+#define PANGO_CAIRO_IS_FONT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_CAIRO_WIN32_FONT))
+#define PANGO_CAIRO_WIN32_FONT_GET_CLASS(obj) (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoCairoWin32FontClass))
 
 typedef struct _PangoCairoWin32Font      PangoCairoWin32Font;
 typedef struct _PangoCairoWin32FontClass PangoCairoWin32FontClass;
@@ -65,9 +65,10 @@ struct _PangoCairoWin32Font
 struct _PangoCairoWin32FontClass
 {
   PangoWin32FontClass  parent_class;
+  PangoCairoFontIface cairo_iface;
 };
 
-GType pango_cairo_win32_font_get_type (void);
+PangoType pango_cairo_win32_font_get_type (void);
 
 static cairo_font_face_t *pango_cairo_win32_font_create_font_face                (PangoCairoFont *font);
 static PangoFontMetrics  *pango_cairo_win32_font_create_base_metrics_for_context (PangoCairoFont *font,
@@ -82,8 +83,12 @@ cairo_font_iface_init (PangoCairoFontIface *iface)
   iface->cf_priv_offset = PB_STRUCT_OFFSET (PangoCairoWin32Font, cf_priv);
 }
 
-G_DEFINE_TYPE_WITH_CODE (PangoCairoWin32Font, pango_cairo_win32_font, PANGO_TYPE_WIN32_FONT,
-                         G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT, cairo_font_iface_init))
+static const PangoInterfaceEntry pango_cairo_win32_font_ifaces[] = {
+  PANGO_INTERFACE_ENTRY (pango_cairo_font_get_type, PangoCairoWin32FontClass, cairo_iface, cairo_font_iface_init),
+  PANGO_INTERFACE_ENTRIES_END
+};
+
+PANGO_DEFINE_TYPE_WITH_IFACES (PangoCairoWin32Font, pango_cairo_win32_font, PANGO_TYPE_WIN32_FONT, pango_cairo_win32_font_ifaces)
 
 static cairo_font_face_t *
 pango_cairo_win32_font_create_font_face (PangoCairoFont *font)
@@ -159,13 +164,13 @@ pango_cairo_win32_font_create_base_metrics_for_context (PangoCairoFont *font,
 }
 
 static void
-pango_cairo_win32_font_finalize (GObject *object)
+pango_cairo_win32_font_finalize (PangoObject *object)
 {
   PangoCairoWin32Font *cwfont = (PangoCairoWin32Font *) object;
 
   _pango_cairo_font_private_finalize (&cwfont->cf_priv);
 
-  G_OBJECT_CLASS (pango_cairo_win32_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_cairo_win32_font_parent_class)->finalize (object);
 }
 
 static void
@@ -211,7 +216,7 @@ pango_cairo_win32_font_get_metrics_factor (PangoFont *font)
 static void
 pango_cairo_win32_font_class_init (PangoCairoWin32FontClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontClass *font_class = PANGO_FONT_CLASS (class);
   PangoWin32FontClass *win32_font_class = PANGO_WIN32_FONT_CLASS (class);
 
@@ -302,7 +307,7 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
           cwfont->cf_priv.gravity == pango_font_description_get_gravity (desc) &&
           cairo_font_options_equal (options, options2))
         {
-          g_object_ref (win32font);
+          pango_object_ref (win32font);
           if (win32font->in_cache)
             _pango_win32_fontmap_cache_remove (PANGO_FONT_MAP (win32fontmap), win32font);
 
@@ -316,7 +321,7 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
       tmp_list = tmp_list->next;
     }
 
-  cwfont = g_object_new (PANGO_TYPE_CAIRO_WIN32_FONT, NULL);
+  cwfont = pango_object_new (PANGO_TYPE_CAIRO_WIN32_FONT);
   cwfont->matrix = matrix;
   win32font = PANGO_WIN32_FONT (cwfont);
 
@@ -325,10 +330,10 @@ _pango_cairo_win32_font_new (PangoCairoWin32FontMap     *cwfontmap,
   if (cwfontmap)
     {
       win32font->fontmap = (PangoFontMap *) cwfontmap;
-      g_object_add_weak_pointer (G_OBJECT (win32font->fontmap), (gpointer *) &win32font->fontmap);
+      pango_object_add_weak_pointer (PANGO_OBJECT (win32font->fontmap), (gpointer *) &win32font->fontmap);
     }
 
-  win32font->win32face = g_object_ref (face);
+  win32font->win32face = pango_object_ref (face);
   face->cached_fonts = pb_slist_prepend (face->cached_fonts, win32font);
 
   /* FIXME: This is a pixel size, so not really what we want for describe(),

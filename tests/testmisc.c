@@ -42,9 +42,9 @@ test_shape_tab_crash (void)
   pango_layout_set_text (layout, "one\ttwo", -1);
   pango_layout_is_ellipsized (layout);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Test that itemizing a string with 0 characters works
@@ -60,8 +60,8 @@ test_itemize_empty_crash (void)
 
   pango_itemize_with_base_dir (context, PANGO_DIRECTION_LTR, "", 0, 1, NULL, NULL);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -77,9 +77,9 @@ test_itemize_utf8 (void)
   result = pango_itemize_with_base_dir (context, PANGO_DIRECTION_LTR, "\xc3\xa1\na", 3, 1, NULL, NULL);
   g_assert_nonnull (result);
 
-  g_list_free_full (result, (GDestroyNotify)pango_item_free);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  g_list_free_full (result, (PangoDestroyNotify)pango_item_free);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Test that pango_layout_set_text (layout, "short", 200)
@@ -99,9 +99,9 @@ test_short_string_crash (void)
   pango_layout_set_text (layout, "short text", 200);
   pango_layout_get_pixel_size (layout, &width, &height);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -136,9 +136,9 @@ test_line_height (void)
 
   g_assert_cmpint (height, >, 0);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -166,9 +166,9 @@ test_line_height2 (void)
 
   g_assert_cmpint (height1, ==, height2);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -201,9 +201,9 @@ test_line_height3 (void)
 
   g_assert_cmpint (height1, ==, height2);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -216,10 +216,10 @@ test_run_height (void)
   PangoRectangle logical1, logical2;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_skip ("This test fails on macOS and needs debugging");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -239,9 +239,9 @@ test_run_height (void)
 
   g_assert_cmpint (logical1.height, ==, logical2.height);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -260,9 +260,9 @@ test_cursor_height (void)
 
   g_assert_cmpint (strong.height, >, 0);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -274,10 +274,10 @@ test_cursor_height2 (void)
   PangoRectangle strong1, strong2;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_skip ("This test fails on macOS and needs debugging");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -293,9 +293,9 @@ test_cursor_height2 (void)
 
   g_assert_cmpint (strong1.height, ==, strong2.height);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -440,7 +440,7 @@ test_fallback_shape (void)
       PangoGlyphString *glyphs;
 
       /* We want to test fallback shaping, which happens when we don't have a font */
-      g_clear_object (&item->analysis.font);
+      pango_object_clear (&item->analysis.font);
 
       glyphs = pango_glyph_string_new ();
       pango_glyph_string_set_size (glyphs, item->num_chars);
@@ -465,10 +465,10 @@ test_fallback_shape (void)
       pango_glyph_string_free (glyphs);
     }
 
-  g_list_free_full (items, (GDestroyNotify)pango_item_free);
+  g_list_free_full (items, (PangoDestroyNotify)pango_item_free);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* https://bugzilla.gnome.org/show_bug.cgi?id=547303 */
@@ -497,9 +497,9 @@ test_get_cursor_crash (void)
       g_assert_cmpint (rectA.x, ==, rectB.x);
     }
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Test that get_cursor returns split cursors in the
@@ -536,9 +536,9 @@ test_get_cursor (void)
   pango_layout_get_cursor_pos (layout, 6, &strong, &weak);
   g_assert_cmpint (strong.x, !=, weak.x);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -585,11 +585,11 @@ test_index_to_x (void)
             g_assert_cmpint (index, ==, index2);
         }
 
-      g_object_unref (layout);
+      pango_object_unref (layout);
     }
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static gboolean
@@ -659,11 +659,11 @@ test_extents (void)
       while (pango_layout_iter_next_char (iter));
 
       pango_layout_iter_free (iter);
-      g_object_unref (layout);
+      pango_object_unref (layout);
     }
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -679,10 +679,10 @@ test_empty_line_height (void)
   int size;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_skip ("This test fails on macOS and needs debugging");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -717,13 +717,13 @@ test_empty_line_height (void)
 
           g_assert_cmpint (ext2.height, ==, ext3.height);
 
-          g_object_unref (layout);
+          pango_object_unref (layout);
         }
     }
 
   pango_font_description_free (description);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -750,7 +750,7 @@ test_gravity_metrics (void)
       pango_font_description_set_gravity (desc, gravity);
       font = pango_font_map_load_font (map, context, desc);
       pango_font_get_glyph_extents (font, glyph, &ink[gravity], &log[gravity]);
-      g_object_unref (font);
+      pango_object_unref (font);
     }
 
   g_assert_cmpint (ink[PANGO_GRAVITY_EAST].width, ==, ink[PANGO_GRAVITY_SOUTH].height);
@@ -764,8 +764,8 @@ test_gravity_metrics (void)
   g_assert_cmpint (log[PANGO_GRAVITY_EAST].width, ==, - log[PANGO_GRAVITY_WEST].width);
 
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (map);
+  pango_object_unref (context);
+  pango_object_unref (map);
 }
 
 static void
@@ -829,9 +829,9 @@ test_wrap_char (void)
   g_assert_cmpint (w0, ==, w);
   g_assert_cmpint (h0, >=, h);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Test the crash with Small Caps in itemization from #627 */
@@ -845,10 +845,10 @@ test_small_caps_crash (void)
   int w, h;
 
   fontmap = pango_cairo_font_map_new ();
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") == 0)
     {
       g_test_skip ("This test needs a fontmap that supports Small-Caps");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -862,9 +862,9 @@ test_small_caps_crash (void)
   pango_layout_get_size (layout, &w, &h);
 
   pango_font_description_free (desc);
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -933,14 +933,14 @@ test_shape_fragment_flags (void)
         }
       pango_glyph_string_free (glyphs);
       hb_buffer_destroy (buffer);
-      g_list_free_full (items, (GDestroyNotify) pango_item_free);
+      g_list_free_full (items, (PangoDestroyNotify) pango_item_free);
     }
 
   g_assert_true (saw_break);
   g_assert_true (saw_concat);
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 int

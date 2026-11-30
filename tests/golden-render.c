@@ -134,7 +134,7 @@ render (PangoContext *context, const char *font, const char *input, const char *
       return 1;
     }
   cairo_surface_destroy (surface);
-  g_object_unref (layout);
+  pango_object_unref (layout);
   return 0;
 }
 
@@ -156,7 +156,7 @@ main (int argc, char **argv)
   context = pango_font_map_create_context (map);
   for (i = 4; i < argc; i++)
     failed |= render (context, font, argv[i], argv[3]);
-  g_object_unref (context);
-  g_object_unref (map);
+  pango_object_unref (context);
+  pango_object_unref (map);
   return failed;
 }

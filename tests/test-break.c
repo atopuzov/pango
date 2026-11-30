@@ -88,11 +88,11 @@ test_file (const gchar *filename, GString *string)
         g_warning ("%s", msg);
       g_free (msg);
       g_free (contents);
-      g_object_unref (layout);
+      pango_object_unref (layout);
       pango_attr_list_unref (attributes);
       g_free (text);
-      g_object_unref (context);
-      g_object_unref (fontmap);
+      pango_object_unref (context);
+      pango_object_unref (fontmap);
       return FALSE;
     }
 #endif
@@ -114,7 +114,7 @@ test_file (const gchar *filename, GString *string)
   g_assert_cmpint (len, ==, len2);
   g_assert_true (memcmp (attrs, attrs2, sizeof (PangoLogAttr) * len) == 0);
 
-  g_object_unref (layout2);
+  pango_object_unref (layout2);
 
   s1 = g_string_new ("Breaks: ");
   s2 = g_string_new ("Whitespace: ");
@@ -294,13 +294,13 @@ test_file (const gchar *filename, GString *string)
   g_string_free (s5, TRUE);
   g_string_free (s6, TRUE);
 
-  g_object_unref (layout);
+  pango_object_unref (layout);
   g_free (attrs);
   g_free (contents);
   g_free (text);
   pango_attr_list_unref (attributes);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 
   return TRUE;
 }

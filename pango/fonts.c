@@ -56,9 +56,7 @@ struct _PangoFontDescription
   int size;
 };
 
-G_DEFINE_BOXED_TYPE (PangoFontDescription, pango_font_description,
-                     pango_font_description_copy,
-                     pango_font_description_free);
+;
 
 static const PangoFontDescription pfd_defaults = {
   NULL,                 /* family_name */
@@ -2167,23 +2165,19 @@ typedef struct {
   hb_font_t *hb_font;
 } PangoFontPrivate;
 
-#define PANGO_FONT_GET_CLASS_PRIVATE(font) ((PangoFontClassPrivate *) \
-   g_type_class_get_private ((GTypeClass *) PANGO_FONT_GET_CLASS (font), \
-                            PANGO_TYPE_FONT))
+#define PANGO_FONT_GET_CLASS_PRIVATE(font) PANGO_FONT_GET_CLASS (font)
 
-G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoFont, pango_font, G_TYPE_OBJECT,
-                                  G_ADD_PRIVATE (PangoFont)
-                                  g_type_add_class_private (g_define_type_id, sizeof (PangoFontClassPrivate)))
+PANGO_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (PangoFont, pango_font, PANGO_TYPE_OBJECT)
 
 static void
-pango_font_finalize (GObject *object)
+pango_font_finalize (PangoObject *object)
 {
   PangoFont *font = PANGO_FONT (object);
   PangoFontPrivate *priv = pango_font_get_instance_private (font);
 
   hb_font_destroy (priv->hb_font);
 
-  G_OBJECT_CLASS (pango_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_font_parent_class)->finalize (object);
 }
 
 static PangoLanguage **
@@ -2212,7 +2206,7 @@ pango_font_default_has_char (PangoFont *font,
 {
   PangoCoverage *coverage = pango_font_get_coverage (font, pango_language_get_default ());
   PangoCoverageLevel result = pango_coverage_get (coverage, wc);
-  g_object_unref (coverage);
+  pango_object_unref (coverage);
   return result != PANGO_COVERAGE_NONE;
 }
 
@@ -2250,12 +2244,12 @@ pango_font_default_get_absolute_size (PangoFont *font)
 static void
 pango_font_class_init (PangoFontClass *class PB_UNUSED)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
-  PangoFontClassPrivate *pclass;
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
+  PangoFontClass *pclass;
 
   object_class->finalize = pango_font_finalize;
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT);
+  pclass = (void *) (class);
 
   pclass->get_languages = pango_font_default_get_languages;
   pclass->is_hinted = pango_font_default_is_hinted;
@@ -2475,7 +2469,7 @@ pango_font_get_font_map (PangoFont *font)
 PangoFontFace *
 pango_font_get_face (PangoFont *font)
 {
-  PangoFontClassPrivate *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
+  PangoFontClass *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
 
   return pclass->get_face (font);
 }
@@ -2512,9 +2506,7 @@ pango_font_get_hb_font (PangoFont *font)
   return priv->hb_font;
 }
 
-G_DEFINE_BOXED_TYPE (PangoFontMetrics, pango_font_metrics,
-                     pango_font_metrics_ref,
-                     pango_font_metrics_unref);
+;
 
 /**
  * pango_font_metrics_new:
@@ -2765,7 +2757,7 @@ pango_font_metrics_get_strikethrough_thickness (PangoFontMetrics *metrics)
  * PangoFontFamily
  */
 
-G_DEFINE_ABSTRACT_TYPE (PangoFontFamily, pango_font_family, G_TYPE_OBJECT)
+PANGO_DEFINE_ABSTRACT_TYPE (PangoFontFamily, pango_font_family, PANGO_TYPE_OBJECT)
 
 static PangoFontFace *pango_font_family_real_get_face (PangoFontFamily *family,
                                                        const char      *name);
@@ -2794,88 +2786,13 @@ pango_font_family_default_list_faces (PangoFontFamily   *family,
     *n_faces = 0;
 }
 
-enum {
-  PROP_NAME = 1,
-  PROP_IS_MONOSPACE,
-  PROP_IS_VARIABLE,
-  N_PROPERTIES
-};
-
-static GParamSpec *font_family_properties[N_PROPERTIES] = { NULL };
-
-static void
-pango_font_family_get_property (GObject    *object,
-                                guint       property_id,
-                                GValue     *value,
-                                GParamSpec *pspec)
-{
-  switch (property_id)
-    {
-    case PROP_NAME:
-      g_value_set_string (value, pango_font_family_get_name (PANGO_FONT_FAMILY (object)));
-      break;
-
-    case PROP_IS_MONOSPACE:
-      g_value_set_boolean (value, pango_font_family_is_monospace (PANGO_FONT_FAMILY (object)));
-      break;
-
-    case PROP_IS_VARIABLE:
-      g_value_set_boolean (value, pango_font_family_is_variable (PANGO_FONT_FAMILY (object)));
-      break;
-
-    default:
-      G_OBJECT_WARN_INVALID_PROPERTY_ID (object, property_id, pspec);
-    }
-}
-
 static void
 pango_font_family_class_init (PangoFontFamilyClass *class)
 {
-  GObjectClass *gobject_class = G_OBJECT_CLASS (class);
-
-  gobject_class->get_property = pango_font_family_get_property;
-
   class->is_monospace = pango_font_family_default_is_monospace;
   class->is_variable = pango_font_family_default_is_variable;
   class->get_face = pango_font_family_real_get_face;
   class->list_faces = pango_font_family_default_list_faces;
-
-  /**
-   * PangoFontFamily:name: (attributes org.gtk.Property.get=pango_font_family_get_name)
-   *
-   * The name of the family
-   * 
-   * Since: 1.52
-   */
-  font_family_properties[PROP_NAME] =
-    g_param_spec_string ("name", "", "", NULL,
-                         G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  /**
-   * PangoFontFamily:is-monospace: (attributes org.gtk.Property.get=pango_font_family_is_monospace)
-   *
-   * Is this a monospace font
-   * 
-   * Since: 1.52
-   */
-  font_family_properties[PROP_IS_MONOSPACE] =
-    g_param_spec_boolean ("is-monospace", "", "", FALSE,
-                          G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  /**
-   * PangoFontFamily:is-variable: (attributes org.gtk.Property.get=pango_font_family_is_variable)
-   *
-   * Is this a variable font
-   * 
-   * Since: 1.52
-   */
-  font_family_properties[PROP_IS_VARIABLE] =
-    g_param_spec_boolean ("is-variable", "", "", FALSE,
-                          G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-
-  g_object_class_install_properties (gobject_class,
-                                     N_PROPERTIES,
-                                     font_family_properties);
 }
 
 static void
@@ -3047,7 +2964,7 @@ pango_font_family_is_variable (PangoFontFamily  *family)
  * PangoFontFace
  */
 
-G_DEFINE_ABSTRACT_TYPE (PangoFontFace, pango_font_face, G_TYPE_OBJECT)
+PANGO_DEFINE_ABSTRACT_TYPE (PangoFontFace, pango_font_face, PANGO_TYPE_OBJECT)
 
 static void
 pango_font_face_class_init (PangoFontFaceClass *class PB_UNUSED)
@@ -3198,7 +3115,7 @@ gboolean
 pango_font_has_char (PangoFont *font,
                      gunichar   wc)
 {
-  PangoFontClassPrivate *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
+  PangoFontClass *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
 
   return pclass->has_char (font, wc);
 }
@@ -3250,7 +3167,7 @@ pango_font_get_features (PangoFont    *font,
 PangoLanguage **
 pango_font_get_languages (PangoFont *font)
 {
-  PangoFontClassPrivate *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
+  PangoFontClass *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
 
   return pclass->get_languages (font);
 }
@@ -3265,7 +3182,7 @@ void
 pango_font_get_matrix (PangoFont   *font,
                        PangoMatrix *matrix)
 {
-  PangoFontClassPrivate *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
+  PangoFontClass *pclass = PANGO_FONT_GET_CLASS_PRIVATE (font);
 
   pclass->get_matrix (font, matrix);
 }

@@ -466,7 +466,7 @@ struct _PangoAttrShape
 
   gpointer              data;
   PangoAttrDataCopyFunc copy_func;
-  GDestroyNotify        destroy_func;
+  PangoDestroyNotify        destroy_func;
 };
 
 /**
@@ -498,9 +498,6 @@ struct _PangoAttrFontFeatures
   PangoAttribute attr;
   gchar *features;
 };
-
-PANGO_AVAILABLE_IN_ALL
-GType                   pango_attribute_get_type                (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoAttrType           pango_attr_type_register                (const char                 *name);
@@ -576,7 +573,7 @@ PangoAttribute *        pango_attr_shape_new_with_data          (const PangoRect
                                                                  const PangoRectangle        *logical_rect,
                                                                  gpointer                     data,
                                                                  PangoAttrDataCopyFunc        copy_func,
-                                                                 GDestroyNotify               destroy_func);
+                                                                 PangoDestroyNotify               destroy_func);
 PANGO_AVAILABLE_IN_1_16
 PangoAttribute *        pango_attr_gravity_new                  (PangoGravity                 gravity);
 PANGO_AVAILABLE_IN_1_16
@@ -638,7 +635,6 @@ PangoAttrFontFeatures * pango_attribute_as_font_features        (PangoAttribute 
 typedef struct _PangoAttrList     PangoAttrList;
 typedef struct _PangoAttrIterator PangoAttrIterator;
 
-#define PANGO_TYPE_ATTR_LIST pango_attr_list_get_type ()
 
 /**
  * PangoAttrIterator: (copy-func pango_attr_iterator_copy) (free-func pango_attr_iterator_destroy)
@@ -667,9 +663,6 @@ typedef struct _PangoAttrIterator PangoAttrIterator;
  * suitable for storing attributes for large amounts of text. In general, you
  * should not use a single `PangoAttrList` for more than one paragraph of text.
  */
-
-PANGO_AVAILABLE_IN_ALL
-GType                   pango_attr_list_get_type        (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoAttrList *         pango_attr_list_new             (void);
@@ -715,9 +708,6 @@ PANGO_AVAILABLE_IN_1_50
 char *                  pango_attr_list_to_string       (PangoAttrList         *list);
 PANGO_AVAILABLE_IN_1_50
 PangoAttrList *         pango_attr_list_from_string     (const char            *text);
-
-PANGO_AVAILABLE_IN_1_44
-GType                   pango_attr_iterator_get_type    (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoAttrIterator *     pango_attr_list_get_iterator    (PangoAttrList         *list);

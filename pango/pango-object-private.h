@@ -38,30 +38,4 @@ PB_PRIVATE bool  pb_object_replace_qdata   (PangoObject *object, PbQuark quark,
                                             PbDestroyNotify destroy,
                                             PbDestroyNotify *old_destroy);
 
-/* Set a pointer to NULL and unref the object that it pointed to. */
-#define pango_object_clear(pp)                                \
-  PB_STMT_START {                                             \
-    __typeof__ (*(pp)) _pb_o = *(pp);                         \
-    if (_pb_o)                                                \
-      {                                                       \
-        *(pp) = NULL;                                         \
-        pango_object_unref (_pb_o);                           \
-      }                                                       \
-  } PB_STMT_END
-
-/* Set a pointer to a new object. Ref the new object and unref the old one. */
-#define pango_object_set(pp, new_object)                      \
-  PB_STMT_START {                                             \
-    __typeof__ (*(pp)) _pb_new = (new_object);                \
-    __typeof__ (*(pp)) _pb_old = *(pp);                       \
-    if (_pb_new != _pb_old)                                   \
-      {                                                       \
-        if (_pb_new)                                          \
-          pango_object_ref (_pb_new);                         \
-        *(pp) = _pb_new;                                      \
-        if (_pb_old)                                          \
-          pango_object_unref (_pb_old);                       \
-      }                                                       \
-  } PB_STMT_END
-
 PANGO_END_DECLS

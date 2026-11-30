@@ -60,7 +60,6 @@ struct _PangoMatrix
   double y0;
 };
 
-#define PANGO_TYPE_MATRIX (pango_matrix_get_type ())
 
 /**
  * PANGO_MATRIX_INIT:
@@ -79,9 +78,6 @@ struct _PangoMatrix
 
 /* for PangoRectangle */
 #include <pango/pango-types.h>
-
-PANGO_AVAILABLE_IN_1_6
-GType pango_matrix_get_type (void);
 
 PANGO_AVAILABLE_IN_1_6
 PangoMatrix *pango_matrix_copy   (const PangoMatrix *matrix);

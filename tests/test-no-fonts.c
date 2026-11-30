@@ -43,7 +43,7 @@ generate_font_map (const char *dir)
   gsize len;
   char *conf;
 
-  map = g_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP, NULL);
+  map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 
   config = FcConfigCreate ();
 
@@ -90,9 +90,9 @@ test_nofonts (void)
   missing = pango_layout_get_unknown_glyphs_count (layout);
   g_assert_cmpint (missing, ==, g_utf8_strlen (text, -1));
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 int

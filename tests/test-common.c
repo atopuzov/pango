@@ -218,7 +218,7 @@ print_attr_list (PangoAttrList *attrs, GString *string)
         print_attribute (attr, string);
         g_string_append (string, "\n");
       }
-    g_slist_free_full (list, (GDestroyNotify)pango_attribute_destroy);
+    g_slist_free_full (list, (PangoDestroyNotify)pango_attribute_destroy);
   } while (pango_attr_iterator_next (iter));
 
   pango_attr_iterator_destroy (iter);
@@ -267,7 +267,7 @@ get_font_map_with_cantarell (void)
   fontmap = pango_cairo_font_map_new ();
 
   /* FIXME: the coretext backend doesn't implement add_font_file */
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoCoreTextFontMap") != 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoCoreTextFontMap") != 0)
     {
       path = g_test_build_filename (G_TEST_DIST, "fonts", "Cantarell-VF.otf", NULL);
       if (g_test_verbose ())

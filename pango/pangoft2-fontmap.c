@@ -61,7 +61,7 @@ struct _PangoFT2FontMapClass
   PangoFcFontMapClass parent_class;
 };
 
-static void          pango_ft2_font_map_finalize            (GObject              *object);
+static void          pango_ft2_font_map_finalize            (PangoObject              *object);
 static PangoFcFont * pango_ft2_font_map_new_font            (PangoFcFontMap       *fcfontmap,
 							     FcPattern            *pattern);
 static double        pango_ft2_font_map_get_resolution      (PangoFcFontMap       *fcfontmap,
@@ -71,12 +71,12 @@ static void          pango_ft2_font_map_changed             (PangoFontMap       
 
 static PangoFT2FontMap *pango_ft2_global_fontmap = NULL; /* MT-safe */
 
-G_DEFINE_TYPE (PangoFT2FontMap, pango_ft2_font_map, PANGO_TYPE_FC_FONT_MAP)
+PANGO_DEFINE_TYPE (PangoFT2FontMap, pango_ft2_font_map, PANGO_TYPE_FC_FONT_MAP)
 
 static void
 pango_ft2_font_map_class_init (PangoFT2FontMapClass *class)
 {
-  GObjectClass *gobject_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *gobject_class = PANGO_OBJECT_CLASS (class);
   PangoFontMapClass *fontmap_class = PANGO_FONT_MAP_CLASS (class);
   PangoFcFontMapClass *fcfontmap_class = PANGO_FC_FONT_MAP_CLASS (class);
 
@@ -104,14 +104,14 @@ pango_ft2_font_map_init (PangoFT2FontMap *fontmap)
 }
 
 static void
-pango_ft2_font_map_finalize (GObject *object)
+pango_ft2_font_map_finalize (PangoObject *object)
 {
   PangoFT2FontMap *ft2fontmap = PANGO_FT2_FONT_MAP (object);
 
   if (ft2fontmap->renderer)
-    g_object_unref (ft2fontmap->renderer);
+    pango_object_unref (ft2fontmap->renderer);
 
-  G_OBJECT_CLASS (pango_ft2_font_map_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_ft2_font_map_parent_class)->finalize (object);
 
   FT_Done_FreeType (ft2fontmap->library);
 }
@@ -127,14 +127,14 @@ pango_ft2_font_map_finalize (GObject *object)
  * [method@PangoFT2.FontMap.set_default_substitute]).
  *
  * Return value: the newly created fontmap object. Unref
- * with g_object_unref() when you are finished with it.
+ * with pango_object_unref() when you are finished with it.
  *
  * Since: 1.2
  **/
 PangoFontMap *
 pango_ft2_font_map_new (void)
 {
-  return (PangoFontMap *) g_object_new (PANGO_TYPE_FT2_FONT_MAP, NULL);
+  return (PangoFontMap *) pango_object_new (PANGO_TYPE_FT2_FONT_MAP);
 }
 
 static guint
@@ -179,7 +179,7 @@ void
 pango_ft2_font_map_set_default_substitute (PangoFT2FontMap        *fontmap,
 					   PangoFT2SubstituteFunc  func,
 					   gpointer                data,
-					   GDestroyNotify          notify)
+					   PangoDestroyNotify          notify)
 {
   PangoFcFontMap *fcfontmap = PANGO_FC_FONT_MAP (fontmap);
   pango_fc_font_map_set_default_substitute(fcfontmap, func, data, notify);
@@ -237,7 +237,7 @@ pango_ft2_font_map_set_resolution (PangoFT2FontMap *fontmap,
  * Create a `PangoContext` for the given fontmap.
  *
  * Return value: (transfer full): the newly created context; free with
- *     g_object_unref().
+ *     pango_object_unref().
  *
  * Since: 1.2
  *
@@ -312,7 +312,7 @@ pango_ft2_shutdown_display (void)
     {
       pango_fc_font_map_cache_clear (PANGO_FC_FONT_MAP (pango_ft2_global_fontmap));
 
-      g_object_unref (pango_ft2_global_fontmap);
+      pango_object_unref (pango_ft2_global_fontmap);
 
       pango_ft2_global_fontmap = NULL;
     }
@@ -339,7 +339,7 @@ PangoRenderer *
 _pango_ft2_font_map_get_renderer (PangoFT2FontMap *ft2fontmap)
 {
   if (!ft2fontmap->renderer)
-    ft2fontmap->renderer = g_object_new (PANGO_TYPE_FT2_RENDERER, NULL);
+    ft2fontmap->renderer = pango_object_new (PANGO_TYPE_FT2_RENDERER);
 
   return ft2fontmap->renderer;
 }

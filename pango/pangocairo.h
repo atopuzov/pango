@@ -46,12 +46,12 @@ typedef struct _PangoCairoFont      PangoCairoFont;
  */
 #ifdef __GI_SCANNER__
 #define PANGO_CAIRO_TYPE_FONT           (pango_cairo_font_get_type())
-#define PANGO_CAIRO_FONT(obj)           (G_TYPE_CHECK_INSTANCE_CAST ((obj), PANGO_CAIRO_TYPE_FONT, PangoCairoFont))
-#define PANGO_CAIRO_IS_FONT(obj)        (G_TYPE_CHECK_INSTANCE_TYPE ((obj), PANGO_CAIRO_TYPE_FONT))
+#define PANGO_CAIRO_FONT(obj)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((obj), PANGO_CAIRO_TYPE_FONT, PangoCairoFont))
+#define PANGO_CAIRO_IS_FONT(obj)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((obj), PANGO_CAIRO_TYPE_FONT))
 #else
 #define PANGO_TYPE_CAIRO_FONT           (pango_cairo_font_get_type ())
-#define PANGO_CAIRO_FONT(object)        (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FONT, PangoCairoFont))
-#define PANGO_IS_CAIRO_FONT(object)     (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_FONT))
+#define PANGO_CAIRO_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FONT, PangoCairoFont))
+#define PANGO_IS_CAIRO_FONT(object)     (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_FONT))
 #endif
 
 /**
@@ -69,12 +69,12 @@ typedef struct _PangoCairoFontMap        PangoCairoFontMap;
 
 #ifdef __GI_SCANNER__
 #define PANGO_CAIRO_TYPE_FONT_MAP       (pango_cairo_font_map_get_type())
-#define PANGO_CAIRO_FONT_MAP(obj)       (G_TYPE_CHECK_INSTANCE_CAST ((obj), PANGO_CAIRO_TYPE_FONT_MAP, PangoCairoFontMap))
-#define PANGO_CAIRO_IS_FONT_MAP(obj)    (G_TYPE_CHECK_INSTANCE_TYPE ((obj), PANGO_CAIRO_TYPE_FONT_MAP))
+#define PANGO_CAIRO_FONT_MAP(obj)       (PANGO_TYPE_CHECK_INSTANCE_CAST ((obj), PANGO_CAIRO_TYPE_FONT_MAP, PangoCairoFontMap))
+#define PANGO_CAIRO_IS_FONT_MAP(obj)    (PANGO_TYPE_CHECK_INSTANCE_TYPE ((obj), PANGO_CAIRO_TYPE_FONT_MAP))
 #else
 #define PANGO_TYPE_CAIRO_FONT_MAP       (pango_cairo_font_map_get_type ())
-#define PANGO_CAIRO_FONT_MAP(object)    (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FONT_MAP, PangoCairoFontMap))
-#define PANGO_IS_CAIRO_FONT_MAP(object) (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_FONT_MAP))
+#define PANGO_CAIRO_FONT_MAP(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FONT_MAP, PangoCairoFontMap))
+#define PANGO_IS_CAIRO_FONT_MAP(object) (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_FONT_MAP))
 #endif
 
 /**
@@ -100,7 +100,7 @@ typedef void (* PangoCairoShapeRendererFunc) (cairo_t        *cr,
  * PangoCairoFontMap
  */
 PANGO_AVAILABLE_IN_1_10
-GType         pango_cairo_font_map_get_type          (void);
+PangoType         pango_cairo_font_map_get_type          (void);
 
 PANGO_AVAILABLE_IN_1_10
 PangoFontMap *pango_cairo_font_map_new               (void);
@@ -127,7 +127,7 @@ PangoContext *pango_cairo_font_map_create_context (PangoCairoFontMap *fontmap);
  * PangoCairoFont
  */
 PANGO_AVAILABLE_IN_1_18
-GType         pango_cairo_font_get_type               (void);
+PangoType         pango_cairo_font_get_type               (void);
 
 PANGO_AVAILABLE_IN_1_18
 cairo_scaled_font_t *pango_cairo_font_get_scaled_font (PangoCairoFont *font);
@@ -154,7 +154,7 @@ PANGO_AVAILABLE_IN_1_18
 void                        pango_cairo_context_set_shape_renderer (PangoContext                *context,
 								    PangoCairoShapeRendererFunc  func,
 								    gpointer                     data,
-								    GDestroyNotify               dnotify);
+								    PangoDestroyNotify               dnotify);
 PANGO_AVAILABLE_IN_1_18
 PangoCairoShapeRendererFunc pango_cairo_context_get_shape_renderer (PangoContext                *context,
 								    gpointer                    *data);
@@ -219,8 +219,8 @@ void pango_cairo_error_underline_path (cairo_t       *cr,
 				       double         width,
 				       double         height);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFont, g_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFontMap, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFont, pango_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFontMap, pango_object_unref)
 
 G_END_DECLS
 

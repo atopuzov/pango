@@ -23,7 +23,7 @@
 #include "pango-base-private.h"
 #include "pangofc-decoder.h"
 
-G_DEFINE_ABSTRACT_TYPE (PangoFcDecoder, pango_fc_decoder, G_TYPE_OBJECT)
+PANGO_DEFINE_ABSTRACT_TYPE (PangoFcDecoder, pango_fc_decoder, PANGO_TYPE_OBJECT)
 
 static void
 pango_fc_decoder_init (PangoFcDecoder *decoder PB_UNUSED)

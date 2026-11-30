@@ -42,23 +42,23 @@ struct _PangoCoreTextFontPrivate
   char *features;
 };
 
-G_DEFINE_TYPE_WITH_PRIVATE (PangoCoreTextFont, pango_core_text_font, PANGO_TYPE_FONT)
+PANGO_DEFINE_TYPE_WITH_PRIVATE (PangoCoreTextFont, pango_core_text_font, PANGO_TYPE_FONT)
 
 static void
-pango_core_text_font_finalize (GObject *object)
+pango_core_text_font_finalize (PangoObject *object)
 {
   PangoCoreTextFont *ctfont = (PangoCoreTextFont *)object;
   PangoCoreTextFontPrivate *priv = ctfont->priv;
 
   if (priv->fontmap)
-    g_object_remove_weak_pointer (G_OBJECT (priv->fontmap), (gpointer *) &priv->fontmap);
+    pango_object_remove_weak_pointer (PANGO_OBJECT (priv->fontmap), (gpointer *) &priv->fontmap);
 
   if (priv->coverage)
-    g_object_unref (priv->coverage);
+    pango_object_unref (priv->coverage);
 
   pb_free (priv->features);
 
-  G_OBJECT_CLASS (pango_core_text_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_core_text_font_parent_class)->finalize (object);
 }
 
 static const char *
@@ -195,7 +195,7 @@ pango_core_text_font_get_coverage (PangoFont     *font,
       priv->coverage = ct_font_descriptor_get_coverage (ctfontdesc);
     }
 
-  return g_object_ref (priv->coverage);
+  return pango_object_ref (priv->coverage);
 }
 
 static PangoFontMap *
@@ -263,7 +263,7 @@ pango_core_text_font_init (PangoCoreTextFont *ctfont)
 static void
 pango_core_text_font_class_init (PangoCoreTextFontClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontClass *font_class = PANGO_FONT_CLASS (class);
 
   object_class->finalize = pango_core_text_font_finalize;
@@ -286,7 +286,7 @@ _pango_core_text_font_set_font_map (PangoCoreTextFont    *font,
 
   priv->fontmap = (PangoFontMap *) fontmap;
   if (fontmap)
-    g_object_add_weak_pointer (G_OBJECT (fontmap), (gpointer *) &priv->fontmap);
+    pango_object_add_weak_pointer (PANGO_OBJECT (fontmap), (gpointer *) &priv->fontmap);
 }
 
 PangoCoreTextFace *
@@ -324,7 +324,7 @@ _pango_core_text_font_set_font_key (PangoCoreTextFont    *font,
 
   if (priv->coverage)
     {
-      g_object_unref (priv->coverage);
+      pango_object_unref (priv->coverage);
       priv->coverage = NULL;
     }
 

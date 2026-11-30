@@ -34,15 +34,15 @@ G_BEGIN_DECLS
  */
 
 #define PANGO_TYPE_FONTSET              (pango_fontset_get_type ())
-#define PANGO_FONTSET(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONTSET, PangoFontset))
-#define PANGO_IS_FONTSET(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONTSET))
-#define PANGO_FONTSET_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONTSET, PangoFontsetClass))
-#define PANGO_IS_FONTSET_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FONTSET))
-#define PANGO_FONTSET_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FONTSET, PangoFontsetClass))
+#define PANGO_FONTSET(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONTSET, PangoFontset))
+#define PANGO_IS_FONTSET(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONTSET))
+#define PANGO_FONTSET_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONTSET, PangoFontsetClass))
+#define PANGO_IS_FONTSET_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FONTSET))
+#define PANGO_FONTSET_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFontsetClass))
 
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_fontset_get_type (void);
+PangoType pango_fontset_get_type (void);
 
 typedef struct _PangoFontset        PangoFontset;
 typedef struct _PangoFontsetClass   PangoFontsetClass;
@@ -77,12 +77,12 @@ typedef gboolean (*PangoFontsetForeachFunc) (PangoFontset  *fontset,
  */
 struct _PangoFontset
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
 };
 
 /**
  * PangoFontsetClass:
- * @parent_class: parent `GObjectClass`
+ * @parent_class: parent `PangoObjectClass`
  * @get_font: a function to get the font in the fontset that contains the
  *   best glyph for the given Unicode character; see [method@Pango.Fontset.get_font]
  * @get_metrics: a function to get overall metric information for the fonts
@@ -96,7 +96,7 @@ struct _PangoFontset
  */
 struct _PangoFontsetClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /*< public >*/
 
@@ -128,7 +128,7 @@ void                    pango_fontset_foreach           (PangoFontset           
                                                          PangoFontsetForeachFunc         func,
                                                          gpointer                        data);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontset, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontset, pango_object_unref)
 
 G_END_DECLS
 

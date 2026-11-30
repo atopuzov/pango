@@ -23,13 +23,14 @@
 #define __PANGO_FC_FONT_PRIVATE_H__
 
 #include <pango/pangofc-font.h>
+#include <pango/pangofc-fontmap.h>
 #include <pango/pango-font-private.h>
 
 G_BEGIN_DECLS
 
-#define PANGO_FC_FONT_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_FONT, PangoFcFontClass))
-#define PANGO_IS_FC_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FC_FONT))
-#define PANGO_FC_FONT_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FC_FONT, PangoFcFontClass))
+#define PANGO_FC_FONT_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_FONT, PangoFcFontClass))
+#define PANGO_IS_FC_FONT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FC_FONT))
+#define PANGO_FC_FONT_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFcFontClass))
 
 /**
  * PangoFcFontClass:
@@ -78,6 +79,13 @@ struct _PangoFcFontClass
 
 void pango_fc_font_set_face (PangoFcFont   *fcfont,
                              PangoFontFace *face);
+
+/* Set the pattern and the fontmap of a new font. Both can be NULL if they
+ * are set by another call. A value can be set only once. */
+PANGO_AVAILABLE_IN_ALL
+void _pango_fc_font_init_internal (PangoFcFont    *fcfont,
+                                   PangoFcFontMap *fcfontmap,
+                                   FcPattern      *pattern);
 
 G_END_DECLS
 #endif /* __PANGO_FC_FONT_PRIVATE_H__ */

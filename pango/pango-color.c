@@ -28,9 +28,7 @@
 #include "pango-impl-utils.h"
 #include "pango-utils-internal.h"
 
-G_DEFINE_BOXED_TYPE (PangoColor, pango_color,
-                     pango_color_copy,
-                     pango_color_free);
+;
 
 /**
  * pango_color_copy:

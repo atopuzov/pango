@@ -143,18 +143,18 @@ struct _PangoLayoutLine
 };
 
 #define PANGO_TYPE_LAYOUT              (pango_layout_get_type ())
-#define PANGO_LAYOUT(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_LAYOUT, PangoLayout))
-#define PANGO_LAYOUT_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_LAYOUT, PangoLayoutClass))
-#define PANGO_IS_LAYOUT(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_LAYOUT))
-#define PANGO_IS_LAYOUT_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_LAYOUT))
-#define PANGO_LAYOUT_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_LAYOUT, PangoLayoutClass))
+#define PANGO_LAYOUT(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_LAYOUT, PangoLayout))
+#define PANGO_LAYOUT_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_LAYOUT, PangoLayoutClass))
+#define PANGO_IS_LAYOUT(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_LAYOUT))
+#define PANGO_IS_LAYOUT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_LAYOUT))
+#define PANGO_LAYOUT_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoLayoutClass))
 
 /* The PangoLayout and PangoLayoutClass structs are private; if you
  * need to create a subclass of these, file a bug.
  */
 
 PANGO_AVAILABLE_IN_ALL
-GType        pango_layout_get_type       (void);
+PangoType        pango_layout_get_type       (void);
 PANGO_AVAILABLE_IN_ALL
 PangoLayout *pango_layout_new            (PangoContext   *context);
 PANGO_AVAILABLE_IN_ALL
@@ -436,10 +436,6 @@ PangoLayout *   pango_layout_deserialize           (PangoContext                
                                                     GError                      **error);
 
 
-#define PANGO_TYPE_LAYOUT_LINE (pango_layout_line_get_type ())
-
-PANGO_AVAILABLE_IN_ALL
-GType    pango_layout_line_get_type     (void);
 
 PANGO_AVAILABLE_IN_1_10
 PangoLayoutLine *pango_layout_line_ref   (PangoLayoutLine *line);
@@ -486,10 +482,6 @@ void     pango_layout_line_get_pixel_extents (PangoLayoutLine *layout_line,
 
 typedef struct _PangoLayoutIter PangoLayoutIter;
 
-#define PANGO_TYPE_LAYOUT_ITER         (pango_layout_iter_get_type ())
-
-PANGO_AVAILABLE_IN_ALL
-GType            pango_layout_iter_get_type (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoLayoutIter *pango_layout_get_iter  (PangoLayout     *layout);
@@ -554,7 +546,7 @@ PANGO_AVAILABLE_IN_1_50
 int  pango_layout_iter_get_run_baseline    (PangoLayoutIter *iter);
 
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoLayout, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoLayout, pango_object_unref)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoLayoutIter, pango_layout_iter_free)
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoLayoutLine, pango_layout_line_unref)

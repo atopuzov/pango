@@ -40,12 +40,12 @@ G_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_FT2_TYPE_FONT_MAP              (pango_ft2_font_map_get_type ())
-#define PANGO_FT2_FONT_MAP(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FT2_TYPE_FONT_MAP, PangoFT2FontMap))
-#define PANGO_FT2_IS_FONT_MAP(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FT2_TYPE_FONT_MAP))
+#define PANGO_FT2_FONT_MAP(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FT2_TYPE_FONT_MAP, PangoFT2FontMap))
+#define PANGO_FT2_IS_FONT_MAP(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FT2_TYPE_FONT_MAP))
 #else
 #define PANGO_TYPE_FT2_FONT_MAP              (pango_ft2_font_map_get_type ())
-#define PANGO_FT2_FONT_MAP(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FT2_FONT_MAP, PangoFT2FontMap))
-#define PANGO_FT2_IS_FONT_MAP(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FT2_FONT_MAP))
+#define PANGO_FT2_FONT_MAP(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FT2_FONT_MAP, PangoFT2FontMap))
+#define PANGO_FT2_IS_FONT_MAP(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FT2_FONT_MAP))
 #endif
 
 typedef struct _PangoFT2FontMap      PangoFT2FontMap;
@@ -98,7 +98,7 @@ void pango_ft2_render_layout_subpixel      (FT_Bitmap        *bitmap,
 					    int               y);
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_ft2_font_map_get_type (void);
+PangoType pango_ft2_font_map_get_type (void);
 
 PANGO_AVAILABLE_IN_1_2
 PangoFontMap *pango_ft2_font_map_new                    (void);
@@ -111,7 +111,7 @@ PANGO_DEPRECATED_IN_1_48_FOR(pango_fc_font_map_set_default_substitute)
 void          pango_ft2_font_map_set_default_substitute (PangoFT2FontMap        *fontmap,
 							 PangoFT2SubstituteFunc  func,
 							 gpointer                data,
-							 GDestroyNotify          notify);
+							 PangoDestroyNotify          notify);
 PANGO_DEPRECATED_IN_1_48_FOR(pango_fc_font_map_substitute_changed)
 void          pango_ft2_font_map_substitute_changed     (PangoFT2FontMap         *fontmap);
 PANGO_DEPRECATED_IN_1_22_FOR(pango_font_map_create_context)
@@ -143,7 +143,7 @@ PangoCoverage *pango_ft2_font_get_coverage (PangoFont       *font,
 					    PangoLanguage   *language);
 #endif /* PANGO_DISABLE_DEPRECATED */
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFT2FontMap, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFT2FontMap, pango_object_unref)
 
 G_END_DECLS
 

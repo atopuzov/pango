@@ -28,18 +28,18 @@ G_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_FC_TYPE_DECODER                   (pango_fc_decoder_get_type())
-#define PANGO_FC_DECODER(object)                (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_DECODER, PangoFcDecoder))
-#define PANGO_FC_IS_DECODER(object)             (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_DECODER))
-#define PANGO_FC_DECODER_CLASS(klass)           (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_FC_TYPE_DECODER, PangoFcDecoderClass))
-#define PANGO_FC_IS_DECODER_CLASS(klass)        (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_FC_TYPE_DECODER))
-#define PANGO_FC_DECODER_GET_CLASS(obj)         (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_FC_TYPE_DECODER, PangoFcDecoderClass))
+#define PANGO_FC_DECODER(object)                (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_DECODER, PangoFcDecoder))
+#define PANGO_FC_IS_DECODER(object)             (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_DECODER))
+#define PANGO_FC_DECODER_CLASS(klass)           (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_FC_TYPE_DECODER, PangoFcDecoderClass))
+#define PANGO_FC_IS_DECODER_CLASS(klass)        (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_FC_TYPE_DECODER))
+#define PANGO_FC_DECODER_GET_CLASS(obj)         (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFcDecoderClass))
 #else
 #define PANGO_TYPE_FC_DECODER                   (pango_fc_decoder_get_type())
-#define PANGO_FC_DECODER(object)                (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FC_DECODER, PangoFcDecoder))
-#define PANGO_IS_FC_DECODER(object)             (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FC_DECODER))
-#define PANGO_FC_DECODER_CLASS(klass)           (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_DECODER, PangoFcDecoderClass))
-#define PANGO_IS_FC_DECODER_CLASS(klass)        (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FC_DECODER))
-#define PANGO_FC_DECODER_GET_CLASS(obj)         (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FC_DECODER, PangoFcDecoderClass))
+#define PANGO_FC_DECODER(object)                (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FC_DECODER, PangoFcDecoder))
+#define PANGO_IS_FC_DECODER(object)             (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FC_DECODER))
+#define PANGO_FC_DECODER_CLASS(klass)           (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_DECODER, PangoFcDecoderClass))
+#define PANGO_IS_FC_DECODER_CLASS(klass)        (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FC_DECODER))
+#define PANGO_FC_DECODER_GET_CLASS(obj)         (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFcDecoderClass))
 #endif
 
 typedef struct _PangoFcDecoder      PangoFcDecoder;
@@ -64,7 +64,7 @@ typedef struct _PangoFcDecoderClass PangoFcDecoderClass;
 struct _PangoFcDecoder
 {
   /*< private >*/
-  GObject parent_instance;
+  PangoObject parent_instance;
 };
 
 /**
@@ -85,7 +85,7 @@ struct _PangoFcDecoder
 struct _PangoFcDecoderClass
 {
   /*< private >*/
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /* vtable - not signals */
   /*< public >*/
@@ -105,7 +105,7 @@ struct _PangoFcDecoderClass
 };
 
 PANGO_AVAILABLE_IN_1_6
-GType      pango_fc_decoder_get_type    (void);
+PangoType      pango_fc_decoder_get_type    (void);
 
 PANGO_AVAILABLE_IN_1_6
 FcCharSet *pango_fc_decoder_get_charset (PangoFcDecoder *decoder,
@@ -116,7 +116,7 @@ PangoGlyph pango_fc_decoder_get_glyph   (PangoFcDecoder *decoder,
 					 PangoFcFont    *fcfont,
 					 guint32         wc);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcDecoder, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcDecoder, pango_object_unref)
 
 G_END_DECLS
 

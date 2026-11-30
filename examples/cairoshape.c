@@ -183,7 +183,7 @@ draw_text (cairo_t *cr, int *width, int *height)
   cairo_move_to (cr, 10, 10);
   pango_cairo_show_layout (cr, layout);
 
-  g_object_unref (layout);
+  pango_object_unref (layout);
 }
 
 int main (int argc, char **argv)

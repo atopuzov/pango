@@ -50,14 +50,14 @@
 
 struct _PangoContextClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
 };
 
-static void pango_context_finalize    (GObject       *object);
+static void pango_context_finalize    (PangoObject       *object);
 static void context_changed           (PangoContext  *context);
 
-G_DEFINE_TYPE (PangoContext, pango_context, G_TYPE_OBJECT)
+PANGO_DEFINE_TYPE (PangoContext, pango_context, PANGO_TYPE_OBJECT)
 
 static void
 pango_context_init (PangoContext *context)
@@ -84,20 +84,20 @@ pango_context_init (PangoContext *context)
 static void
 pango_context_class_init (PangoContextClass *klass)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (klass);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (klass);
 
   object_class->finalize = pango_context_finalize;
 }
 
 static void
-pango_context_finalize (GObject *object)
+pango_context_finalize (PangoObject *object)
 {
   PangoContext *context;
 
   context = PANGO_CONTEXT (object);
 
   if (context->font_map)
-    g_object_unref (context->font_map);
+    pango_object_unref (context->font_map);
 
   pango_font_description_free (context->font_desc);
   if (context->matrix)
@@ -106,7 +106,7 @@ pango_context_finalize (GObject *object)
   if (context->metrics)
     pango_font_metrics_unref (context->metrics);
 
-  G_OBJECT_CLASS (pango_context_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_context_parent_class)->finalize (object);
 }
 
 /**
@@ -125,14 +125,14 @@ pango_context_finalize (GObject *object)
  * `gtk_widget_get_pango_context()`. Use those instead.
  *
  * Returns: (transfer full): the newly allocated `PangoContext`, which should
- *   be freed with g_object_unref().
+ *   be freed with pango_object_unref().
  */
 PangoContext *
 pango_context_new (void)
 {
   PangoContext *context;
 
-  context = g_object_new (PANGO_TYPE_CONTEXT, NULL);
+  context = pango_object_new (PANGO_TYPE_CONTEXT);
 
   return context;
 }
@@ -231,10 +231,10 @@ pango_context_set_font_map (PangoContext *context,
   context_changed (context);
 
   if (font_map)
-    g_object_ref (font_map);
+    pango_object_ref (font_map);
 
   if (context->font_map)
-    g_object_unref (context->font_map);
+    pango_object_unref (context->font_map);
 
   context->font_map = font_map;
   context->fontmap_serial = pango_font_map_get_serial (font_map);
@@ -726,7 +726,7 @@ pango_context_get_metrics (PangoContext               *context,
   pb_list_foreach (items, (PbFunc)pango_item_free, NULL);
   pb_list_free (items);
 
-  g_object_unref (current_fonts);
+  pango_object_unref (current_fonts);
 
   if (desc == context->font_desc &&
       language == context->language)

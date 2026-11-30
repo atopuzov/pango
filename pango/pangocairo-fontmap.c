@@ -37,13 +37,7 @@
 #endif
 
 
-typedef PangoCairoFontMapIface PangoCairoFontMapInterface;
-G_DEFINE_INTERFACE (PangoCairoFontMap, pango_cairo_font_map, PANGO_TYPE_FONT_MAP)
-
-static void
-pango_cairo_font_map_default_init (PangoCairoFontMapIface *iface)
-{
-}
+PANGO_DEFINE_INTERFACE (PangoCairoFontMap, pango_cairo_font_map)
 
 /**
  * pango_cairo_font_map_new:
@@ -68,7 +62,7 @@ pango_cairo_font_map_default_init (PangoCairoFontMapIface *iface)
  * are compiled in.
  *
  * Return value: (transfer full): the newly allocated `PangoFontMap`,
- *   which should be freed with g_object_unref().
+ *   which should be freed with pango_object_unref().
  *
  * Since: 1.10
  */
@@ -80,16 +74,16 @@ pango_cairo_font_map_new (void)
     backend = NULL;
 #if defined(HAVE_CORE_TEXT) && defined (HAVE_CAIRO_QUARTZ)
   if (!backend || 0 == strcmp (backend, "coretext"))
-    return g_object_new (PANGO_TYPE_CAIRO_CORE_TEXT_FONT_MAP, NULL);
+    return pango_object_new (PANGO_TYPE_CAIRO_CORE_TEXT_FONT_MAP);
 #endif
 #if defined(HAVE_CAIRO_WIN32)
   if (!backend || 0 == strcmp (backend, "win32"))
-    return g_object_new (PANGO_TYPE_CAIRO_WIN32_FONT_MAP, NULL);
+    return pango_object_new (PANGO_TYPE_CAIRO_WIN32_FONT_MAP);
 #endif
 #if defined(HAVE_CAIRO_FREETYPE)
   if (!backend || 0 == strcmp (backend, "fc")
 	       || 0 == strcmp (backend, "fontconfig"))
-    return g_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP, NULL);
+    return pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 #endif
   {
     const char backends[] = ""
@@ -120,7 +114,7 @@ pango_cairo_font_map_new (void)
  *
  * Return value: (transfer full) (nullable): the newly allocated
  *   `PangoFontMap` of suitable type which should be freed with
- *   g_object_unref(), or %NULL if the requested cairo font backend
+ *   pango_object_unref(), or %NULL if the requested cairo font backend
  *   is not supported / compiled in.
  *
  * Since: 1.18
@@ -132,22 +126,22 @@ pango_cairo_font_map_new_for_font_type (cairo_font_type_t fonttype)
   {
 #if defined(HAVE_CORE_TEXT) && defined (HAVE_CAIRO_QUARTZ)
     case CAIRO_FONT_TYPE_QUARTZ:
-      return g_object_new (PANGO_TYPE_CAIRO_CORE_TEXT_FONT_MAP, NULL);
+      return pango_object_new (PANGO_TYPE_CAIRO_CORE_TEXT_FONT_MAP);
 #endif
 #if defined(HAVE_CAIRO_WIN32)
     case CAIRO_FONT_TYPE_WIN32:
-      return g_object_new (PANGO_TYPE_CAIRO_WIN32_FONT_MAP, NULL);
+      return pango_object_new (PANGO_TYPE_CAIRO_WIN32_FONT_MAP);
 #endif
 #if defined(HAVE_CAIRO_FREETYPE)
     case CAIRO_FONT_TYPE_FT:
-      return g_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP, NULL);
+      return pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 #endif
     default:
       return NULL;
   }
 }
 
-static PbPrivate default_font_map = PB_PRIVATE_INIT (g_object_unref); /* MT-safe */
+static PbPrivate default_font_map = PB_PRIVATE_INIT (pango_object_unref); /* MT-safe */
 
 /**
  * pango_cairo_font_map_get_default:
@@ -216,7 +210,7 @@ pango_cairo_font_map_set_default (PangoCairoFontMap *fontmap)
   pb_return_if_fail (fontmap == NULL || PANGO_IS_CAIRO_FONT_MAP (fontmap));
 
   if (fontmap)
-    g_object_ref (fontmap);
+    pango_object_ref (fontmap);
 
   pb_private_replace (&default_font_map, fontmap);
 }
@@ -271,7 +265,7 @@ pango_cairo_font_map_get_resolution (PangoCairoFontMap *fontmap)
  *
  * Create a `PangoContext` for the given fontmap.
  *
- * Return value: the newly created context; free with g_object_unref().
+ * Return value: the newly created context; free with pango_object_unref().
  *
  * Since: 1.10
  *
@@ -340,7 +334,7 @@ pango_cairo_font_map_reload_font (PangoFontMap *fontmap,
 
   scaled = pango_font_map_load_font (fontmap, context, desc);
 
-  g_clear_object (&freeme);
+  pango_object_clear (&freeme);
 
   pango_font_description_free (desc);
 

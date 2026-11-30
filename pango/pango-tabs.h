@@ -50,7 +50,6 @@ typedef enum
   PANGO_TAB_DECIMAL
 } PangoTabAlign;
 
-#define PANGO_TYPE_TAB_ARRAY (pango_tab_array_get_type ())
 
 PANGO_AVAILABLE_IN_ALL
 PangoTabArray  *pango_tab_array_new                 (gint           initial_size,
@@ -61,8 +60,6 @@ PangoTabArray  *pango_tab_array_new_with_positions  (gint           size,
 						     PangoTabAlign  first_alignment,
 						     gint           first_position,
 						     ...);
-PANGO_AVAILABLE_IN_ALL
-GType           pango_tab_array_get_type            (void);
 PANGO_AVAILABLE_IN_ALL
 PangoTabArray  *pango_tab_array_copy                (PangoTabArray *src);
 PANGO_AVAILABLE_IN_ALL

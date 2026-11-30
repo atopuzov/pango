@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-object-private.h"
 
 #include <string.h>
 #include <math.h>
@@ -753,7 +754,7 @@ pango_shape_internal (const char          *item_text,
            */
           PbQuark warned_quark = pb_quark_from_static_string ("pango-shape-fail-warned");
 
-          if (!g_object_get_qdata (G_OBJECT (analysis->font), warned_quark))
+          if (!pb_object_get_qdata (PANGO_OBJECT (analysis->font), warned_quark))
             {
               PangoFontDescription *desc;
               char *font_name;
@@ -767,7 +768,7 @@ pango_shape_internal (const char          *item_text,
 
               pb_free (font_name);
 
-              g_object_set_qdata (G_OBJECT (analysis->font), warned_quark,
+              pb_object_set_qdata (PANGO_OBJECT (analysis->font), warned_quark,
                                   PB_INT_TO_PTR (1));
             }
         }

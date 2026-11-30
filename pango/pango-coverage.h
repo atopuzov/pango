@@ -23,6 +23,7 @@
 #define __PANGO_COVERAGE_H__
 
 #include <glib-object.h>
+#include <pango/pango-object.h>
 
 #include <pango/pango-version-macros.h>
 #include <hb.h>
@@ -72,13 +73,13 @@ typedef enum {
 } PangoCoverageLevel;
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_coverage_get_type (void);
+PangoType pango_coverage_get_type (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoCoverage *    pango_coverage_new     (void);
-PANGO_DEPRECATED_IN_1_52_FOR(g_object_ref)
+PANGO_DEPRECATED_IN_1_52_FOR(pango_object_ref)
 PangoCoverage *    pango_coverage_ref     (PangoCoverage      *coverage);
-PANGO_DEPRECATED_IN_1_52_FOR(g_object_unref)
+PANGO_DEPRECATED_IN_1_52_FOR(pango_object_unref)
 void               pango_coverage_unref   (PangoCoverage      *coverage);
 PANGO_AVAILABLE_IN_ALL
 PangoCoverage *    pango_coverage_copy    (PangoCoverage      *coverage);
@@ -101,7 +102,7 @@ PANGO_DEPRECATED_IN_1_44
 PangoCoverage *pango_coverage_from_bytes (guchar         *bytes,
 					  int             n_bytes);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoCoverage, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoCoverage, pango_object_unref)
 
 G_END_DECLS
 

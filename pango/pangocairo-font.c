@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-object-private.h"
 
 #include <math.h>
 #include "pangocairo.h"
@@ -35,8 +36,7 @@
     PB_STRUCT_MEMBER_P (font,			\
     PANGO_CAIRO_FONT_GET_IFACE(PANGO_CAIRO_FONT(font))->cf_priv_offset)))
 
-typedef PangoCairoFontIface PangoCairoFontInterface;
-G_DEFINE_INTERFACE (PangoCairoFont, pango_cairo_font, PANGO_TYPE_FONT)
+PANGO_DEFINE_INTERFACE (PangoCairoFont, pango_cairo_font)
 
 static PangoCairoFontHexBoxInfo *
 _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv);
@@ -45,11 +45,6 @@ _pango_cairo_font_private_get_glyph_extents_missing (PangoCairoFontPrivate *cf_p
 						     PangoGlyph             glyph,
 						     PangoRectangle        *ink_rect,
 						     PangoRectangle        *logical_rect);
-
-static void
-pango_cairo_font_default_init (PangoCairoFontIface *iface)
-{
-}
 
 
 static PangoCairoFontPrivateScaledFontData *
@@ -80,7 +75,7 @@ pango_cairo_hex_box_font_user_data_destroy (void *data)
 {
   PangoCairoHexBoxFontUserData *user_data = data;
 
-  g_clear_object (&user_data->cfont);
+  pango_object_clear (&user_data->cfont);
   pb_free (user_data);
 }
 
@@ -499,7 +494,7 @@ done:
       if (!warned_quark)
 	warned_quark = pb_quark_from_static_string ("pangocairo-scaledfont-warned");
 
-      if (!g_object_get_qdata (G_OBJECT (font), warned_quark))
+      if (!pb_object_get_qdata (PANGO_OBJECT (font), warned_quark))
 	{
 	  PangoFontDescription *desc;
 	  char *s;
@@ -526,7 +521,7 @@ done:
 
 	  pb_free (s);
 
-	  g_object_set_qdata_full (G_OBJECT (font), warned_quark,
+	  pb_object_set_qdata_full (PANGO_OBJECT (font), warned_quark,
 				   PB_INT_TO_PTR (1), NULL);
 	}
     }
@@ -567,7 +562,7 @@ _pango_cairo_font_get_hex_box_scaled_font (PangoCairoFont *cfont)
   cairo_user_font_face_set_render_glyph_func (font_face, pango_cairo_hex_box_render_glyph);
   cairo_user_font_face_set_unicode_to_glyph_func (font_face, pango_cairo_hex_box_unicode_to_glyph);
   user_data = pb_new0 (PangoCairoHexBoxFontUserData, 1);
-  user_data->cfont = g_object_ref (cfont);
+  user_data->cfont = pango_object_ref (cfont);
   if (PB_UNLIKELY (cairo_font_face_set_user_data (font_face,
                                                  &pango_cairo_hex_box_font_private_key,
                                                  user_data,
@@ -751,7 +746,7 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
       fontmap = pango_font_get_font_map (font);
       if (!fontmap)
         return pango_font_metrics_new ();
-      fontmap = g_object_ref (fontmap);
+      fontmap = pango_object_ref (fontmap);
 
       info = pb_new0 (PangoCairoFontMetricsInfo, 1);
 
@@ -794,7 +789,7 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
           pango_layout_set_text (layout, "0123456789", -1);
           info->metrics->approximate_digit_width = max_glyph_width (layout);
 
-          g_object_unref (layout);
+          pango_object_unref (layout);
           in_get_metrics = 0;
         }
 
@@ -826,8 +821,8 @@ _pango_cairo_font_get_metrics (PangoFont     *font,
       info->metrics->strikethrough_position -= shift;
       info->metrics->ascent = height - info->metrics->descent;
 
-      g_object_unref (context);
-      g_object_unref (fontmap);
+      pango_object_unref (context);
+      pango_object_unref (fontmap);
     }
 
   return pango_font_metrics_ref (info->metrics);
@@ -929,7 +924,7 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
     fontmap = pango_font_get_font_map ((PangoFont *)cf_priv->cfont);
     if (!fontmap)
       return NULL;
-    fontmap = g_object_ref (fontmap);
+    fontmap = pango_object_ref (fontmap);
 
     /* we inherit most font properties for the mini font.  just
      * change family and size.  means, you get bold hex digits
@@ -959,8 +954,8 @@ _pango_cairo_font_private_get_hex_box_info (PangoCairoFontPrivate *cf_priv)
     pango_cairo_context_set_font_options (context, font_options);
     mini_font = pango_font_map_load_font (fontmap, context, desc);
 
-    g_object_unref (context);
-    g_object_unref (fontmap);
+    pango_object_unref (context);
+    pango_object_unref (fontmap);
   }
 
   pango_font_description_free (desc);
@@ -1039,7 +1034,7 @@ _pango_cairo_font_hex_box_info_destroy (PangoCairoFontHexBoxInfo *hbi)
 {
   if (hbi)
     {
-      g_object_unref (hbi->font);
+      pango_object_unref (hbi->font);
       pb_free (hbi);
     }
 }

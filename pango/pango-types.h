@@ -26,6 +26,7 @@
 #include <glib-object.h>
 
 #include <pango/pango-version-macros.h>
+#include <pango/pango-object.h>
 
 G_BEGIN_DECLS
 

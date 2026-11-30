@@ -44,7 +44,7 @@ test_coverage_basic (void)
   for (i = 0; i < 100; i++)
     g_assert_cmpint (pango_coverage_get (coverage, i), ==, PANGO_COVERAGE_NONE);
 
-  g_object_unref (coverage);
+  pango_object_unref (coverage);
 }
 
 static void
@@ -67,8 +67,8 @@ test_coverage_copy (void)
   for (i = 0; i < 100; i++)
     g_assert_cmpint (pango_coverage_get (coverage2, i), ==, PANGO_COVERAGE_EXACT);
 
-  g_object_unref (coverage);
-  g_object_unref (coverage2);
+  pango_object_unref (coverage);
+  pango_object_unref (coverage2);
 }
 
 static void
@@ -86,7 +86,7 @@ test_coverage_decomposition (void)
   g_assert_cmpint (pango_coverage_get (coverage, 0x014c), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Macron */
   g_assert_cmpint (pango_coverage_get (coverage, 0x022c), ==, PANGO_COVERAGE_EXACT); /* Capital Letter O with Tilde and Macron */
 
-  g_object_unref (coverage);
+  pango_object_unref (coverage);
 }
 
 int

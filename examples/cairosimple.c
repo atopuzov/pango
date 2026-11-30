@@ -64,7 +64,7 @@ draw_text (cairo_t *cr)
     }
 
   /* free the layout object */
-  g_object_unref (layout);
+  pango_object_unref (layout);
 }
 
 int main (int argc, char **argv)

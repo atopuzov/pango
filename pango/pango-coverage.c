@@ -26,7 +26,7 @@
 #include "pango-coverage-private.h"
 #include "pango-unicode-private.h"
 
-G_DEFINE_TYPE (PangoCoverage, pango_coverage, G_TYPE_OBJECT)
+PANGO_DEFINE_TYPE (PangoCoverage, pango_coverage, PANGO_TYPE_OBJECT)
 
 static void
 pango_coverage_init (PangoCoverage *coverage)
@@ -34,7 +34,7 @@ pango_coverage_init (PangoCoverage *coverage)
 }
 
 static void
-pango_coverage_finalize (GObject *object)
+pango_coverage_finalize (PangoObject *object)
 {
   PangoCoverage *coverage = PANGO_COVERAGE (object);
 
@@ -43,7 +43,7 @@ pango_coverage_finalize (GObject *object)
   if (coverage->nonchars)
     hb_set_destroy (coverage->nonchars);
 
-  G_OBJECT_CLASS (pango_coverage_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_coverage_parent_class)->finalize (object);
 }
 
 static PangoCoverageLevel
@@ -107,7 +107,7 @@ pango_coverage_real_copy (PangoCoverage *coverage)
 
   pb_return_val_if_fail (coverage != NULL, NULL);
 
-  copy = g_object_new (PANGO_TYPE_COVERAGE, NULL);
+  copy = pango_object_new (PANGO_TYPE_COVERAGE);
 
   if (coverage->chars)
     copy->chars = hb_set_copy (coverage->chars);
@@ -120,7 +120,7 @@ pango_coverage_real_copy (PangoCoverage *coverage)
 static void
 pango_coverage_class_init (PangoCoverageClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
 
   object_class->finalize = pango_coverage_finalize;
 
@@ -141,7 +141,7 @@ pango_coverage_class_init (PangoCoverageClass *class)
 PangoCoverage *
 pango_coverage_new (void)
 {
-  return g_object_new (PANGO_TYPE_COVERAGE, NULL);
+  return pango_object_new (PANGO_TYPE_COVERAGE);
 }
 
 /**
@@ -168,12 +168,12 @@ pango_coverage_copy (PangoCoverage *coverage)
  *
  * Return value: (transfer full): @coverage
  *
- * Deprecated: 1.52: Use g_object_ref instead
+ * Deprecated: 1.52: Use pango_object_ref instead
  */
 PangoCoverage *
 pango_coverage_ref (PangoCoverage *coverage)
 {
-  return g_object_ref (coverage);
+  return pango_object_ref (coverage);
 }
 
 /**
@@ -184,12 +184,12 @@ pango_coverage_ref (PangoCoverage *coverage)
  *
  * If the result is zero, free the coverage and all associated memory.
  *
- * Deprecated: 1.52: Use g_object_unref instead
+ * Deprecated: 1.52: Use pango_object_unref instead
  */
 void
 pango_coverage_unref (PangoCoverage *coverage)
 {
-  g_object_unref (coverage);
+  pango_object_unref (coverage);
 }
 
 /**

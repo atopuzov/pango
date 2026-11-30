@@ -49,7 +49,7 @@ load_font_with_font_options (PangoFontMap         *fontmap,
 
   font = pango_context_load_font (context, desc);
 
-  g_object_unref (context);
+  pango_object_unref (context);
 
   return font;
 }
@@ -67,7 +67,7 @@ get_font_map_with_boxes (void)
   if (pango_cairo_font_map_get_font_type (PANGO_CAIRO_FONT_MAP (fontmap)) != CAIRO_FONT_TYPE_FT)
     {
       g_test_skip ("These unhinted font metrics require the FreeType backend");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return NULL;
     }
 
@@ -81,7 +81,7 @@ get_font_map_with_boxes (void)
       else
         g_test_fail_printf ("Failed to load Boxes: %s", error->message);
       g_clear_error (&error);
-      g_clear_object (&fontmap);
+      pango_object_clear (&fontmap);
       g_free (path);
       return NULL;
     }
@@ -91,11 +91,11 @@ get_font_map_with_boxes (void)
 
   if (strcmp (pango_font_family_get_name (pango_font_face_get_family (pango_font_get_face (font))),  "Boxes") != 0)
     {
-      g_clear_object (&fontmap);
+      pango_object_clear (&fontmap);
       g_test_fail_printf ("Failed to get a fontmap with Boxes");
     }
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
   g_free (path);
 
@@ -168,9 +168,9 @@ test_boxes_font_metrics (void)
 
   pango_font_metrics_unref (metrics);
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 typedef struct
@@ -338,9 +338,9 @@ test_boxes_glyph_metrics (void)
       assert_rectangle_equal (str, &logical, &gm->logical);
     }
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 static GlyphMetrics boxes_unhinted_glyphs2[] = {
@@ -407,9 +407,9 @@ test_boxes_glyph_metrics2 (void)
       assert_rectangle_equal (str, &logical, &gm->logical);
     }
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 int

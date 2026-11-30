@@ -553,7 +553,8 @@ root_inc = include_directories('.')
 pango_inc = include_directories('pango')
 
 subdir('pango')
-subdir('utils')
+# TEMPORARY: the viewer and the other tools use GLib and GObject. Port them in Phase 12.
+# subdir('utils')
 subdir('tools')
 subdir('docs')
 if get_option('build-testsuite')

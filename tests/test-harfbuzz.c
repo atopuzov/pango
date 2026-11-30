@@ -40,7 +40,7 @@ test_hb_font (void)
   fontmap = pango_cairo_font_map_new ();
   context = pango_font_map_create_context (fontmap);
 
-  if (strcmp (G_OBJECT_TYPE_NAME (fontmap), "PangoCairoWin32FontMap") == 0)
+  if (strcmp (pango_type_name (pango_object_get_type_of (fontmap)), "PangoCairoWin32FontMap") == 0)
     desc = pango_font_description_from_string ("Verdana 11");
   else
     desc = pango_font_description_from_string ("Cantarell 11");
@@ -54,10 +54,10 @@ test_hb_font (void)
   g_assert_true (res);
   g_assert_cmpint (glyph, !=, 0);
 
-  g_object_unref (font);
+  pango_object_unref (font);
   pango_font_description_free (desc);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 int

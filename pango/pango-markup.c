@@ -550,8 +550,8 @@ static const PbMarkupCallbacks pango_markup_parser = {
 static void
 destroy_markup_data (MarkupData *md)
 {
-  pb_slist_free_full (md->tag_stack, (GDestroyNotify) open_tag_free);
-  pb_slist_free_full (md->to_apply, (GDestroyNotify) pango_attribute_destroy);
+  pb_slist_free_full (md->tag_stack, (PangoDestroyNotify) open_tag_free);
+  pb_slist_free_full (md->to_apply, (PangoDestroyNotify) pango_attribute_destroy);
   if (md->text)
       pb_string_free (md->text, TRUE);
 

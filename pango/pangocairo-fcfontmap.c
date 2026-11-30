@@ -37,6 +37,7 @@ typedef struct _PangoCairoFcFontMapClass PangoCairoFcFontMapClass;
 struct _PangoCairoFcFontMapClass
 {
   PangoFcFontMapClass parent_class;
+  PangoCairoFontMapIface cairo_iface;
 };
 
 static guint
@@ -96,8 +97,12 @@ cairo_font_map_iface_init (PangoCairoFontMapIface *iface)
   iface->get_font_type  = pango_cairo_fc_font_map_get_font_type;
 }
 
-G_DEFINE_TYPE_WITH_CODE (PangoCairoFcFontMap, pango_cairo_fc_font_map, PANGO_TYPE_FC_FONT_MAP,
-                         G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT_MAP, cairo_font_map_iface_init))
+static const PangoInterfaceEntry pango_cairo_fc_font_map_ifaces[] = {
+  PANGO_INTERFACE_ENTRY (pango_cairo_font_map_get_type, PangoCairoFcFontMapClass, cairo_iface, cairo_font_map_iface_init),
+  PANGO_INTERFACE_ENTRIES_END
+};
+
+PANGO_DEFINE_TYPE_WITH_IFACES (PangoCairoFcFontMap, pango_cairo_fc_font_map, PANGO_TYPE_FC_FONT_MAP, pango_cairo_fc_font_map_ifaces)
 
 static void
 pango_cairo_fc_font_map_fontset_key_substitute (PangoFcFontMap    *fcfontmap PB_UNUSED,

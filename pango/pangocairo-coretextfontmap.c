@@ -33,6 +33,7 @@ typedef struct _PangoCairoCoreTextFontMapClass PangoCairoCoreTextFontMapClass;
 struct _PangoCairoCoreTextFontMapClass
 {
   PangoCoreTextFontMapClass parent_class;
+  PangoCairoFontMapIface cairo_iface;
 };
 
 static guint
@@ -87,8 +88,12 @@ cairo_font_map_iface_init (PangoCairoFontMapIface *iface)
   iface->get_font_type  = pango_cairo_core_text_font_map_get_font_type;
 }
 
-G_DEFINE_TYPE_WITH_CODE (PangoCairoCoreTextFontMap, pango_cairo_core_text_font_map, PANGO_TYPE_CORE_TEXT_FONT_MAP,
-                         G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT_MAP, cairo_font_map_iface_init))
+static const PangoInterfaceEntry pango_cairo_core_text_font_map_ifaces[] = {
+  PANGO_INTERFACE_ENTRY (pango_cairo_font_map_get_type, PangoCairoCoreTextFontMapClass, cairo_iface, cairo_font_map_iface_init),
+  PANGO_INTERFACE_ENTRIES_END
+};
+
+PANGO_DEFINE_TYPE_WITH_IFACES (PangoCairoCoreTextFontMap, pango_cairo_core_text_font_map, PANGO_TYPE_CORE_TEXT_FONT_MAP, pango_cairo_core_text_font_map_ifaces)
 
 
 static PangoCoreTextFont *
@@ -101,9 +106,9 @@ pango_cairo_core_text_font_map_create_font (PangoCoreTextFontMap       *fontmap,
 }
 
 static void
-pango_cairo_core_text_font_map_finalize (GObject *object)
+pango_cairo_core_text_font_map_finalize (PangoObject *object)
 {
-  G_OBJECT_CLASS (pango_cairo_core_text_font_map_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_cairo_core_text_font_map_parent_class)->finalize (object);
 }
 
 static double
@@ -167,7 +172,7 @@ pango_cairo_core_text_font_map_class_init (PangoCairoCoreTextFontMapClass *class
 {
   PangoCoreTextFontMapClass *ctfontmapclass = (PangoCoreTextFontMapClass *)class;
   PangoFontMapClass *fontmap_class = PANGO_FONT_MAP_CLASS (class);
-  GObjectClass *object_class = (GObjectClass *)class;
+  PangoObjectClass *object_class = (PangoObjectClass *)class;
 
   object_class->finalize = pango_cairo_core_text_font_map_finalize;
 

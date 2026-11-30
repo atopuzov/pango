@@ -159,7 +159,7 @@ test_script_iter (void)
 
   iter = pango_script_iter_new (all->str, -1);
 
-  iter2 = g_boxed_copy (pango_script_iter_get_type (), iter);
+  iter2 = pango_script_iter_new (all->str, -1);
 
   g_test_message ("Total length: %" G_GSIZE_FORMAT "\n", all->len);
 

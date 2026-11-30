@@ -45,8 +45,8 @@
 
 gboolean _pango_win32_debug = FALSE;
 
-static void pango_win32_font_dispose    (GObject             *object);
-static void pango_win32_font_finalize   (GObject             *object);
+static void pango_win32_font_dispose    (PangoObject             *object);
+static void pango_win32_font_finalize   (PangoObject             *object);
 
 static PangoFontDescription *pango_win32_font_describe          (PangoFont        *font);
 static PangoFontDescription *pango_win32_font_describe_absolute (PangoFont        *font);
@@ -122,7 +122,7 @@ pango_win32_get_context (void)
   return pango_font_map_create_context (pango_win32_font_map_for_display ());
 }
 
-G_DEFINE_TYPE (PangoWin32Font, _pango_win32_font, PANGO_TYPE_FONT)
+PANGO_DEFINE_TYPE (PangoWin32Font, _pango_win32_font, PANGO_TYPE_FONT)
 
 static void
 _pango_win32_font_init (PangoWin32Font *win32font)
@@ -137,13 +137,13 @@ _pango_win32_font_init (PangoWin32Font *win32font)
 static void
 _delete_dc (HDC dc)
 {
-  /* Don't pass DeleteDC func pointer to the GDestroyNotify.
+  /* Don't pass DeleteDC func pointer to the PangoDestroyNotify.
    * 32bit build requires matching calling convention (__cdecl vs __stdcall) */
   DeleteDC (dc);
 }
 
-static PbPrivate display_dc_key = PB_PRIVATE_INIT ((GDestroyNotify) _delete_dc);
-static PbPrivate dwrite_items = PB_PRIVATE_INIT ((GDestroyNotify) pango_win32_dwrite_items_destroy);
+static PbPrivate display_dc_key = PB_PRIVATE_INIT ((PangoDestroyNotify) _delete_dc);
+static PbPrivate dwrite_items = PB_PRIVATE_INIT ((PangoDestroyNotify) pango_win32_dwrite_items_destroy);
 
 HDC
 _pango_win32_get_display_dc (void)
@@ -228,9 +228,9 @@ pango_win32_font_get_face (PangoFont *font)
 static void
 _pango_win32_font_class_init (PangoWin32FontClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontClass *font_class = PANGO_FONT_CLASS (class);
-  PangoFontClassPrivate *pclass;
+  PangoFontClass *pclass;
 
   object_class->finalize = pango_win32_font_finalize;
   object_class->dispose = pango_win32_font_dispose;
@@ -247,7 +247,7 @@ _pango_win32_font_class_init (PangoWin32FontClass *class)
   class->done_font = pango_win32_font_real_done_font;
   class->get_metrics_factor = pango_win32_font_real_get_metrics_factor;
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT);
+  pclass = (void *) (class);
   pclass->is_hinted = pango_win32_font_is_hinted;
   pclass->get_face = pango_win32_font_get_face;
 
@@ -638,13 +638,13 @@ pango_win32_font_get_metrics (PangoFont     *font,
 	      metrics->approximate_digit_width = max_glyph_width (layout);
 
 	      pango_font_description_free (font_desc);
-	      g_object_unref (layout);
-	      g_object_unref (context);
+	      pango_object_unref (layout);
+	      pango_object_unref (context);
 	    }
 	  else
 	    metrics->approximate_digit_width = metrics->approximate_char_width;
 
-	  g_object_unref (coverage);
+	  pango_object_unref (coverage);
 
 	  /* FIXME: Should get the real values from the TrueType font file */
 	  metrics->underline_position = -2 * PANGO_SCALE;
@@ -834,16 +834,16 @@ pango_win32_fontmap_cache_add (PangoFontMap   *fontmap,
   if (win32fontmap->freed_fonts->length == MAX_FREED_FONTS)
     {
       PangoWin32Font *old_font = pb_queue_pop_tail (win32fontmap->freed_fonts);
-      g_object_unref (old_font);
+      pango_object_unref (old_font);
     }
 
-  g_object_ref (win32font);
+  pango_object_ref (win32font);
   pb_queue_push_head (win32fontmap->freed_fonts, win32font);
   win32font->in_cache = TRUE;
 }
 
 static void
-pango_win32_font_dispose (GObject *object)
+pango_win32_font_dispose (PangoObject *object)
 {
   PangoWin32Font *win32font = PANGO_WIN32_FONT (object);
 
@@ -854,7 +854,7 @@ pango_win32_font_dispose (GObject *object)
   if (!win32font->in_cache && win32font->fontmap)
     pango_win32_fontmap_cache_add (win32font->fontmap, win32font);
 
-  G_OBJECT_CLASS (_pango_win32_font_parent_class)->dispose (object);
+  PANGO_OBJECT_CLASS (_pango_win32_font_parent_class)->dispose (object);
 }
 
 static void
@@ -872,7 +872,7 @@ pango_win32_font_entry_remove (PangoWin32Face *face,
 }
 
 static void
-pango_win32_font_finalize (GObject *object)
+pango_win32_font_finalize (PangoObject *object)
 {
   PangoWin32Font *win32font = (PangoWin32Font *)object;
   PangoWin32FontCache *cache = pango_win32_font_map_get_font_cache (win32font->fontmap);
@@ -884,16 +884,16 @@ pango_win32_font_finalize (GObject *object)
   pb_slist_free (win32font->metrics_by_lang);
 
   pango_win32_font_entry_remove (win32font->win32face, PANGO_FONT (win32font));
-  g_object_unref (win32font->win32face);
+  pango_object_unref (win32font->win32face);
 
   pb_hash_table_destroy (win32font->glyph_info);
 
   if (win32font->fontmap)
-    g_object_remove_weak_pointer (G_OBJECT (win32font->fontmap), (gpointer *) &win32font->fontmap);
+    pango_object_remove_weak_pointer (PANGO_OBJECT (win32font->fontmap), (gpointer *) &win32font->fontmap);
 
   pb_free (win32font->variations);
 
-  G_OBJECT_CLASS (_pango_win32_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (_pango_win32_font_parent_class)->finalize (object);
 }
 
 static PangoFontDescription *
@@ -947,7 +947,7 @@ pango_win32_font_get_coverage (PangoFont     *font,
       win32face->coverage = coverage;
     }
 
-  return g_object_ref (win32face->coverage);
+  return pango_object_ref (win32face->coverage);
 }
 
 /* Utility functions */

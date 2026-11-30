@@ -29,11 +29,11 @@
 G_BEGIN_DECLS
 
 #define PANGO_TYPE_FONT_MAP              (pango_font_map_get_type ())
-#define PANGO_FONT_MAP(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_MAP, PangoFontMap))
-#define PANGO_IS_FONT_MAP(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT_MAP))
-#define PANGO_FONT_MAP_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT_MAP, PangoFontMapClass))
-#define PANGO_IS_FONT_MAP_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FONT_MAP))
-#define PANGO_FONT_MAP_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FONT_MAP, PangoFontMapClass))
+#define PANGO_FONT_MAP(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_MAP, PangoFontMap))
+#define PANGO_IS_FONT_MAP(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT_MAP))
+#define PANGO_FONT_MAP_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT_MAP, PangoFontMapClass))
+#define PANGO_IS_FONT_MAP_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FONT_MAP))
+#define PANGO_FONT_MAP_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFontMapClass))
 
 typedef struct _PangoFontMapClass PangoFontMapClass;
 
@@ -48,12 +48,12 @@ typedef struct _PangoFontMapClass PangoFontMapClass;
  */
 struct _PangoFontMap
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
 };
 
 /**
  * PangoFontMapClass:
- * @parent_class: parent `GObjectClass`
+ * @parent_class: parent `PangoObjectClass`
  * @load_font: a function to load a font with a given description. See
  * pango_font_map_load_font().
  * @list_families: A function to list available font families. See
@@ -69,7 +69,7 @@ struct _PangoFontMap
  */
 struct _PangoFontMapClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /*< public >*/
 
@@ -92,10 +92,22 @@ struct _PangoFontMapClass
 
   PangoFontFace *   (*get_face)   (PangoFontMap               *fontmap,
                                    PangoFont                  *font);
+
+  /*< private >*/
+
+  PangoFont *       (*reload_font)  (PangoFontMap               *fontmap,
+                                     PangoFont                  *font,
+                                     double                      scale,
+                                     PangoContext               *context,
+                                     const char                 *variations);
+
+  gboolean          (*add_font_file) (PangoFontMap              *fontmap,
+                                      const char                *filename,
+                                      GError                   **error);
 };
 
 PANGO_AVAILABLE_IN_ALL
-GType         pango_font_map_get_type       (void);
+PangoType         pango_font_map_get_type       (void);
 PANGO_AVAILABLE_IN_1_22
 PangoContext * pango_font_map_create_context (PangoFontMap               *fontmap);
 PANGO_AVAILABLE_IN_ALL
@@ -132,7 +144,7 @@ gboolean      pango_font_map_add_font_file (PangoFontMap                 *fontma
                                             const char                   *filename,
                                             GError                      **error);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontMap, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontMap, pango_object_unref)
 
 G_END_DECLS
 

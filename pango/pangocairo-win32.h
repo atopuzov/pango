@@ -29,8 +29,8 @@
 G_BEGIN_DECLS
 
 #define PANGO_TYPE_CAIRO_WIN32_FONT_MAP       (pango_cairo_win32_font_map_get_type ())
-#define PANGO_CAIRO_WIN32_FONT_MAP(object)    (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_WIN32_FONT_MAP, PangoCairoWin32FontMap))
-#define PANGO_IS_CAIRO_WIN32_FONT_MAP(object) (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_WIN32_FONT_MAP))
+#define PANGO_CAIRO_WIN32_FONT_MAP(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_WIN32_FONT_MAP, PangoCairoWin32FontMap))
+#define PANGO_IS_CAIRO_WIN32_FONT_MAP(object) (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_WIN32_FONT_MAP))
 
 typedef struct _PangoCairoWin32FontMap PangoCairoWin32FontMap;
 
@@ -40,14 +40,14 @@ struct _PangoCairoWin32FontMap
 };
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_cairo_win32_font_map_get_type (void);
+PangoType pango_cairo_win32_font_map_get_type (void);
 
 PangoFont *_pango_cairo_win32_font_new (PangoCairoWin32FontMap       *cwfontmap,
 					PangoContext                 *context,
 					PangoWin32Face               *face,
 					const PangoFontDescription   *desc);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoWin32FontMap, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoWin32FontMap, pango_object_unref)
 
 G_END_DECLS
 

@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-object-private.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -65,7 +66,7 @@ static void
 font_element_destroy (FontElement *element)
 {
   if (element->font)
-    g_object_unref (element->font);
+    pango_object_unref (element->font);
   pb_free (element);
 }
 
@@ -79,14 +80,14 @@ get_font_cache (PangoFontset *fontset)
     cache_quark = pb_quark_from_static_string ("pango-font-cache");
 
 retry:
-  cache = g_object_get_qdata (G_OBJECT (fontset), cache_quark);
+  cache = pb_object_get_qdata (PANGO_OBJECT (fontset), cache_quark);
   if (PB_UNLIKELY (!cache))
     {
       cache = pb_new (FontCache, 1);
       cache->hash = pb_hash_table_new_full (pb_direct_hash, NULL,
-                                           NULL, (GDestroyNotify)font_element_destroy);
-      if (!g_object_replace_qdata (G_OBJECT (fontset), cache_quark, NULL,
-                                   cache, (GDestroyNotify)font_cache_destroy,
+                                           NULL, (PangoDestroyNotify)font_element_destroy);
+      if (!pb_object_replace_qdata (PANGO_OBJECT (fontset), cache_quark, NULL,
+                                   cache, (PangoDestroyNotify)font_cache_destroy,
                                    NULL))
         {
           font_cache_destroy (cache);
@@ -123,7 +124,7 @@ font_cache_insert (FontCache *cache,
                    int        position)
 {
   FontElement *element = pb_new (FontElement, 1);
-  element->font = font ? g_object_ref (font) : NULL;
+  element->font = font ? pango_object_ref (font) : NULL;
   element->position = position;
 
   pb_hash_table_insert (cache->hash, PB_UINT_TO_PTR (wc), element);
@@ -639,7 +640,7 @@ itemize_state_fill_font (ItemizeState *state,
       if (item->analysis.font)
         break;
       if (font)
-        item->analysis.font = g_object_ref (font);
+        item->analysis.font = pango_object_ref (font);
     }
 }
 
@@ -706,7 +707,7 @@ itemize_state_add_character (ItemizeState *state,
   state->item->num_chars = n_spaces + 1;
 
   if (font)
-    g_object_ref (font);
+    pango_object_ref (font);
   state->item->analysis.font = font;
   state->font_position = font_position;
 
@@ -922,7 +923,7 @@ itemize_state_update_for_new_run (ItemizeState *state)
   if (state->changed & (FONT_CHANGED | DERIVED_LANG_CHANGED) &&
       state->current_fonts)
     {
-      g_object_unref (state->current_fonts);
+      pango_object_unref (state->current_fonts);
       state->current_fonts = NULL;
       state->cache = NULL;
     }
@@ -952,7 +953,7 @@ itemize_state_update_for_new_run (ItemizeState *state)
 
   if ((state->changed & FONT_CHANGED) && state->base_font)
     {
-      g_object_unref (state->base_font);
+      pango_object_unref (state->base_font);
       state->base_font = NULL;
     }
 }
@@ -1050,12 +1051,12 @@ itemize_state_process_run (ItemizeState *state)
           PangoFontMap *fontmap = state->context->font_map;
           char *script_tag = pb_strdup_printf ("g-unicode-script-%d", state->script);
 
-          if (!g_object_get_data (G_OBJECT (fontmap), script_tag))
+          if (!pb_object_get_qdata (PANGO_OBJECT (fontmap), pb_quark_from_string (script_tag)))
             {
               pb_warning ("failed to choose a font, expect ugly output. script='%d'",
                          state->script);
 
-              g_object_set_data_full (G_OBJECT (fontmap), script_tag,
+              pb_object_set_qdata_full (PANGO_OBJECT (fontmap), pb_quark_from_string (script_tag),
                                       PB_INT_TO_PTR (1), NULL);
             }
 
@@ -1084,9 +1085,9 @@ itemize_state_finish (ItemizeState *state)
   _pango_emoji_iter_fini (&state->emoji_iter);
 
   if (state->current_fonts)
-    g_object_unref (state->current_fonts);
+    pango_object_unref (state->current_fonts);
   if (state->base_font)
-    g_object_unref (state->base_font);
+    pango_object_unref (state->base_font);
 }
 
 /* }}} */
@@ -1238,7 +1239,7 @@ apply_scale_to_item (PangoContext *context,
   else
     pango_font_description_set_size (desc, size);
 
-  g_object_unref (item->analysis.font);
+  pango_object_unref (item->analysis.font);
   item->analysis.font = pango_font_map_load_font (context->font_map, context, desc);
 
   pango_font_description_free (desc);

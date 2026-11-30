@@ -168,9 +168,9 @@ test_wrap_char (gconstpointer data)
         }
     }
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 #if 0
@@ -220,10 +220,10 @@ test_wrap_char_min_width (gconstpointer data)
       g_assert_cmpint (test_width, <=, ref_width);
     }
 
-  g_object_unref (test_layout);
-  g_object_unref (ref_layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (test_layout);
+  pango_object_unref (ref_layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 #endif
 
@@ -240,7 +240,7 @@ load_hunspell_words (const char  *language)
   file = g_file_new_for_path (path);
   g_free (path);
   bytes = g_file_load_bytes (file, NULL, NULL, NULL);
-  g_object_unref (file);
+  pango_object_unref (file);
   if (bytes == NULL)
     return NULL;
 
@@ -276,7 +276,7 @@ init_ltr_words (void)
 
   file = g_file_new_for_path ("/usr/share/dict/words");
   bytes = g_file_load_bytes (file, NULL, NULL, NULL);
-  g_object_unref (file);
+  pango_object_unref (file);
   if (bytes)
     {
       result = g_strsplit (g_bytes_get_data (bytes, NULL), "\n", -1);

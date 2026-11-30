@@ -184,14 +184,14 @@ test_bidi_embedding_levels (void)
             }
           g_assert_cmpint (covered, ==, limit - text);
           g_assert_cmpint (character, ==, end);
-          g_list_free_full (items, (GDestroyNotify) pango_item_free);
+          g_list_free_full (items, (PangoDestroyNotify) pango_item_free);
         }
 
       g_free (levels);
     }
 
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Some basic tests for pango_layout_move_cursor_visually inside
@@ -368,9 +368,9 @@ test_move_cursor_line (void)
        g_free (met_cursor);
     }
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 
   if (fail)
     g_test_fail ();
@@ -496,9 +496,9 @@ test_move_cursor_para (void)
         }
     }
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static void
@@ -520,9 +520,9 @@ test_sinhala_cursor (void)
 
   if (pango_layout_get_unknown_glyphs_count (layout) > 0)
     {
-      g_object_unref (layout);
-      g_object_unref (context);
-      g_object_unref (fontmap);
+      pango_object_unref (layout);
+      pango_object_unref (context);
+      pango_object_unref (fontmap);
       g_test_skip ("missing Sinhala fonts");
       return;
     }
@@ -544,9 +544,9 @@ test_sinhala_cursor (void)
       g_assert_true (strong.width == weak.width);
     }
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 static struct
@@ -616,9 +616,9 @@ test_bidi_nested (void)
 
       if (pango_layout_get_unknown_glyphs_count (layout) > 0)
         {
-          g_object_unref (layout);
-          g_object_unref (context);
-          g_object_unref (fontmap);
+          pango_object_unref (layout);
+          pango_object_unref (context);
+          pango_object_unref (fontmap);
           g_test_skip ("missing fonts");
           return;
         }
@@ -673,9 +673,9 @@ test_bidi_nested (void)
       g_assert_false (pango_layout_iter_next_line (iter));
       pango_layout_iter_free (iter);
 
-      g_object_unref (layout);
-      g_object_unref (context);
-      g_object_unref (fontmap);
+      pango_object_unref (layout);
+      pango_object_unref (context);
+      pango_object_unref (fontmap);
 
       g_free (codes);
     }

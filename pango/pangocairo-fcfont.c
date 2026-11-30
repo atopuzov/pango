@@ -38,10 +38,10 @@
 #include <freetype/ftmm.h>
 
 #define PANGO_TYPE_CAIRO_FC_FONT           (pango_cairo_fc_font_get_type ())
-#define PANGO_CAIRO_FC_FONT(object)        (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FC_FONT, PangoCairoFcFont))
-#define PANGO_CAIRO_FC_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CAIRO_FC_FONT, PangoCairoFcFontClass))
-#define PANGO_CAIRO_IS_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_CAIRO_FC_FONT))
-#define PANGO_CAIRO_FC_FONT_GET_CLASS(obj) (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_CAIRO_FC_FONT, PangoCairoFcFontClass))
+#define PANGO_CAIRO_FC_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FC_FONT, PangoCairoFcFont))
+#define PANGO_CAIRO_FC_FONT_CLASS(klass)   (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_CAIRO_FC_FONT, PangoCairoFcFontClass))
+#define PANGO_CAIRO_IS_FONT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_CAIRO_FC_FONT))
+#define PANGO_CAIRO_FC_FONT_GET_CLASS(obj) (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoCairoFcFontClass))
 
 typedef struct _PangoCairoFcFont      PangoCairoFcFont;
 typedef struct _PangoCairoFcFontClass PangoCairoFcFontClass;
@@ -55,10 +55,11 @@ struct _PangoCairoFcFont
 struct _PangoCairoFcFontClass
 {
   PangoFcFontClass  parent_class;
+  PangoCairoFontIface cairo_iface;
 };
 
 _PANGO_EXTERN
-GType pango_cairo_fc_font_get_type (void);
+PangoType pango_cairo_fc_font_get_type (void);
 
 /********************************
  *    Method implementations    *
@@ -104,17 +105,21 @@ cairo_font_iface_init (PangoCairoFontIface *iface)
   iface->cf_priv_offset = PB_STRUCT_OFFSET (PangoCairoFcFont, cf_priv);
 }
 
-G_DEFINE_TYPE_WITH_CODE (PangoCairoFcFont, pango_cairo_fc_font, PANGO_TYPE_FC_FONT,
-                         G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT, cairo_font_iface_init))
+static const PangoInterfaceEntry pango_cairo_fc_font_ifaces[] = {
+  PANGO_INTERFACE_ENTRY (pango_cairo_font_get_type, PangoCairoFcFontClass, cairo_iface, cairo_font_iface_init),
+  PANGO_INTERFACE_ENTRIES_END
+};
+
+PANGO_DEFINE_TYPE_WITH_IFACES (PangoCairoFcFont, pango_cairo_fc_font, PANGO_TYPE_FC_FONT, pango_cairo_fc_font_ifaces)
 
 static void
-pango_cairo_fc_font_finalize (GObject *object)
+pango_cairo_fc_font_finalize (PangoObject *object)
 {
   PangoCairoFcFont *cffont = (PangoCairoFcFont *) object;
 
   _pango_cairo_font_private_finalize (&cffont->cf_priv);
 
-  G_OBJECT_CLASS (pango_cairo_fc_font_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_cairo_fc_font_parent_class)->finalize (object);
 }
 
 /* we want get_glyph_extents extremely fast, so we use a small wrapper here
@@ -161,7 +166,7 @@ pango_cairo_fc_font_unlock_face (PangoFcFont *font)
 static void
 pango_cairo_fc_font_class_init (PangoCairoFcFontClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontClass *font_class = PANGO_FONT_CLASS (class);
   PangoFcFontClass *fc_font_class = PANGO_FC_FONT_CLASS (class);
 
@@ -246,10 +251,8 @@ _pango_cairo_fc_font_new (PangoCairoFcFontMap *cffontmap,
   pb_return_val_if_fail (PANGO_IS_CAIRO_FC_FONT_MAP (cffontmap), NULL);
   pb_return_val_if_fail (pattern != NULL, NULL);
 
-  cffont = g_object_new (PANGO_TYPE_CAIRO_FC_FONT,
-			 "pattern", pattern,
-			 "fontmap", cffontmap,
-			 NULL);
+  cffont = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT);
+  _pango_fc_font_init_internal (PANGO_FC_FONT (cffont), PANGO_FC_FONT_MAP (cffontmap), (FcPattern *) pattern);
 
   size = get_font_size (pattern) /
 	 pango_matrix_get_font_scale_factor (pango_fc_font_key_get_matrix (key));

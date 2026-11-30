@@ -44,12 +44,12 @@ G_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_FC_TYPE_FONT              (pango_fc_font_get_type ())
-#define PANGO_FC_FONT(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FONT, PangoFcFont))
-#define PANGO_FC_IS_FONT(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FONT))
+#define PANGO_FC_FONT(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FONT, PangoFcFont))
+#define PANGO_FC_IS_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FONT))
 #else
 #define PANGO_TYPE_FC_FONT              (pango_fc_font_get_type ())
-#define PANGO_FC_FONT(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FC_FONT, PangoFcFont))
-#define PANGO_IS_FC_FONT(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FC_FONT))
+#define PANGO_FC_FONT(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FC_FONT, PangoFcFont))
+#define PANGO_IS_FC_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FC_FONT))
 #endif
 
 typedef struct _PangoFcFont      PangoFcFont;
@@ -74,7 +74,7 @@ struct _PangoFcFont
 
   FcPattern *font_pattern;          /* fully resolved pattern */
   PangoFontMap *fontmap;            /* associated map (no strong reference is held,
-                                     * but a g_object_add_weak_pointer() guards it) */
+                                     * but a pango_object_add_weak_pointer() guards it) */
   gpointer priv;                    /* used internally */
   PangoMatrix matrix;               /* unused */
   PangoFontDescription *description;
@@ -88,7 +88,7 @@ struct _PangoFcFont
 #endif /* PANGO_DISABLE_DEPRECATED */
 
 PANGO_AVAILABLE_IN_ALL
-GType      pango_fc_font_get_type (void);
+PangoType      pango_fc_font_get_type (void);
 
 PANGO_DEPRECATED_IN_1_44
 gboolean   pango_fc_font_has_char          (PangoFcFont      *font,
@@ -116,7 +116,7 @@ FT_Face    pango_fc_font_lock_face         (PangoFcFont      *font);
 PANGO_DEPRECATED_IN_1_44_FOR(pango_font_get_hb_font)
 void       pango_fc_font_unlock_face       (PangoFcFont      *font);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcFont, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcFont, pango_object_unref)
 
 G_END_DECLS
 #endif /* __PANGO_FC_FONT_H__ */

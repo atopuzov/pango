@@ -329,10 +329,7 @@ typedef enum {
  * PangoFontDescription
  */
 
-#define PANGO_TYPE_FONT_DESCRIPTION (pango_font_description_get_type ())
 
-PANGO_AVAILABLE_IN_ALL
-GType                 pango_font_description_get_type    (void);
 PANGO_AVAILABLE_IN_ALL
 PangoFontDescription *pango_font_description_new         (void);
 PANGO_AVAILABLE_IN_ALL
@@ -456,7 +453,6 @@ char *                pango_font_description_to_filename (const PangoFontDescrip
  * PangoFontMetrics
  */
 
-#define PANGO_TYPE_FONT_METRICS  (pango_font_metrics_get_type ())
 
 struct _PangoFontMetrics
 {
@@ -474,8 +470,6 @@ struct _PangoFontMetrics
   int strikethrough_thickness;
 };
 
-PANGO_AVAILABLE_IN_ALL
-GType             pango_font_metrics_get_type                    (void);
 PANGO_AVAILABLE_IN_ALL
 PangoFontMetrics *pango_font_metrics_ref                         (PangoFontMetrics *metrics);
 PANGO_AVAILABLE_IN_ALL
@@ -505,11 +499,11 @@ int               pango_font_metrics_get_strikethrough_thickness (PangoFontMetri
  */
 
 #define PANGO_TYPE_FONT_FAMILY              (pango_font_family_get_type ())
-#define PANGO_FONT_FAMILY(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_FAMILY, PangoFontFamily))
-#define PANGO_IS_FONT_FAMILY(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT_FAMILY))
-#define PANGO_FONT_FAMILY_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT_FAMILY, PangoFontFamilyClass))
-#define PANGO_IS_FONT_FAMILY_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FONT_FAMILY))
-#define PANGO_FONT_FAMILY_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FONT_FAMILY, PangoFontFamilyClass))
+#define PANGO_FONT_FAMILY(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_FAMILY, PangoFontFamily))
+#define PANGO_IS_FONT_FAMILY(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT_FAMILY))
+#define PANGO_FONT_FAMILY_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT_FAMILY, PangoFontFamilyClass))
+#define PANGO_IS_FONT_FAMILY_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FONT_FAMILY))
+#define PANGO_FONT_FAMILY_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFontFamilyClass))
 
 typedef struct _PangoFontFace        PangoFontFace;
 typedef struct _PangoFontFamily      PangoFontFamily;
@@ -528,12 +522,12 @@ typedef struct _PangoFontFamilyClass PangoFontFamilyClass;
  */
 struct _PangoFontFamily
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
 };
 
 struct _PangoFontFamilyClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /*< public >*/
 
@@ -557,7 +551,7 @@ struct _PangoFontFamilyClass
 #endif /* PANGO_DISABLE_DEPRECATED */
 
 PANGO_AVAILABLE_IN_ALL
-GType      pango_font_family_get_type       (void);
+PangoType      pango_font_family_get_type       (void);
 
 PANGO_AVAILABLE_IN_ALL
 void                 pango_font_family_list_faces (PangoFontFamily  *family,
@@ -580,11 +574,11 @@ PangoFontFace *pango_font_family_get_face (PangoFontFamily *family,
  */
 
 #define PANGO_TYPE_FONT_FACE              (pango_font_face_get_type ())
-#define PANGO_FONT_FACE(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_FACE, PangoFontFace))
-#define PANGO_IS_FONT_FACE(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT_FACE))
-#define PANGO_FONT_FACE_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT_FACE, PangoFontFaceClass))
-#define PANGO_IS_FONT_FACE_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FONT_FACE))
-#define PANGO_FONT_FACE_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FONT_FACE, PangoFontFaceClass))
+#define PANGO_FONT_FACE(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT_FACE, PangoFontFace))
+#define PANGO_IS_FONT_FACE(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT_FACE))
+#define PANGO_FONT_FACE_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT_FACE, PangoFontFaceClass))
+#define PANGO_IS_FONT_FACE_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FONT_FACE))
+#define PANGO_FONT_FACE_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFontFaceClass))
 
 typedef struct _PangoFontFaceClass   PangoFontFaceClass;
 
@@ -598,12 +592,12 @@ typedef struct _PangoFontFaceClass   PangoFontFaceClass;
  */
 struct _PangoFontFace
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
 };
 
 struct _PangoFontFaceClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /*< public >*/
 
@@ -625,7 +619,7 @@ struct _PangoFontFaceClass
 #endif /* PANGO_DISABLE_DEPRECATED */
 
 PANGO_AVAILABLE_IN_ALL
-GType      pango_font_face_get_type       (void);
+PangoType      pango_font_face_get_type       (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoFontDescription *pango_font_face_describe       (PangoFontFace  *face);
@@ -647,14 +641,12 @@ PangoFontFamily *     pango_font_face_get_family     (PangoFontFace  *face);
  */
 
 #define PANGO_TYPE_FONT              (pango_font_get_type ())
-#define PANGO_FONT(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT, PangoFont))
-#define PANGO_IS_FONT(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT))
-#define PANGO_FONT_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT, PangoFontClass))
-#define PANGO_IS_FONT_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FONT))
-#define PANGO_FONT_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FONT, PangoFontClass))
+#define PANGO_FONT(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FONT, PangoFont))
+#define PANGO_IS_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FONT))
+#define PANGO_FONT_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONT, PangoFontClass))
+#define PANGO_IS_FONT_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FONT))
+#define PANGO_FONT_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFontClass))
 
-
-#ifndef PANGO_DISABLE_DEPRECATED
 
 /**
  * PangoFont:
@@ -664,13 +656,13 @@ PangoFontFamily *     pango_font_face_get_family     (PangoFontFace  *face);
  */
 struct _PangoFont
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
 };
 
 typedef struct _PangoFontClass       PangoFontClass;
 struct _PangoFontClass
 {
-  GObjectClass parent_class;
+  PangoObjectClass parent_class;
 
   /*< public >*/
 
@@ -690,12 +682,25 @@ struct _PangoFontClass
                                                guint           len,
                                                guint          *num_features);
   hb_font_t *           (*create_hb_font)     (PangoFont      *font);
+
+  /*< private >*/
+
+  PangoLanguage **      (*get_languages)      (PangoFont      *font);
+  gboolean              (*is_hinted)          (PangoFont      *font);
+  void                  (*get_scale_factors)  (PangoFont      *font,
+                                               double         *x_scale,
+                                               double         *y_scale);
+  gboolean              (*has_char)           (PangoFont      *font,
+                                               gunichar        wc);
+  PangoFontFace *       (*get_face)           (PangoFont      *font);
+  void                  (*get_matrix)         (PangoFont      *font,
+                                               PangoMatrix    *matrix);
+  int                   (*get_absolute_size)  (PangoFont      *font);
+  PangoVariant          (*get_variant)        (PangoFont      *font);
 };
 
-#endif /* PANGO_DISABLE_DEPRECATED */
-
 PANGO_AVAILABLE_IN_ALL
-GType                 pango_font_get_type          (void);
+PangoType                 pango_font_get_type          (void);
 
 PANGO_AVAILABLE_IN_ALL
 PangoFontDescription *pango_font_describe          (PangoFont        *font);
@@ -792,9 +797,9 @@ PangoFont *           pango_font_deserialize       (PangoContext     *context,
 #endif
 #endif
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontFamily, g_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontFace, g_object_unref)
-G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFont, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontFamily, pango_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontFace, pango_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFont, pango_object_unref)
 G_DEFINE_AUTOPTR_CLEANUP_FUNC(PangoFontDescription, pango_font_description_free)
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFontMetrics, pango_font_metrics_unref)

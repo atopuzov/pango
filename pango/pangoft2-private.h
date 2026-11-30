@@ -64,7 +64,7 @@ struct _PangoFT2Font
   PangoSList *metrics_by_lang;
 
   PbHashTable *glyph_info;
-  GDestroyNotify glyph_cache_destroy;
+  PangoDestroyNotify glyph_cache_destroy;
 };
 
 struct _PangoFT2GlyphInfo
@@ -75,11 +75,11 @@ struct _PangoFT2GlyphInfo
 };
 
 #define PANGO_TYPE_FT2_FONT              (pango_ft2_font_get_type ())
-#define PANGO_FT2_FONT(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FT2_FONT, PangoFT2Font))
-#define PANGO_FT2_IS_FONT(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FT2_FONT))
+#define PANGO_FT2_FONT(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FT2_FONT, PangoFT2Font))
+#define PANGO_FT2_IS_FONT(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FT2_FONT))
 
 _PANGO_EXTERN
-GType pango_ft2_font_get_type (void);
+PangoType pango_ft2_font_get_type (void);
 
 PangoFT2Font * _pango_ft2_font_new                (PangoFT2FontMap   *ft2fontmap,
 						   FcPattern         *pattern);
@@ -93,14 +93,14 @@ void  _pango_ft2_font_set_cache_glyph_data    (PangoFont      *font,
 					       int             glyph_index,
 					       void           *cached_glyph);
 void  _pango_ft2_font_set_glyph_cache_destroy (PangoFont      *font,
-					       GDestroyNotify  destroy_notify);
+					       PangoDestroyNotify  destroy_notify);
 
 #define PANGO_TYPE_FT2_RENDERER            (pango_ft2_renderer_get_type())
-#define PANGO_FT2_RENDERER(object)         (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FT2_RENDERER, PangoFT2Renderer))
-#define PANGO_IS_FT2_RENDERER(object)      (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FT2_RENDERER))
+#define PANGO_FT2_RENDERER(object)         (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FT2_RENDERER, PangoFT2Renderer))
+#define PANGO_IS_FT2_RENDERER(object)      (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FT2_RENDERER))
 
 _PANGO_EXTERN
-GType pango_ft2_renderer_get_type    (void);
+PangoType pango_ft2_renderer_get_type    (void);
 
 PangoRenderer *_pango_ft2_font_map_get_renderer (PangoFT2FontMap *ft2fontmap);
 

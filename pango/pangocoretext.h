@@ -29,20 +29,20 @@
 G_BEGIN_DECLS
 
 #define PANGO_TYPE_CORE_TEXT_FONT       (pango_core_text_font_get_type ())
-#define PANGO_CORE_TEXT_FONT(object)    (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FONT, PangoCoreTextFont))
-#define PANGO_IS_CORE_TEXT_FONT(object) (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FONT))
+#define PANGO_CORE_TEXT_FONT(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CORE_TEXT_FONT, PangoCoreTextFont))
+#define PANGO_IS_CORE_TEXT_FONT(object) (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CORE_TEXT_FONT))
 
 typedef struct _PangoCoreTextFont         PangoCoreTextFont;
 typedef struct _PangoCoreTextFontClass    PangoCoreTextFontClass;
 
 
 PANGO_AVAILABLE_IN_ALL
-GType      pango_core_text_font_get_type         (void);
+PangoType      pango_core_text_font_get_type         (void);
 
 PANGO_AVAILABLE_IN_1_24
 CTFontRef  pango_core_text_font_get_ctfont  (PangoCoreTextFont *font);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCoreTextFont, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCoreTextFont, pango_object_unref)
 
 G_END_DECLS
 

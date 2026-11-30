@@ -70,10 +70,10 @@ pango_item_copy (PangoItem *item)
 
   result->analysis = item->analysis;
   if (result->analysis.size_font)
-    g_object_ref (result->analysis.size_font);
+    pango_object_ref (result->analysis.size_font);
 
   if (result->analysis.font)
-    g_object_ref (result->analysis.font);
+    pango_object_ref (result->analysis.font);
 
   extra_attrs = NULL;
   tmp_list = item->analysis.extra_attrs;
@@ -107,10 +107,10 @@ pango_item_free (PangoItem *item)
     }
 
   if (item->analysis.size_font)
-    g_object_unref (item->analysis.size_font);
+    pango_object_unref (item->analysis.size_font);
 
   if (item->analysis.font)
-    g_object_unref (item->analysis.font);
+    pango_object_unref (item->analysis.font);
 
   if (item->analysis.flags & PANGO_ANALYSIS_FLAG_HAS_CHAR_OFFSET)
     pb_free ((PangoItemPrivate *)item);
@@ -118,9 +118,7 @@ pango_item_free (PangoItem *item)
     pb_free (item);
 }
 
-G_DEFINE_BOXED_TYPE (PangoItem, pango_item,
-                     pango_item_copy,
-                     pango_item_free);
+;
 
 /**
  * pango_item_split:
@@ -253,7 +251,7 @@ pango_item_apply_attrs (PangoItem         *item,
 
                 attrs = pb_slist_prepend (attrs, pango_attribute_copy (l->data));
             }
-          pb_slist_free_full (list, (GDestroyNotify)pango_attribute_destroy);
+          pb_slist_free_full (list, (PangoDestroyNotify)pango_attribute_destroy);
         }
 
       if (end >= item->offset + item->length)
@@ -348,10 +346,10 @@ pango_analysis_set_size_font (PangoAnalysis *analysis,
                               PangoFont     *font)
 {
   if (analysis->size_font)
-    g_object_unref (analysis->size_font);
+    pango_object_unref (analysis->size_font);
   analysis->size_font = font;
   if (analysis->size_font)
-    g_object_ref (analysis->size_font);
+    pango_object_ref (analysis->size_font);
 }
 
 /*< private >

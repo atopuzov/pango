@@ -28,7 +28,7 @@ G_BEGIN_DECLS
 
 struct _PangoLayout
 {
-  GObject parent_instance;
+  PangoObject parent_instance;
 
   /* If you add fields to PangoLayout be sure to update _copy()
    * unless you add a value between copy_begin and copy_end.

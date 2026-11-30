@@ -59,7 +59,7 @@ thread_func (gpointer data)
   for (i = 0; i < num_iters; i++)
     draw (cr, layout, i);
 
-  g_object_unref (layout);
+  pango_object_unref (layout);
 
   cairo_destroy (cr);
 
@@ -105,7 +105,7 @@ pangocairo_threads (void)
 
     draw (cr, layout, num_iters - 1);
 
-    g_object_unref (layout);
+    pango_object_unref (layout);
     cairo_destroy (cr);
 
     /* cairo_surface_write_to_png (ref_surface, "test-pangocairo-threads-reference.png"); */

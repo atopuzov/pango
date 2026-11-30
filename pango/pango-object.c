@@ -549,3 +549,33 @@ pb_object_replace_qdata (PangoObject *object, PbQuark quark, void *oldval, void 
 
   return replaced;
 }
+
+/* Data with string keys. */
+
+static PbQuark
+data_quark (const char *key)
+{
+  return pb_quark_from_string (key);
+}
+
+void *
+pango_object_get_data (PangoObject *object, const char *key)
+{
+  pb_return_val_if_fail (key != NULL, NULL);
+
+  return pb_object_get_qdata (object, data_quark (key));
+}
+
+void
+pango_object_set_data_full (PangoObject *object, const char *key, void *data, PangoDestroyNotify destroy)
+{
+  pb_return_if_fail (key != NULL);
+
+  pb_object_set_qdata_full (object, data_quark (key), data, destroy);
+}
+
+void
+pango_object_set_data (PangoObject *object, const char *key, void *data)
+{
+  pango_object_set_data_full (object, key, data, NULL);
+}

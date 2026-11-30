@@ -33,28 +33,28 @@
 
 /* {{{ PangoFontset implementation */
 
-#define PANGO_FONTSET_SIMPLE_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONTSET_SIMPLE, PangoFontsetSimpleClass))
-#define PANGO_IS_FONTSET_SIMPLE_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FONTSET_SIMPLE))
-#define PANGO_FONTSET_SIMPLE_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FONTSET_SIMPLE, PangoFontsetSimpleClass))
+#define PANGO_FONTSET_SIMPLE_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FONTSET_SIMPLE, PangoFontsetSimpleClass))
+#define PANGO_IS_FONTSET_SIMPLE_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FONTSET_SIMPLE))
+#define PANGO_FONTSET_SIMPLE_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFontsetSimpleClass))
 
 
-G_DEFINE_TYPE (PangoFontsetSimple, pango_fontset_simple, PANGO_TYPE_FONTSET);
+PANGO_DEFINE_TYPE (PangoFontsetSimple, pango_fontset_simple, PANGO_TYPE_FONTSET);
 
 static void
 pango_fontset_simple_init (PangoFontsetSimple *fontset)
 {
-  fontset->fonts = pb_ptr_array_new_with_free_func (g_object_unref);
+  fontset->fonts = pb_ptr_array_new_with_free_func (pango_object_unref);
   fontset->language = NULL;
 }
 
 static void
-pango_fontset_simple_finalize (GObject *object)
+pango_fontset_simple_finalize (PangoObject *object)
 {
   PangoFontsetSimple *fontset = PANGO_FONTSET_SIMPLE (object);
 
   pb_ptr_array_free (fontset->fonts, TRUE);
 
-  G_OBJECT_CLASS (pango_fontset_simple_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_fontset_simple_parent_class)->finalize (object);
 }
 
 static PangoFont *
@@ -69,7 +69,7 @@ pango_fontset_simple_get_font (PangoFontset *fontset,
       PangoFont *font = pb_ptr_array_index (simple->fonts, i);
 
       if (pango_font_has_char (font, wc))
-        return g_object_ref (font);
+        return pango_object_ref (font);
     }
 
   return NULL;
@@ -118,7 +118,7 @@ pango_fontset_simple_foreach (PangoFontset            *fontset,
 static void
 pango_fontset_simple_class_init (PangoFontsetSimpleClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontsetClass *fontset_class = PANGO_FONTSET_CLASS (class);
 
   object_class->finalize = pango_fontset_simple_finalize;
@@ -145,7 +145,7 @@ pango_fontset_simple_new (PangoLanguage *language)
 {
   PangoFontsetSimple *fontset;
 
-  fontset = g_object_new (PANGO_TYPE_FONTSET_SIMPLE, NULL);
+  fontset = pango_object_new (PANGO_TYPE_FONTSET_SIMPLE);
   fontset->language = language;
 
   return fontset;

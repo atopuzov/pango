@@ -27,9 +27,7 @@
 #include "pango-impl-utils.h"
 #include "pango-base-private.h"
 
-G_DEFINE_BOXED_TYPE (PangoMatrix, pango_matrix,
-                     pango_matrix_copy,
-                     pango_matrix_free);
+;
 
 /**
  * pango_matrix_copy:

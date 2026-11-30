@@ -51,8 +51,8 @@ test_bad_layout (void)
   g_assert_nonnull (bytes);
   hb_blob_destroy (bytes);
 
-  g_object_unref (layout);
-  g_object_unref (context);
+  pango_object_unref (layout);
+  pango_object_unref (context);
 
   hb_blob_destroy (orig);
 }
@@ -108,8 +108,8 @@ test_large_wrapped_item (gconstpointer data)
   g_assert_cmpint (offset, ==, n_chars);
 
   g_free (text);
-  g_object_unref (layout);
-  g_object_unref (context);
+  pango_object_unref (layout);
+  pango_object_unref (context);
 }
 
 static void
@@ -237,13 +237,13 @@ test_wrapping_broken_syllables (void)
     {
       g_test_skip ("Noto Sans Bengali is required for this test");
       g_clear_pointer (&loaded_desc, pango_font_description_free);
-      g_clear_object (&font);
+      pango_object_clear (&font);
       pango_font_description_free (desc);
-      g_object_unref (context);
+      pango_object_unref (context);
       return;
     }
   pango_font_description_free (loaded_desc);
-  g_object_unref (font);
+  pango_object_unref (font);
 
   layout = pango_layout_new (context);
   pango_layout_set_font_description (layout, desc);
@@ -257,7 +257,7 @@ test_wrapping_broken_syllables (void)
   pango_attr_list_unref (attrs);
 
   reference = pango_layout_copy (layout);
-  g_object_set_data (G_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
+  pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
   compare_layouts (layout, reference, TRUE);
 
   g_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
@@ -283,9 +283,9 @@ test_wrapping_broken_syllables (void)
 
   pango_glyph_string_free (glyphs);
   g_free (log_attrs);
-  g_object_unref (reference);
-  g_object_unref (layout);
-  g_object_unref (context);
+  pango_object_unref (reference);
+  pango_object_unref (layout);
+  pango_object_unref (context);
 }
 
 static void
@@ -315,14 +315,14 @@ test_wrapping_arabic_context (void)
     {
       g_test_skip ("Droid Arabic Kufi is required for this test");
       g_clear_pointer (&loaded_desc, pango_font_description_free);
-      g_clear_object (&font);
+      pango_object_clear (&font);
       pango_font_description_free (desc);
-      g_object_unref (context);
+      pango_object_unref (context);
       return;
     }
 
   pango_font_description_free (loaded_desc);
-  g_object_unref (font);
+  pango_object_unref (font);
 
   layout = pango_layout_new (context);
   pango_layout_set_font_description (layout, desc);
@@ -331,7 +331,7 @@ test_wrapping_arabic_context (void)
   pango_layout_set_wrap (layout, PANGO_WRAP_WORD);
 
   reference = pango_layout_copy (layout);
-  g_object_set_data (G_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
+  pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
   compare_layouts (layout, reference, TRUE);
 
   g_assert_cmpint (pango_layout_get_line_count (layout), ==, 2);
@@ -356,10 +356,10 @@ test_wrapping_arabic_context (void)
 
   pango_glyph_string_free (glyphs);
   g_free (log_attrs);
-  g_object_unref (reference);
-  g_object_unref (layout);
+  pango_object_unref (reference);
+  pango_object_unref (layout);
   pango_font_description_free (desc);
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 static void
@@ -454,13 +454,13 @@ test_wrapping_reuse (void)
             pango_layout_set_attributes (actual, attrs);
             pango_attr_list_unref (attrs);
             reference = pango_layout_copy (actual);
-            g_object_set_data (G_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
+            pango_object_set_data (PANGO_OBJECT (reference), "pango-no-reuse", GINT_TO_POINTER (1));
             g_test_message ("text %d width %d wrap %d variant %d", t, widths[w], wrap, variant);
             compare_layouts (actual, reference, variant != 4 || (t != 3 && t != 4));
-            g_object_unref (reference);
-            g_object_unref (actual);
+            pango_object_unref (reference);
+            pango_object_unref (actual);
           }
-  g_object_unref (context);
+  pango_object_unref (context);
 }
 
 int

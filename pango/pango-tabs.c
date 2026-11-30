@@ -167,9 +167,7 @@ pango_tab_array_new_with_positions (gint           size,
   return array;
 }
 
-G_DEFINE_BOXED_TYPE (PangoTabArray, pango_tab_array,
-                     pango_tab_array_copy,
-                     pango_tab_array_free);
+;
 
 /**
  * pango_tab_array_copy:

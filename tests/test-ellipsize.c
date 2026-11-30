@@ -56,9 +56,9 @@ test_ellipsize_height (void)
 
   g_assert_cmpint (height1, ==, height2);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Test that ellipsization without attributes does not crash
@@ -83,9 +83,9 @@ test_ellipsize_crash (void)
   g_assert_cmpint (pango_layout_get_line_count (layout), ==, 1);
   g_assert_cmpint (pango_layout_is_ellipsized (layout), ==, 1);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 /* Check that the width of a fully ellipsized paragraph
@@ -117,9 +117,9 @@ test_ellipsize_fully (void)
   g_assert_cmpint (ink.width, ==, ink2.width);
   g_assert_cmpint (logical.width, ==, logical2.width);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 }
 
 int

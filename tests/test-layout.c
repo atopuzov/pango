@@ -44,7 +44,7 @@ generate_font_map (void)
   gsize len;
   char *conf;
 
-  map = g_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP, NULL);
+  map = pango_object_new (PANGO_TYPE_CAIRO_FC_FONT_MAP);
 
   config = FcConfigCreate ();
 
@@ -103,7 +103,7 @@ test_layout (gconstpointer d)
   if (!PANGO_IS_FC_FONT_MAP (fontmap))
     {
       g_test_skip ("Not an fc fontmap. Skipping...");
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -115,7 +115,7 @@ test_layout (gconstpointer d)
       g_test_skip (msg);
       g_free (msg);
       g_free (old_locale);
-      g_object_unref (fontmap);
+      pango_object_unref (fontmap);
       return;
     }
 
@@ -129,9 +129,9 @@ test_layout (gconstpointer d)
 
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
-  g_object_unref (layout);
-  g_object_unref (context);
-  g_object_unref (fontmap);
+  pango_object_unref (layout);
+  pango_object_unref (context);
+  pango_object_unref (fontmap);
 
   filtered_orig = strip_shape_flags (orig);
   filtered_bytes = strip_shape_flags (bytes);
@@ -187,14 +187,14 @@ generate_expected_output (const char *path)
 
   bytes = pango_layout_serialize (layout, PANGO_LAYOUT_SERIALIZE_CONTEXT | PANGO_LAYOUT_SERIALIZE_OUTPUT);
 
-  g_object_unref (layout);
-  g_object_unref (context);
+  pango_object_unref (layout);
+  pango_object_unref (context);
 
   g_print ("%s", (const char *)hb_blob_get_data (bytes, NULL));
 
   hb_blob_destroy (bytes);
   hb_blob_destroy (orig);
-  g_object_unref (fontmap);
+  pango_object_unref (fontmap);
 }
 
 int

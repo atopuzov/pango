@@ -21,6 +21,7 @@
 
 #include "config.h"
 #include "pango-base-private.h"
+#include "pango-object-private.h"
 
 #include <pango/pango-layout.h>
 #include <pango/pango-layout-private.h>
@@ -461,7 +462,7 @@ add_attr_list (GtkJsonPrinter *printer,
       PangoAttribute *attr = l->data;
       add_attribute (printer, attr);
     }
-  pb_slist_free_full (attributes, (GDestroyNotify) pango_attribute_destroy);
+  pb_slist_free_full (attributes, (PangoDestroyNotify) pango_attribute_destroy);
 
   gtk_json_printer_end (printer);
 }
@@ -826,7 +827,7 @@ layout_to_json (GtkJsonPrinter            *printer,
   if (flags & PANGO_LAYOUT_SERIALIZE_CONTEXT)
     add_context (printer, layout->context);
 
-  str = (const char *) g_object_get_data (G_OBJECT (layout), "comment");
+  str = (const char *) pango_object_get_data (PANGO_OBJECT (layout), "comment");
   if (str)
     gtk_json_printer_add_string (printer, "comment", str);
 
@@ -1492,7 +1493,7 @@ json_parser_fill_layout (GtkJsonParser               *parser,
 
         case LAYOUT_COMMENT:
           str = gtk_json_parser_get_string (parser);
-          g_object_set_data_full (G_OBJECT (layout), "comment", str, pb_free);
+          pango_object_set_data_full (PANGO_OBJECT (layout), "comment", str, pb_free);
           break;
 
         case LAYOUT_TEXT:
@@ -1779,7 +1780,7 @@ pango_layout_deserialize (PangoContext                 *context,
       pb_set_error (error, PANGO_LAYOUT_DESERIALIZE_ERROR, code,
                    "%" PB_SIZE_FORMAT ":%" PB_SIZE_FORMAT ": %s", start, end, parser_error->message);
 
-      g_clear_object (&layout);
+      pango_object_clear (&layout);
     }
 
   gtk_json_parser_free (parser);

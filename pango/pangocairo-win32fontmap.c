@@ -31,6 +31,7 @@ typedef struct _PangoCairoWin32FontMapClass PangoCairoWin32FontMapClass;
 struct _PangoCairoWin32FontMapClass
 {
   PangoWin32FontMapClass parent_class;
+  PangoCairoFontMapIface cairo_iface;
 };
 
 static void
@@ -67,13 +68,17 @@ cairo_font_map_iface_init (PangoCairoFontMapIface *iface)
   iface->get_font_type  = pango_cairo_win32_font_map_get_font_type;
 }
 
-G_DEFINE_TYPE_WITH_CODE (PangoCairoWin32FontMap, pango_cairo_win32_font_map, PANGO_TYPE_WIN32_FONT_MAP,
-                         G_IMPLEMENT_INTERFACE (PANGO_TYPE_CAIRO_FONT_MAP, cairo_font_map_iface_init))
+static const PangoInterfaceEntry pango_cairo_win32_font_map_ifaces[] = {
+  PANGO_INTERFACE_ENTRY (pango_cairo_font_map_get_type, PangoCairoWin32FontMapClass, cairo_iface, cairo_font_map_iface_init),
+  PANGO_INTERFACE_ENTRIES_END
+};
+
+PANGO_DEFINE_TYPE_WITH_IFACES (PangoCairoWin32FontMap, pango_cairo_win32_font_map, PANGO_TYPE_WIN32_FONT_MAP, pango_cairo_win32_font_map_ifaces)
 
 static void
-pango_cairo_win32_font_map_finalize (GObject *object)
+pango_cairo_win32_font_map_finalize (PangoObject *object)
 {
-  G_OBJECT_CLASS (pango_cairo_win32_font_map_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_cairo_win32_font_map_parent_class)->finalize (object);
 }
 
 static PangoFont *
@@ -89,15 +94,15 @@ pango_cairo_win32_font_map_find_font (PangoWin32FontMap          *fontmap,
 static void
 pango_cairo_win32_font_map_class_init (PangoCairoWin32FontMapClass *class)
 {
-  GObjectClass *gobject_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *gobject_class = PANGO_OBJECT_CLASS (class);
   PangoFontMapClass *fontmap_class = PANGO_FONT_MAP_CLASS (class);
   PangoWin32FontMapClass *win32fontmap_class = PANGO_WIN32_FONT_MAP_CLASS (class);
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   gobject_class->finalize  = pango_cairo_win32_font_map_finalize;
   win32fontmap_class->find_font = pango_cairo_win32_font_map_find_font;
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (class);
 
   pclass->reload_font = pango_cairo_font_map_reload_font;
 }

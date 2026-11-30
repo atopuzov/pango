@@ -35,9 +35,9 @@
 
 typedef struct _PangoFT2RendererClass PangoFT2RendererClass;
 
-#define PANGO_FT2_RENDERER_CLASS(klass)    (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FT2_RENDERER, PangoFT2RendererClass))
-#define PANGO_IS_FT2_RENDERER_CLASS(klass) (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FT2_RENDERER))
-#define PANGO_FT2_RENDERER_GET_CLASS(obj)  (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FT2_RENDERER, PangoFT2RendererClass))
+#define PANGO_FT2_RENDERER_CLASS(klass)    (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FT2_RENDERER, PangoFT2RendererClass))
+#define PANGO_IS_FT2_RENDERER_CLASS(klass) (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FT2_RENDERER))
+#define PANGO_FT2_RENDERER_GET_CLASS(obj)  (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFT2RendererClass))
 
 struct _PangoFT2Renderer
 {
@@ -65,7 +65,7 @@ static void pango_ft2_renderer_draw_trapezoid (PangoRenderer    *renderer,
 					       double            x12,
 					       double            x22);
 
-G_DEFINE_TYPE (PangoFT2Renderer, pango_ft2_renderer, PANGO_TYPE_RENDERER)
+PANGO_DEFINE_TYPE (PangoFT2Renderer, pango_ft2_renderer, PANGO_TYPE_RENDERER)
 
 static void
 pango_ft2_renderer_init (PangoFT2Renderer *renderer PB_UNUSED)
@@ -373,7 +373,7 @@ pango_ft2_renderer_draw_glyph (PangoRenderer *renderer,
   if (add_glyph_to_cache)
     {
       _pango_ft2_font_set_glyph_cache_destroy (font,
-					       (GDestroyNotify) pango_ft2_free_rendered_glyph);
+					       (PangoDestroyNotify) pango_ft2_free_rendered_glyph);
       _pango_ft2_font_set_cache_glyph_data (font,
 					    glyph, rendered_glyph);
     }

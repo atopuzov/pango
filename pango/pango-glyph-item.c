@@ -188,9 +188,7 @@ pango_glyph_item_free  (PangoGlyphItem *glyph_item)
   pb_free (glyph_item);
 }
 
-G_DEFINE_BOXED_TYPE (PangoGlyphItem, pango_glyph_item,
-                     pango_glyph_item_copy,
-                     pango_glyph_item_free);
+;
 
 
 /**
@@ -235,9 +233,6 @@ pango_glyph_item_iter_free  (PangoGlyphItemIter *iter)
   pb_free (iter);
 }
 
-G_DEFINE_BOXED_TYPE (PangoGlyphItemIter, pango_glyph_item_iter,
-                     pango_glyph_item_iter_copy,
-                     pango_glyph_item_iter_free)
 
 /**
  * pango_glyph_item_iter_next_cluster:

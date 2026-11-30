@@ -28,19 +28,6 @@
 
 G_BEGIN_DECLS
 
-typedef struct {
-  PangoFont * (* reload_font) (PangoFontMap *fontmap,
-                               PangoFont    *font,
-                               double        scale,
-                               PangoContext *context,
-                               const char   *variations);
-
-  gboolean (* add_font_file)  (PangoFontMap  *fontmap,
-                               const char    *filename,
-                               GError       **error);
-
-} PangoFontMapClassPrivate;
-
 G_END_DECLS
 
 #endif /* __PANGO_FONTMAP_PRIVATE_H__ */

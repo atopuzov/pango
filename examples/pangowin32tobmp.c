@@ -98,7 +98,7 @@ int main (int argc, char **argv)
 	  /* spits warnings if font cannot be loaded */
 	  font = pango_font_map_load_font (fontmap, context, desc);
 
-	  g_object_unref (font);
+	  pango_object_unref (font);
 	}
     }
   else
@@ -125,9 +125,9 @@ int main (int argc, char **argv)
 
       /* ... */
 
-      g_object_unref (coverage);
+      pango_object_unref (coverage);
       pango_font_description_free (desc);
-      g_object_unref (font);
+      pango_object_unref (font);
     }
 
   pango_font_map_list_families (fontmap, &families, &nb);
@@ -211,7 +211,7 @@ int main (int argc, char **argv)
 	  glyphs = pango_glyph_string_new ();
 	  item = pango_item_new ();
 
-	  item->analysis.font = g_object_ref (font);
+	  item->analysis.font = pango_object_ref (font);
 	  pango_shape ( s, sizeof(s), &(item->analysis), glyphs);
 
 	  if (hdc)
@@ -239,8 +239,8 @@ int main (int argc, char **argv)
 	  pango_glyph_string_free (glyphs);
 	  pango_item_free (item);
 
-	  g_object_unref (coverage);
-	  g_object_unref (font);
+	  pango_object_unref (coverage);
+	  pango_object_unref (font);
 	}
       pango_font_description_free (desc);
     }

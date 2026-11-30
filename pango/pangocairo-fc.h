@@ -29,20 +29,20 @@ G_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_CAIRO_TYPE_FC_FONT_MAP    (pango_cairo_fc_font_map_get_type())
-#define PANGO_CAIRO_FC_FONT_MAP(obj)    (G_TYPE_CHECK_INSTANCE_CAST ((obj), PANGO_CAIRO_TYPE_FC_FONT_MAP, PangoCairoFcFontMap))
-#define PANGO_CAIRO_IS_FC_FONT_MAP(obj) (G_TYPE_CHECK_INSTANCE_TYPE ((obj), PANGO_CAIRO_TYPE_FC_FONT_MAP))
+#define PANGO_CAIRO_FC_FONT_MAP(obj)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((obj), PANGO_CAIRO_TYPE_FC_FONT_MAP, PangoCairoFcFontMap))
+#define PANGO_CAIRO_IS_FC_FONT_MAP(obj) (PANGO_TYPE_CHECK_INSTANCE_TYPE ((obj), PANGO_CAIRO_TYPE_FC_FONT_MAP))
 #else
 #define PANGO_TYPE_CAIRO_FC_FONT_MAP       (pango_cairo_fc_font_map_get_type ())
-#define PANGO_CAIRO_FC_FONT_MAP(object)    (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FC_FONT_MAP, PangoCairoFcFontMap))
-#define PANGO_IS_CAIRO_FC_FONT_MAP(object) (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_FC_FONT_MAP))
+#define PANGO_CAIRO_FC_FONT_MAP(object)    (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_CAIRO_FC_FONT_MAP, PangoCairoFcFontMap))
+#define PANGO_IS_CAIRO_FC_FONT_MAP(object) (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_CAIRO_FC_FONT_MAP))
 #endif
 
 typedef struct _PangoCairoFcFontMap PangoCairoFcFontMap;
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_cairo_fc_font_map_get_type (void);
+PangoType pango_cairo_fc_font_map_get_type (void);
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFcFontMap, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoCairoFcFontMap, pango_object_unref)
 
 G_END_DECLS
 

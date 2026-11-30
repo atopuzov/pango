@@ -164,9 +164,7 @@ pango_attribute_destroy (PangoAttribute *attr)
   attr->klass->destroy (attr);
 }
 
-G_DEFINE_BOXED_TYPE (PangoAttribute, pango_attribute,
-                     pango_attribute_copy,
-                     pango_attribute_destroy);
+;
 
 /**
  * pango_attribute_equal:
@@ -1118,7 +1116,7 @@ pango_attr_shape_new_with_data (const PangoRectangle  *ink_rect,
                                 const PangoRectangle  *logical_rect,
                                 gpointer               data,
                                 PangoAttrDataCopyFunc  copy_func,
-                                GDestroyNotify         destroy_func)
+                                PangoDestroyNotify         destroy_func)
 {
   static const PangoAttrClass klass = {
     PANGO_ATTR_SHAPE,
@@ -1870,9 +1868,7 @@ pango_attribute_as_shape (PangoAttribute *attr)
 /* }}} */
 /* {{{ Attribute List */
 
-G_DEFINE_BOXED_TYPE (PangoAttrList, pango_attr_list,
-                     pango_attr_list_copy,
-                     pango_attr_list_unref);
+;
 
 void
 _pango_attr_list_init (PangoAttrList *list)
@@ -3215,10 +3211,6 @@ success:
 /* }}} */
 /* {{{ Attribute Iterator */
 
-G_DEFINE_BOXED_TYPE (PangoAttrIterator,
-                     pango_attr_iterator,
-                     pango_attr_iterator_copy,
-                     pango_attr_iterator_destroy)
 
 void
 _pango_attr_list_get_iterator (PangoAttrList     *list,

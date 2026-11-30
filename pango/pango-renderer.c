@@ -68,7 +68,7 @@ struct _PangoRendererPrivate
   PangoRenderComponent components;
 };
 
-static void pango_renderer_finalize                     (GObject          *gobject);
+static void pango_renderer_finalize                     (PangoObject          *gobject);
 static void pango_renderer_default_draw_glyphs          (PangoRenderer    *renderer,
                                                          PangoFont        *font,
                                                          PangoGlyphString *glyphs,
@@ -114,13 +114,12 @@ to_device (PangoMatrix *matrix,
     }
 }
 
-G_DEFINE_ABSTRACT_TYPE_WITH_CODE (PangoRenderer, pango_renderer, G_TYPE_OBJECT,
-                                  G_ADD_PRIVATE (PangoRenderer))
+PANGO_DEFINE_ABSTRACT_TYPE_WITH_PRIVATE (PangoRenderer, pango_renderer, PANGO_TYPE_OBJECT)
 
 static void
 pango_renderer_class_init (PangoRendererClass *klass)
 {
-  GObjectClass *gobject_class = G_OBJECT_CLASS (klass);
+  PangoObjectClass *gobject_class = PANGO_OBJECT_CLASS (klass);
 
   klass->draw_glyphs = pango_renderer_default_draw_glyphs;
   klass->draw_glyph_item = pango_renderer_default_draw_glyph_item;
@@ -141,13 +140,13 @@ pango_renderer_init (PangoRenderer *renderer)
 }
 
 static void
-pango_renderer_finalize (GObject *gobject)
+pango_renderer_finalize (PangoObject *gobject)
 {
   PangoRenderer *renderer = PANGO_RENDERER (gobject);
 
   pango_matrix_free (renderer->matrix);
 
-  G_OBJECT_CLASS (pango_renderer_parent_class)->finalize (gobject);
+  PANGO_OBJECT_CLASS (pango_renderer_parent_class)->finalize (gobject);
 }
 
 /**

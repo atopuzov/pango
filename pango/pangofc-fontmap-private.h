@@ -78,9 +78,9 @@ PANGO_AVAILABLE_IN_1_56
 const char        *pango_fc_font_key_get_features    (const PangoFcFontKey *key);
 
 
-#define PANGO_FC_FONT_MAP_CLASS(klass)      (G_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_FONT_MAP, PangoFcFontMapClass))
-#define PANGO_IS_FC_FONT_MAP_CLASS(klass)   (G_TYPE_CHECK_CLASS_TYPE ((klass), PANGO_TYPE_FC_FONT_MAP))
-#define PANGO_FC_FONT_MAP_GET_CLASS(obj)    (G_TYPE_INSTANCE_GET_CLASS ((obj), PANGO_TYPE_FC_FONT_MAP, PangoFcFontMapClass))
+#define PANGO_FC_FONT_MAP_CLASS(klass)      (PANGO_TYPE_CHECK_CLASS_CAST ((klass), PANGO_TYPE_FC_FONT_MAP, PangoFcFontMapClass))
+#define PANGO_IS_FC_FONT_MAP_CLASS(klass)   (pango_type_is_a (((const PangoObjectClass *) (klass))->type, PANGO_TYPE_FC_FONT_MAP))
+#define PANGO_FC_FONT_MAP_GET_CLASS(obj)    (PANGO_TYPE_INSTANCE_GET_CLASS ((obj), PangoFcFontMapClass))
 
 /**
  * PangoFcFontMap:
@@ -102,7 +102,7 @@ struct _PangoFcFontMap
    */
   PangoFcSubstituteFunc substitute_func;
   gpointer substitute_data;
-  GDestroyNotify substitute_destroy;
+  PangoDestroyNotify substitute_destroy;
 };
 
 /**

@@ -49,28 +49,28 @@ struct _PangoWin32Family
 };
 
 #define PANGO_WIN32_TYPE_FAMILY              (pango_win32_family_get_type ())
-#define PANGO_WIN32_FAMILY(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_WIN32_TYPE_FAMILY, PangoWin32Family))
-#define PANGO_WIN32_IS_FAMILY (object)       (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_WIN32_TYPE_FAMILY))
-#define PANGO_WIN32_FAMILY_CLASS (klass)     (G_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FAMILY, PangoWin32Family))
-#define PANGO_WIN32_IS_FAMILY_CLASS (klass)  (G_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FAMILY))
-#define PANGO_WIN32_FAMILY_GET_CLASS(object) (G_TYPE_INSTANCE_GET_CLASS((object), PANGO_WIN32_FAMILY, PangoWin32FamilyClass))
+#define PANGO_WIN32_FAMILY(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_WIN32_TYPE_FAMILY, PangoWin32Family))
+#define PANGO_WIN32_IS_FAMILY (object)       (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_WIN32_TYPE_FAMILY))
+#define PANGO_WIN32_FAMILY_CLASS (klass)     (PANGO_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FAMILY, PangoWin32Family))
+#define PANGO_WIN32_IS_FAMILY_CLASS (klass)  (PANGO_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FAMILY))
+#define PANGO_WIN32_FAMILY_GET_CLASS(object) (PANGO_TYPE_INSTANCE_GET_CLASS ((object), PangoWin32FamilyClass))
 
 #define PANGO_WIN32_TYPE_FACE              (pango_win32_face_get_type ())
-#define PANGO_WIN32_FACE(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_WIN32_TYPE_FACE, PangoWin32Face))
-#define PANGO_WIN32_IS_FACE(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_WIN32_TYPE_FACE))
-#define PANGO_WIN32_FACE_CLASS (klass)     (G_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FACE, PangoWin32Face))
-#define PANGO_WIN32_IS_FACE_CLASS (klass)  (G_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FACE))
-#define PANGO_WIN32_FACE_GET_CLASS(object) (G_TYPE_INSTANCE_GET_CLASS((object), PANGO_WIN32_FACE, PangoWin32FaceClass))
+#define PANGO_WIN32_FACE(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_WIN32_TYPE_FACE, PangoWin32Face))
+#define PANGO_WIN32_IS_FACE(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_WIN32_TYPE_FACE))
+#define PANGO_WIN32_FACE_CLASS (klass)     (PANGO_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FACE, PangoWin32Face))
+#define PANGO_WIN32_IS_FACE_CLASS (klass)  (PANGO_TYPE_CHECK_CLASS_CAST (klass), PANGO_WIN32_TYPE_FACE))
+#define PANGO_WIN32_FACE_GET_CLASS(object) (PANGO_TYPE_INSTANCE_GET_CLASS ((object), PangoWin32FaceClass))
 
-static GType      pango_win32_face_get_type          (void);
+static PangoType      pango_win32_face_get_type          (void);
 
-static GType      pango_win32_family_get_type        (void);
+static PangoType      pango_win32_family_get_type        (void);
 
 static void       pango_win32_face_list_sizes        (PangoFontFace  *face,
                                                       int           **sizes,
                                                       int            *n_sizes);
 
-static void       pango_win32_font_map_finalize      (GObject                      *object);
+static void       pango_win32_font_map_finalize      (PangoObject                      *object);
 static PangoFont *pango_win32_font_map_load_font     (PangoFontMap                 *fontmap,
                                                       PangoContext                 *context,
                                                       const PangoFontDescription   *description);
@@ -112,7 +112,7 @@ pango_win32_font_map_ensure_families_list (PangoWin32FontMap *self)
   pb_ptr_array_unref (array);
 }
 
-G_DEFINE_TYPE (PangoWin32FontMap, pango_win32_font_map, PANGO_TYPE_FONT_MAP)
+PANGO_DEFINE_TYPE (PangoWin32FontMap, pango_win32_font_map, PANGO_TYPE_FONT_MAP)
 
 #define TOLOWER(c) \
   (((c) >= 'A' && (c) <= 'Z') ? (c) - 'A' + 'a' : (c))
@@ -512,7 +512,7 @@ create_standard_family (PangoWin32FontMap *win32fontmap,
   int i;
   int n_aliases;
   char **aliases;
-  PangoWin32FontMapClass *class = (PangoWin32FontMapClass*) G_OBJECT_GET_CLASS (win32fontmap);
+  PangoWin32FontMapClass *class = (PangoWin32FontMapClass*) PANGO_OBJECT_GET_CLASS (win32fontmap);
 
   lookup_aliases (class->aliases, standard_family_name, &aliases, &n_aliases);
   for (i = 0; i < n_aliases; i++)
@@ -529,7 +529,7 @@ create_standard_family (PangoWin32FontMap *win32fontmap,
           while (p)
             {
               const PangoWin32Face *old_face = p->data;
-              PangoWin32Face *new_face = g_object_new (PANGO_WIN32_TYPE_FACE, NULL);
+              PangoWin32Face *new_face = pango_object_new (PANGO_WIN32_TYPE_FACE);
 
               new_face->logfontw = old_face->logfontw;
               new_face->description = pango_font_description_copy_static (old_face->description);
@@ -568,12 +568,12 @@ pango_win32_font_map_init (PangoWin32FontMap *win32fontmap)
 
   win32fontmap->families =
     pb_hash_table_new_full ((PbHashFunc) case_insensitive_str_hash,
-                           (PbEqualFunc) case_insensitive_str_equal, NULL, g_object_unref);
+                           (PbEqualFunc) case_insensitive_str_equal, NULL, pango_object_unref);
   win32fontmap->fonts =
     pb_hash_table_new_full ((PbHashFunc) logfontw_nosize_hash,
                            (PbEqualFunc) logfontw_nosize_equal,
                            NULL,
-                           g_object_unref);
+                           pango_object_unref);
 
   win32fontmap->font_cache = pango_win32_font_cache_new ();
   win32fontmap->freed_fonts = pb_queue_new ();
@@ -595,7 +595,7 @@ pango_win32_font_map_init (PangoWin32FontMap *win32fontmap)
 static void
 pango_win32_font_map_fini (PangoWin32FontMap *win32fontmap)
 {
-  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)g_object_unref, NULL);
+  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)pango_object_unref, NULL);
   pb_queue_free (win32fontmap->freed_fonts);
 
   pango_win32_font_cache_free (win32fontmap->font_cache);
@@ -620,7 +620,7 @@ pango_win32_font_map_fontset_add_fonts (PangoFontMap          *fontmap,
   int n_aliases;
   int j;
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (fontmap);
-  PangoWin32FontMapClass *class = (PangoWin32FontMapClass*)G_OBJECT_GET_CLASS(win32fontmap);
+  PangoWin32FontMapClass *class = (PangoWin32FontMapClass*)PANGO_OBJECT_GET_CLASS(win32fontmap);
 
   lookup_aliases (class->aliases, family, &aliases, &n_aliases);
   if (n_aliases)
@@ -674,9 +674,9 @@ pango_win32_font_map_changed (PangoFontMap *fontmap)
 static void
 pango_win32_font_map_class_init (PangoWin32FontMapClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
   PangoFontMapClass *fontmap_class = PANGO_FONT_MAP_CLASS (class);
-  PangoFontMapClassPrivate *pclass;
+  PangoFontMapClass *pclass;
 
   class->find_font = pango_win32_font_map_real_find_font;
   object_class->finalize = pango_win32_font_map_finalize;
@@ -689,10 +689,10 @@ pango_win32_font_map_class_init (PangoWin32FontMapClass *class)
   fontmap_class->changed = pango_win32_font_map_changed;
   class->aliases = pb_hash_table_new_full ((PbHashFunc)alias_hash,
                                           (PbEqualFunc)alias_equal,
-                                          (GDestroyNotify)alias_free,
+                                          (PangoDestroyNotify)alias_free,
                                           NULL);
 
-  pclass = g_type_class_get_private ((GTypeClass *) class, PANGO_TYPE_FONT_MAP);
+  pclass = (void *) (class);
 
   pclass->add_font_file = pango_win32_font_map_add_font_file;
 
@@ -719,7 +719,7 @@ PangoFontMap *
 pango_win32_font_map_for_display (void)
 {
   if (pb_once_init_enter ((gsize*)&default_fontmap))
-    pb_once_init_leave((gsize*)&default_fontmap, (gsize)g_object_new (PANGO_TYPE_WIN32_FONT_MAP, NULL));
+    pb_once_init_leave((gsize*)&default_fontmap, (gsize)pango_object_new (PANGO_TYPE_WIN32_FONT_MAP));
 
   return PANGO_FONT_MAP (default_fontmap);
 }
@@ -735,7 +735,7 @@ pango_win32_shutdown_display (void)
   if (default_fontmap)
     {
       pango_win32_fontmap_cache_clear (default_fontmap);
-      g_object_unref (default_fontmap);
+      pango_object_unref (default_fontmap);
 
       default_fontmap = NULL;
     }
@@ -750,7 +750,7 @@ pangowin32_release_com_obj (gpointer object)
 }
 
 static void
-pango_win32_font_map_finalize (GObject *object)
+pango_win32_font_map_finalize (PangoObject *object)
 {
   PangoWin32FontMap *win32fontmap = PANGO_WIN32_FONT_MAP (object);
 
@@ -759,7 +759,7 @@ pango_win32_font_map_finalize (GObject *object)
   pb_clear_pointer (&win32fontmap->font_set_builder1, pangowin32_release_com_obj);
   pb_clear_pointer (&win32fontmap->font_set_builder, pangowin32_release_com_obj);
 
-  G_OBJECT_CLASS (pango_win32_font_map_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_win32_font_map_parent_class)->finalize (object);
 }
 
 /*
@@ -816,24 +816,24 @@ pango_win32_family_is_monospace (PangoFontFamily *family)
   return win32family->is_monospace;
 }
 
-G_DEFINE_TYPE (PangoWin32Family, pango_win32_family, PANGO_TYPE_FONT_FAMILY)
+PANGO_DEFINE_TYPE (PangoWin32Family, pango_win32_family, PANGO_TYPE_FONT_FAMILY)
 
 static void
-pango_win32_family_finalize (GObject *object)
+pango_win32_family_finalize (PangoObject *object)
 {
   PangoWin32Family *win32family = PANGO_WIN32_FAMILY (object);
 
   pb_free (win32family->family_name);
 
-  pb_slist_free_full (win32family->faces, g_object_unref);
+  pb_slist_free_full (win32family->faces, pango_object_unref);
 
-  G_OBJECT_CLASS (pango_win32_family_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_win32_family_parent_class)->finalize (object);
 }
 
 static void
 pango_win32_family_class_init (PangoFontFamilyClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
 
   object_class->finalize = pango_win32_family_finalize;
   class->list_faces = pango_win32_family_list_faces;
@@ -873,7 +873,7 @@ pango_win32_get_font_family (PangoWin32FontMap *win32fontmap,
   PangoWin32Family *win32family = pb_hash_table_lookup (win32fontmap->families, family_name);
   if (!win32family)
     {
-      win32family = g_object_new (PANGO_WIN32_TYPE_FAMILY, NULL);
+      win32family = pango_object_new (PANGO_WIN32_TYPE_FAMILY);
       win32family->family_name = pb_strdup (family_name);
       win32family->faces = NULL;
 
@@ -916,9 +916,9 @@ pango_win32_font_map_real_load_font (PangoFontMap               *fontmap,
       pango_fontset_foreach (fontset, get_first_font, &font);
 
       if (font)
-        g_object_ref (font);
+        pango_object_ref (font);
 
-      g_object_unref (fontset);
+      pango_object_unref (fontset);
     }
 
   return font;
@@ -1005,7 +1005,7 @@ pango_win32_font_neww (PangoFontMap   *fontmap,
   pb_return_val_if_fail (fontmap != NULL, NULL);
   pb_return_val_if_fail (lfp != NULL, NULL);
 
-  result = (PangoWin32Font *)g_object_new (PANGO_TYPE_WIN32_FONT, NULL);
+  result = (PangoWin32Font *)pango_object_new (PANGO_TYPE_WIN32_FONT);
 
   if (PB_UNLIKELY(result->fontmap))
     return result;
@@ -1013,7 +1013,7 @@ pango_win32_font_neww (PangoFontMap   *fontmap,
   if (fontmap)
     {
       result->fontmap = fontmap;
-      g_object_add_weak_pointer (G_OBJECT (fontmap), (gpointer *) &result->fontmap);
+      pango_object_add_weak_pointer (PANGO_OBJECT (fontmap), (gpointer *) &result->fontmap);
     }
 
   result->size = size;
@@ -1046,7 +1046,7 @@ pango_win32_font_map_real_find_font (PangoWin32FontMap          *win32fontmap,
         {
           PING (("size matches"));
 
-          g_object_ref (win32font);
+          pango_object_ref (win32font);
           if (win32font->in_cache)
             _pango_win32_fontmap_cache_remove (fontmap, win32font);
 
@@ -1061,7 +1061,7 @@ pango_win32_font_map_real_find_font (PangoWin32FontMap          *win32fontmap,
   if (!win32font)
     return NULL;
 
-  win32font->win32face = g_object_ref (face);
+  win32font->win32face = pango_object_ref (face);
   face->cached_fonts = pb_slist_prepend (face->cached_fonts, win32font);
 
   return (PangoFont *)win32font;
@@ -1256,7 +1256,7 @@ pango_win32_insert_font (PangoWin32FontMap *win32fontmap,
       return;
     }
 
-  win32face = g_object_new (PANGO_WIN32_TYPE_FACE, NULL);
+  win32face = pango_object_new (PANGO_WIN32_TYPE_FACE);
 
   PING (("win32face created: %p for %S", win32face, lfp->lfFaceName));
 
@@ -1287,7 +1287,7 @@ pango_win32_insert_font (PangoWin32FontMap *win32fontmap,
   PING (("name=%s, length(faces)=%d",
         win32family->family_name, pb_slist_length (win32family->faces)));
 
-  pb_hash_table_insert (win32fontmap->fonts, &win32face->logfontw, g_object_ref (win32face));
+  pb_hash_table_insert (win32fontmap->fonts, &win32face->logfontw, pango_object_ref (win32face));
 }
 
 /* Given a LOGFONTW and size, make a matching LOGFONTW corresponding to
@@ -1362,10 +1362,10 @@ pango_win32_face_get_family (PangoFontFace *face)
   return PANGO_FONT_FAMILY (win32face->family);
 }
 
-G_DEFINE_TYPE (PangoWin32Face, pango_win32_face, PANGO_TYPE_FONT_FACE)
+PANGO_DEFINE_TYPE (PangoWin32Face, pango_win32_face, PANGO_TYPE_FONT_FACE)
 
 static void
-pango_win32_face_finalize (GObject *object)
+pango_win32_face_finalize (PangoObject *object)
 {
   PangoWin32Face *win32face = PANGO_WIN32_FACE (object);
 
@@ -1374,19 +1374,19 @@ pango_win32_face_finalize (GObject *object)
   pango_font_description_free (win32face->description);
 
   if (win32face->coverage != NULL)
-    g_object_unref (win32face->coverage);
+    pango_object_unref (win32face->coverage);
 
   pb_free (win32face->face_name);
 
   pb_assert (win32face->cached_fonts == NULL);
 
-  G_OBJECT_CLASS (pango_win32_family_parent_class)->finalize (object);
+  PANGO_OBJECT_CLASS (pango_win32_family_parent_class)->finalize (object);
 }
 
 static void
 pango_win32_face_class_init (PangoFontFaceClass *class)
 {
-  GObjectClass *object_class = G_OBJECT_CLASS (class);
+  PangoObjectClass *object_class = PANGO_OBJECT_CLASS (class);
 
   object_class->finalize = pango_win32_face_finalize;
   class->describe = pango_win32_face_describe;
@@ -1445,13 +1445,13 @@ _pango_win32_fontmap_cache_remove (PangoFontMap   *fontmap,
     pb_queue_delete_link (win32fontmap->freed_fonts, link);
   win32font->in_cache = FALSE;
 
-  g_object_unref (win32font);
+  pango_object_unref (win32font);
 }
 
 static void
 pango_win32_fontmap_cache_clear (PangoWin32FontMap *win32fontmap)
 {
-  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)g_object_unref, NULL);
+  pb_list_foreach (win32fontmap->freed_fonts->head, (PbFunc)pango_object_unref, NULL);
   pb_queue_free (win32fontmap->freed_fonts);
   win32fontmap->freed_fonts = pb_queue_new ();
 }

@@ -37,12 +37,12 @@ G_BEGIN_DECLS
 
 #ifdef __GI_SCANNER__
 #define PANGO_FC_TYPE_FONT_MAP              (pango_fc_font_map_get_type ())
-#define PANGO_FC_FONT_MAP(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FONT_MAP, PangoFcFontMap))
-#define PANGO_FC_IS_FONT_MAP(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FONT_MAP))
+#define PANGO_FC_FONT_MAP(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_FC_TYPE_FONT_MAP, PangoFcFontMap))
+#define PANGO_FC_IS_FONT_MAP(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_FC_TYPE_FONT_MAP))
 #else
 #define PANGO_TYPE_FC_FONT_MAP              (pango_fc_font_map_get_type ())
-#define PANGO_FC_FONT_MAP(object)           (G_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FC_FONT_MAP, PangoFcFontMap))
-#define PANGO_IS_FC_FONT_MAP(object)        (G_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FC_FONT_MAP))
+#define PANGO_FC_FONT_MAP(object)           (PANGO_TYPE_CHECK_INSTANCE_CAST ((object), PANGO_TYPE_FC_FONT_MAP, PangoFcFontMap))
+#define PANGO_IS_FC_FONT_MAP(object)        (PANGO_TYPE_CHECK_INSTANCE_TYPE ((object), PANGO_TYPE_FC_FONT_MAP))
 #endif
 
 typedef struct _PangoFcFontMap        PangoFcFontMap;
@@ -50,7 +50,7 @@ typedef struct _PangoFcFontMapClass   PangoFcFontMapClass;
 typedef struct _PangoFcFontMapPrivate PangoFcFontMapPrivate;
 
 PANGO_AVAILABLE_IN_ALL
-GType pango_fc_font_map_get_type (void);
+PangoType pango_fc_font_map_get_type (void);
 
 PANGO_AVAILABLE_IN_1_4
 void           pango_fc_font_map_cache_clear    (PangoFcFontMap *fcfontmap);
@@ -85,7 +85,7 @@ PANGO_AVAILABLE_IN_1_6
 void pango_fc_font_map_add_decoder_find_func (PangoFcFontMap        *fcfontmap,
 					      PangoFcDecoderFindFunc findfunc,
 					      gpointer               user_data,
-					      GDestroyNotify         dnotify);
+					      PangoDestroyNotify         dnotify);
 PANGO_AVAILABLE_IN_1_26
 PangoFcDecoder *pango_fc_font_map_find_decoder (PangoFcFontMap *fcfontmap,
 					        FcPattern      *pattern);
@@ -136,7 +136,7 @@ PANGO_AVAILABLE_IN_1_48
 void pango_fc_font_map_set_default_substitute (PangoFcFontMap        *fontmap,
 					       PangoFcSubstituteFunc func,
 					       gpointer              data,
-					       GDestroyNotify        notify);
+					       PangoDestroyNotify        notify);
 
 /**
  * pango_fc_font_map_substitute_changed:
@@ -245,7 +245,7 @@ void pango_fc_font_map_substitute_changed (PangoFcFontMap *fontmap);
  */
 #define PANGO_FC_FONT_VARIATIONS "fontvariations"
 
-G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcFontMap, g_object_unref)
+G_DEFINE_AUTOPTR_CLEANUP_FUNC (PangoFcFontMap, pango_object_unref)
 
 G_END_DECLS
 
