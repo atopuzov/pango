@@ -19,13 +19,14 @@
 
 #ifndef __PANGO_ATTRIBUTES_PRIVATE_H__
 #define __PANGO_ATTRIBUTES_PRIVATE_H__
+#include "pango-base-private.h"
 
 struct _PangoAttrIterator
 {
-  GPtrArray *attrs; /* From the list */
+  PbPtrArray *attrs; /* From the list */
   guint n_attrs; /* Copied from the list */
 
-  GPtrArray *attribute_stack;
+  PbPtrArray *attribute_stack;
 
   guint attr_index;
   guint start_index;
@@ -35,7 +36,7 @@ struct _PangoAttrIterator
 struct _PangoAttrList
 {
   guint ref_count;
-  GPtrArray *attributes;
+  PbPtrArray *attributes;
 };
 
 void     _pango_attr_list_init         (PangoAttrList     *list);
