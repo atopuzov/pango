@@ -19,6 +19,7 @@
 
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "gtkjsonparserprivate.h"
 #include "pango-unicode-private.h"
@@ -48,7 +49,7 @@ struct _GtkJsonParser
   const guchar *start; /* pointer at start of data, after optional BOM */
   const guchar *end; /* pointer after end of data we're reading */
 
-  GError *error; /* if an error has happened, it's stored here. Errors aren't recoverable. */
+  PangoError *error; /* if an error has happened, it's stored here. Errors aren't recoverable. */
   const guchar *error_start; /* start of error location */
   const guchar *error_end; /* end of error location */
 
@@ -213,25 +214,25 @@ json_find_character (const guchar      *start,
   return s;
 }
 
-GQuark
+PbQuark
 gtk_json_error_quark (void)
 {
-  return g_quark_from_static_string ("gtk-json-error-quark");
+  return pb_quark_from_static_string ("gtk-json-error-quark");
 }
 
 static void
 gtk_json_parser_take_error (GtkJsonParser *self,
                             const guchar  *start_location,
                             const guchar  *end_location,
-                            GError        *error)
+                            PangoError        *error)
 {
-  g_assert (start_location <= end_location);
-  g_assert (self->start <= start_location);
-  g_assert (end_location <= self->end);
+  pb_assert (start_location <= end_location);
+  pb_assert (self->start <= start_location);
+  pb_assert (end_location <= self->end);
 
   if (self->error)
     {
-      g_error_free (error);
+      pb_error_free (error);
       return;
     }
 
@@ -245,7 +246,7 @@ gtk_json_parser_syntax_error_at (GtkJsonParser *self,
                                  const guchar  *error_start,
                                  const guchar  *error_end,
                                  const char    *format,
-                                 ...) G_GNUC_PRINTF(4, 5);
+                                 ...) PB_PRINTF(4, 5);
 static void
 gtk_json_parser_syntax_error_at (GtkJsonParser *self,
                                  const guchar  *error_start,
@@ -262,7 +263,7 @@ gtk_json_parser_syntax_error_at (GtkJsonParser *self,
   gtk_json_parser_take_error (self,
                               error_start,
                               error_end,
-                              g_error_new_valist (GTK_JSON_ERROR,
+                              pb_error_new_valist (GTK_JSON_ERROR,
                                                   GTK_JSON_ERROR_SYNTAX,
                                                   format, args));
   va_end (args);
@@ -271,7 +272,7 @@ gtk_json_parser_syntax_error_at (GtkJsonParser *self,
 static void
 gtk_json_parser_syntax_error (GtkJsonParser *self,
                               const char    *format,
-                              ...) G_GNUC_PRINTF(2, 3);
+                              ...) PB_PRINTF(2, 3);
 static void
 gtk_json_parser_syntax_error (GtkJsonParser *self,
                               const char    *format,
@@ -285,19 +286,19 @@ gtk_json_parser_syntax_error (GtkJsonParser *self,
 
   va_start (args, format);
   for (error_end = self->reader;
-       error_end < self->end && g_ascii_isalnum (*error_end);
+       error_end < self->end && pb_ascii_isalnum (*error_end);
        error_end++)
     ;
   if (error_end == self->reader &&
-      g_utf8_get_char_validated ((const char *) error_end, self->end - error_end) < (gunichar) -2)
+      pb_utf8_get_char_validated ((const char *) error_end, self->end - error_end) < (gunichar) -2)
     {
-      error_end = (const guchar *) g_utf8_next_char (error_end);
+      error_end = (const guchar *) pb_utf8_next_char (error_end);
     }
 
   gtk_json_parser_take_error (self,
                               self->reader,
                               error_end,
-                              g_error_new_valist (GTK_JSON_ERROR,
+                              pb_error_new_valist (GTK_JSON_ERROR,
                                                   GTK_JSON_ERROR_SYNTAX,
                                                   format, args));
   va_end (args);
@@ -306,7 +307,7 @@ gtk_json_parser_syntax_error (GtkJsonParser *self,
 static void
 gtk_json_parser_type_error (GtkJsonParser *self,
                             const char    *format,
-                            ...) G_GNUC_PRINTF(2, 3);
+                            ...) PB_PRINTF(2, 3);
 static void
 gtk_json_parser_type_error (GtkJsonParser *self,
                             const char    *format,
@@ -329,7 +330,7 @@ gtk_json_parser_type_error (GtkJsonParser *self,
   gtk_json_parser_take_error (self,
                               start_location,
                               self->reader,
-                              g_error_new_valist (GTK_JSON_ERROR,
+                              pb_error_new_valist (GTK_JSON_ERROR,
                                                   GTK_JSON_ERROR_TYPE,
                                                   format, args));
   va_end (args);
@@ -357,7 +358,7 @@ gtk_json_parser_value_error (GtkJsonParser *self,
   gtk_json_parser_take_error (self,
                               start_location,
                               self->reader,
-                              g_error_new_valist (GTK_JSON_ERROR,
+                              pb_error_new_valist (GTK_JSON_ERROR,
                                                   GTK_JSON_ERROR_VALUE,
                                                   format, args));
   va_end (args);
@@ -387,7 +388,7 @@ gtk_json_parser_schema_error (GtkJsonParser *self,
   gtk_json_parser_take_error (self,
                               start_location,
                               self->reader,
-                              g_error_new_valist (GTK_JSON_ERROR,
+                              pb_error_new_valist (GTK_JSON_ERROR,
                                                   GTK_JSON_ERROR_SCHEMA,
                                                   format, args));
   va_end (args);
@@ -402,7 +403,7 @@ gtk_json_parser_is_eof (GtkJsonParser *self)
 static gsize
 gtk_json_parser_remaining (GtkJsonParser *self)
 {
-  g_return_val_if_fail (self->reader <= self->end, 0);
+  pb_return_val_if_fail (self->reader <= self->end, 0);
 
   return self->end - self->reader;
 }
@@ -520,10 +521,10 @@ gtk_json_unescape_char (const guchar *json_escape,
       return 2;
     case 'u':
       {
-        gunichar unichar = (g_ascii_xdigit_value (json_escape[2]) << 12) |
-                           (g_ascii_xdigit_value (json_escape[3]) <<  8) |
-                           (g_ascii_xdigit_value (json_escape[4]) <<  4) |
-                           (g_ascii_xdigit_value (json_escape[5]));
+        gunichar unichar = (pb_ascii_xdigit_value (json_escape[2]) << 12) |
+                           (pb_ascii_xdigit_value (json_escape[3]) <<  8) |
+                           (pb_ascii_xdigit_value (json_escape[4]) <<  4) |
+                           (pb_ascii_xdigit_value (json_escape[5]));
         gsize result = 6;
 
         /* resolve UTF-16 surrogates for Unicode characters not in the BMP,
@@ -532,17 +533,17 @@ gtk_json_unescape_char (const guchar *json_escape,
         if (pb_unichar_type (unichar) == PB_UNICODE_SURROGATE)
           {
             unichar = decode_utf16_surrogate_pair (unichar,
-                                                   (g_ascii_xdigit_value (json_escape[8])  << 12) |
-                                                   (g_ascii_xdigit_value (json_escape[9])  <<  8) |
-                                                   (g_ascii_xdigit_value (json_escape[10]) <<  4) |
-                                                   (g_ascii_xdigit_value (json_escape[11])));
+                                                   (pb_ascii_xdigit_value (json_escape[8])  << 12) |
+                                                   (pb_ascii_xdigit_value (json_escape[9])  <<  8) |
+                                                   (pb_ascii_xdigit_value (json_escape[10]) <<  4) |
+                                                   (pb_ascii_xdigit_value (json_escape[11])));
             result += 6;
           }
-        *out_len = g_unichar_to_utf8 (unichar, out_data);
+        *out_len = pb_unichar_to_utf8 (unichar, out_data);
         return result;
         }
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
       return 0;
     }
 }
@@ -580,7 +581,7 @@ static gsize
 json_string_iter_init (JsonStringIter *iter,
                        const guchar   *string)
 {
-  g_assert (*string == '"');
+  pb_assert (*string == '"');
 
   iter->next = string + 1;
 
@@ -608,24 +609,24 @@ static char *
 gtk_json_unescape_string (const guchar *escaped)
 {
   JsonStringIter iter;
-  GString *string;
+  PbString *string;
   gsize len;
 
   len = json_string_iter_init (&iter, escaped);
   string = NULL;
 
   if (!json_string_iter_has_next (&iter))
-    return g_strndup (json_string_iter_get (&iter), len);
+    return pb_strndup (json_string_iter_get (&iter), len);
 
-  string = g_string_new (NULL);
+  string = pb_string_new (NULL);
 
   do
     {
-      g_string_append_len (string, json_string_iter_get (&iter), len);
+      pb_string_append_len (string, json_string_iter_get (&iter), len);
     }
   while ((len = json_string_iter_next (&iter)));
   
-  return g_string_free (string, FALSE);
+  return pb_string_free (string, FALSE);
 }
 
 static gboolean
@@ -657,13 +658,13 @@ gtk_json_parser_parse_string (GtkJsonParser *self)
         }
       else if (*self->reader > 127)
         {
-          gunichar c = g_utf8_get_char_validated ((const char *) self->reader, gtk_json_parser_remaining (self));
+          gunichar c = pb_utf8_get_char_validated ((const char *) self->reader, gtk_json_parser_remaining (self));
           if (c == (gunichar) -2 || c == (gunichar) -1)
             {
               gtk_json_parser_syntax_error (self, "Invalid UTF-8");
               return FALSE;
             }
-          self->reader = (const guchar *) g_utf8_next_char ((const char *) self->reader);
+          self->reader = (const guchar *) pb_utf8_next_char ((const char *) self->reader);
         }
       else if (*self->reader == '"')
         {
@@ -692,17 +693,17 @@ gtk_json_parser_parse_string (GtkJsonParser *self)
             case 'u':
               /* lots of work necessary to validate the unicode escapes here */
               if (gtk_json_parser_remaining (self) < 6 ||
-                  !g_ascii_isxdigit (self->reader[2]) ||
-                  !g_ascii_isxdigit (self->reader[3]) ||
-                  !g_ascii_isxdigit (self->reader[4]) ||
-                  !g_ascii_isxdigit (self->reader[5]))
+                  !pb_ascii_isxdigit (self->reader[2]) ||
+                  !pb_ascii_isxdigit (self->reader[3]) ||
+                  !pb_ascii_isxdigit (self->reader[4]) ||
+                  !pb_ascii_isxdigit (self->reader[5]))
                 {
                   const guchar *end;
                   for (end = self->reader + 2;
                        end < self->reader + 6 && end < self->end;
                        end++)
                     {
-                      if (!g_ascii_isxdigit (*end))
+                      if (!pb_ascii_isxdigit (*end))
                         break;
                     }
                   gtk_json_parser_syntax_error_at (self, self->reader, end, "Invalid Unicode escape sequence");
@@ -711,10 +712,10 @@ gtk_json_parser_parse_string (GtkJsonParser *self)
               else
                 {
                   gsize escape_size = 6;
-                  gunichar unichar = (g_ascii_xdigit_value (self->reader[2]) << 12) |
-                                     (g_ascii_xdigit_value (self->reader[3]) <<  8) |
-                                     (g_ascii_xdigit_value (self->reader[4]) <<  4) |
-                                     (g_ascii_xdigit_value (self->reader[5]));
+                  gunichar unichar = (pb_ascii_xdigit_value (self->reader[2]) << 12) |
+                                     (pb_ascii_xdigit_value (self->reader[3]) <<  8) |
+                                     (pb_ascii_xdigit_value (self->reader[4]) <<  4) |
+                                     (pb_ascii_xdigit_value (self->reader[5]));
 
                   /* resolve UTF-16 surrogates for Unicode characters not in the BMP,
                    * as per ECMA 404, § 9, "String"
@@ -724,16 +725,16 @@ gtk_json_parser_parse_string (GtkJsonParser *self)
                       if (gtk_json_parser_remaining (self) >= 12 &&
                           self->reader[6] == '\\' &&
                           self->reader[7] == 'u' &&
-                          g_ascii_isxdigit (self->reader[8]) &&
-                          g_ascii_isxdigit (self->reader[9]) &&
-                          g_ascii_isxdigit (self->reader[10]) &&
-                          g_ascii_isxdigit (self->reader[11]))
+                          pb_ascii_isxdigit (self->reader[8]) &&
+                          pb_ascii_isxdigit (self->reader[9]) &&
+                          pb_ascii_isxdigit (self->reader[10]) &&
+                          pb_ascii_isxdigit (self->reader[11]))
                         {
                           unichar = decode_utf16_surrogate_pair (unichar,
-                                                                 (g_ascii_xdigit_value (self->reader[8]) << 12) |
-                                                                 (g_ascii_xdigit_value (self->reader[9]) <<  8) |
-                                                                 (g_ascii_xdigit_value (self->reader[10]) <<  4) |
-                                                                 (g_ascii_xdigit_value (self->reader[11])));
+                                                                 (pb_ascii_xdigit_value (self->reader[8]) << 12) |
+                                                                 (pb_ascii_xdigit_value (self->reader[9]) <<  8) |
+                                                                 (pb_ascii_xdigit_value (self->reader[10]) <<  4) |
+                                                                 (pb_ascii_xdigit_value (self->reader[11])));
                           escape_size += 6;
                         }
                       else
@@ -752,8 +753,8 @@ gtk_json_parser_parse_string (GtkJsonParser *self)
                 }
               break;
             default:
-              if (g_utf8_get_char_validated ((const char *) self->reader + 1, self->end - self->reader - 1) < (gunichar) -2)
-                gtk_json_parser_syntax_error_at (self, self->reader, (const guchar *) g_utf8_next_char (self->reader + 1), "Unknown escape sequence");
+              if (pb_utf8_get_char_validated ((const char *) self->reader + 1, self->end - self->reader - 1) < (gunichar) -2)
+                gtk_json_parser_syntax_error_at (self, self->reader, (const guchar *) pb_utf8_next_char (self->reader + 1), "Unknown escape sequence");
               else
                 gtk_json_parser_syntax_error_at (self, self->reader, self->reader + 1, "Unknown escape sequence");
               return FALSE;
@@ -788,14 +789,14 @@ gtk_json_parser_parse_number (GtkJsonParser *self)
        * can never follow each other.
        */
       if (!gtk_json_parser_is_eof (self) &&
-          g_ascii_isdigit (*self->reader))
+          pb_ascii_isdigit (*self->reader))
         {
           do
             {
               self->reader++;
             }
           while (!gtk_json_parser_is_eof (self) &&
-                 g_ascii_isdigit (*self->reader));
+                 pb_ascii_isdigit (*self->reader));
           
           gtk_json_parser_syntax_error_at (self, start, self->reader, "Numbers may not start with leading 0s");
           return FALSE;
@@ -804,7 +805,7 @@ gtk_json_parser_parse_number (GtkJsonParser *self)
   else
     {
       if (gtk_json_parser_is_eof (self) ||
-          !g_ascii_isdigit (*self->reader))
+          !pb_ascii_isdigit (*self->reader))
         {
           if (have_sign)
             gtk_json_parser_syntax_error_at (self, start, self->reader, "Expected a number after '-' character");
@@ -815,14 +816,14 @@ gtk_json_parser_parse_number (GtkJsonParser *self)
 
       self->reader++;
 
-      while (!gtk_json_parser_is_eof (self) && g_ascii_isdigit (*self->reader))
+      while (!gtk_json_parser_is_eof (self) && pb_ascii_isdigit (*self->reader))
         self->reader++;
     }
 
   /* fractional part */
   if (gtk_json_parser_try_char (self, '.'))
     {
-      if (!g_ascii_isdigit (*self->reader))
+      if (!pb_ascii_isdigit (*self->reader))
         {
           gtk_json_parser_syntax_error_at (self, start, self->reader, "Expected a digit after '.'");
           return FALSE;
@@ -832,7 +833,7 @@ gtk_json_parser_parse_number (GtkJsonParser *self)
         {
           self->reader++;
         }
-      while (!gtk_json_parser_is_eof (self) && g_ascii_isdigit (*self->reader));
+      while (!gtk_json_parser_is_eof (self) && pb_ascii_isdigit (*self->reader));
     }
 
   /* exponent */
@@ -842,7 +843,7 @@ gtk_json_parser_parse_number (GtkJsonParser *self)
       if (!gtk_json_parser_try_char (self, '-'))
         gtk_json_parser_try_char (self, '+');
 
-      if (!g_ascii_isdigit (*self->reader))
+      if (!pb_ascii_isdigit (*self->reader))
         {
           gtk_json_parser_syntax_error_at (self, start, self->reader, "Expected a digit in exponent");
           return FALSE;
@@ -852,7 +853,7 @@ gtk_json_parser_parse_number (GtkJsonParser *self)
         {
           self->reader++;
         }
-      while (!gtk_json_parser_is_eof (self) && g_ascii_isdigit (*self->reader));
+      while (!gtk_json_parser_is_eof (self) && pb_ascii_isdigit (*self->reader));
     }
   return TRUE;
 }
@@ -896,10 +897,10 @@ gtk_json_parser_parse_value (GtkJsonParser *self)
 
   if (gtk_json_parser_remaining (self) >= 2 &&
       (self->block->value[0] == '.' || self->block->value[0] == '+') &&
-      g_ascii_isdigit (self->block->value[1]))
+      pb_ascii_isdigit (self->block->value[1]))
     {
       const guchar *end = self->block->value + 2;
-      while (end < self->end && g_ascii_isalnum (*end))
+      while (end < self->end && pb_ascii_isalnum (*end))
         end++;
       gtk_json_parser_syntax_error_at (self, self->block->value, end, "Numbers may not start with '%c'", *self->block->value);
     }
@@ -922,12 +923,12 @@ gtk_json_parser_push_block (GtkJsonParser    *self,
 
       if (self->blocks == self->blocks_preallocated)
         {
-          self->blocks = g_new (GtkJsonBlock, new_size);
-          memcpy (self->blocks, self->blocks_preallocated, sizeof (GtkJsonBlock) * G_N_ELEMENTS (self->blocks_preallocated));
+          self->blocks = pb_new (GtkJsonBlock, new_size);
+          memcpy (self->blocks, self->blocks_preallocated, sizeof (GtkJsonBlock) * PB_N_ELEMENTS (self->blocks_preallocated));
         }
       else
         {
-          self->blocks = g_renew (GtkJsonBlock, self->blocks, new_size);
+          self->blocks = pb_renew (GtkJsonBlock, self->blocks, new_size);
         }
       self->blocks_end = self->blocks + new_size;
       self->block = self->blocks + old_size;
@@ -942,7 +943,7 @@ gtk_json_parser_push_block (GtkJsonParser    *self,
 static void
 gtk_json_parser_pop_block (GtkJsonParser *self)
 {
-  g_assert (self->block > self->blocks);
+  pb_assert (self->block > self->blocks);
   self->block--;
 }
 
@@ -968,16 +969,16 @@ gtk_json_parser_new_for_bytes (GBytes *bytes)
   GtkJsonParser *self;
   gsize size;
 
-  g_return_val_if_fail (bytes != NULL, NULL);
+  pb_return_val_if_fail (bytes != NULL, NULL);
 
-  self = g_slice_new0 (GtkJsonParser);
+  self = pb_new0 (GtkJsonParser, 1);
 
   self->bytes = g_bytes_ref (bytes);
   self->reader = g_bytes_get_data (bytes, &size);
   self->end = self->reader + size;
 
   self->blocks = self->blocks_preallocated;
-  self->blocks_end = self->blocks + G_N_ELEMENTS (self->blocks_preallocated);
+  self->blocks_end = self->blocks + PB_N_ELEMENTS (self->blocks_preallocated);
   self->block = self->blocks;
   self->block->type = GTK_JSON_BLOCK_TOPLEVEL;
 
@@ -997,12 +998,12 @@ gtk_json_parser_free (GtkJsonParser *self)
   g_bytes_unref (self->bytes);
 
   if (self->blocks != self->blocks_preallocated)
-    g_free (self->blocks);
+    pb_free (self->blocks);
 
   if (self->error)
-    g_error_free (self->error);
+    pb_error_free (self->error);
 
-  g_slice_free (GtkJsonParser, self);
+  pb_free (self);
 }
 
 static gboolean
@@ -1055,7 +1056,7 @@ gtk_json_parser_next (GtkJsonParser *self)
 
   if (!gtk_json_parser_skip_block (self))
     {
-      g_assert (self->error);
+      pb_assert (self->error);
       return FALSE;
     }
 
@@ -1152,7 +1153,7 @@ gtk_json_parser_next (GtkJsonParser *self)
       break;
 
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
       break;
     }
 
@@ -1194,7 +1195,7 @@ gtk_json_parser_rewind (GtkJsonParser *self)
       break;
 
     default:
-      g_assert_not_reached ();
+      pb_assert_not_reached ();
       return;
     }
 }
@@ -1217,7 +1218,7 @@ gtk_json_parser_get_node (GtkJsonParser *self)
   return (json_character_table[*self->block->value] & JSON_CHARACTER_NODE_MASK);
 }
 
-const GError *
+const PangoError *
 gtk_json_parser_get_error (GtkJsonParser *self)
 {
   return self->error;
@@ -1476,14 +1477,14 @@ gtk_json_parser_get_number (GtkJsonParser *self)
     }
 
   errno = 0;
-  result = g_ascii_strtod ((const char *) self->block->value, NULL);
+  result = pb_ascii_strtod ((const char *) self->block->value, NULL);
 
   if (errno)
     {
       if (errno == ERANGE)
         gtk_json_parser_value_error (self, "Number out of range");
       else
-        gtk_json_parser_value_error (self, "%s", g_strerror (errno));
+        gtk_json_parser_value_error (self, "%s", pb_strerror (errno));
 
       return 0;
     }
@@ -1522,11 +1523,11 @@ gtk_json_parser_get_int (GtkJsonParser *self)
       if (errno == ERANGE)
         gtk_json_parser_value_error (self, "Number out of integer range");
       else
-        gtk_json_parser_value_error (self, "%s", g_strerror (errno));
+        gtk_json_parser_value_error (self, "%s", pb_strerror (errno));
 
       return 0;
     }
-  else if (result > G_MAXINT || result < G_MININT)
+  else if (result > INT_MAX || result < INT_MIN)
     {
       gtk_json_parser_value_error (self, "Number out of integer range");
       return 0;
@@ -1566,11 +1567,11 @@ gtk_json_parser_get_uint (GtkJsonParser *self)
       if (errno == ERANGE)
         gtk_json_parser_value_error (self, "Number out of unsignedinteger range");
       else
-        gtk_json_parser_value_error (self, "%s", g_strerror (errno));
+        gtk_json_parser_value_error (self, "%s", pb_strerror (errno));
 
       return 0;
     }
-  else if (result > G_MAXUINT)
+  else if (result > UINT_MAX)
     {
       gtk_json_parser_value_error (self, "Number out of unsigned integer range");
       return 0;
@@ -1583,15 +1584,15 @@ char *
 gtk_json_parser_get_string (GtkJsonParser *self)
 {
   if (self->error)
-    return g_strdup ("");
+    return pb_strdup ("");
 
   if (self->block->value == NULL)
-    return g_strdup ("");
+    return pb_strdup ("");
 
   if (*self->block->value != '"')
     {
       gtk_json_parser_type_error (self, "Expected a string");
-      return g_strdup ("");
+      return pb_strdup ("");
     }
 
   return gtk_json_unescape_string (self->block->value);
@@ -1705,7 +1706,7 @@ gtk_json_parser_end (GtkJsonParser *self)
 {
   char bracket;
 
-  g_return_val_if_fail (self != NULL, FALSE);
+  pb_return_val_if_fail (self != NULL, FALSE);
 
   while (gtk_json_parser_next (self));
 
@@ -1722,7 +1723,7 @@ gtk_json_parser_end (GtkJsonParser *self)
       break;
     case GTK_JSON_BLOCK_TOPLEVEL:
     default:
-      g_return_val_if_reached (FALSE);
+      pb_return_val_if_reached (FALSE);
     }
 
   if (!gtk_json_parser_try_char (self, bracket))
