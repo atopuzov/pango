@@ -3091,6 +3091,13 @@ pb_get_prgname (void)
   return prgname;
 }
 
+/* The name is kept until the program ends. */
+void
+pb_set_prgname (const char *name)
+{
+  prgname = pb_strdup (name);
+}
+
 char *
 pb_build_filename (const char *first_element, ...)
 {

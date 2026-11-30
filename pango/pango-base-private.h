@@ -471,6 +471,7 @@ PB_PRIVATE char    *pb_utf16_to_utf8           (const uint16_t *str, long len, l
 PB_PRIVATE const char *pb_getenv         (const char *variable);
 PB_PRIVATE const char *pb_get_home_dir   (void);
 PB_PRIVATE const char *pb_get_prgname    (void);
+PB_PRIVATE void        pb_set_prgname    (const char *name);
 PB_PRIVATE char       *pb_build_filename (const char *first_element, ...) PB_NULL_TERMINATED;
 PB_PRIVATE bool        pb_file_exists    (const char *filename);
 PB_PRIVATE bool        pb_file_set_contents (const char *filename, const char *contents,
