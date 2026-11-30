@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -166,7 +167,7 @@ void
 pango_context_set_matrix (PangoContext      *context,
                           const PangoMatrix *matrix)
 {
-  g_return_if_fail (PANGO_IS_CONTEXT (context));
+  pb_return_if_fail (PANGO_IS_CONTEXT (context));
 
   if (context->matrix || matrix)
     context_changed (context);
@@ -200,7 +201,7 @@ pango_context_set_matrix (PangoContext      *context,
 const PangoMatrix *
 pango_context_get_matrix (PangoContext *context)
 {
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   return context->matrix;
 }
@@ -221,8 +222,8 @@ void
 pango_context_set_font_map (PangoContext *context,
                             PangoFontMap *font_map)
 {
-  g_return_if_fail (PANGO_IS_CONTEXT (context));
-  g_return_if_fail (!font_map || PANGO_IS_FONT_MAP (font_map));
+  pb_return_if_fail (PANGO_IS_CONTEXT (context));
+  pb_return_if_fail (!font_map || PANGO_IS_FONT_MAP (font_map));
 
   if (font_map == context->font_map)
     return;
@@ -254,7 +255,7 @@ pango_context_set_font_map (PangoContext *context,
 PangoFontMap *
 pango_context_get_font_map (PangoContext *context)
 {
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   return context->font_map;
 }
@@ -264,7 +265,7 @@ pango_context_get_font_map (PangoContext *context)
  * @context: a `PangoContext`
  * @families: (out) (array length=n_families) (transfer container): location
  *   to store a pointer to an array of `PangoFontFamily`. This array should
- *   be freed with g_free().
+ *   be freed with free().
  * @n_families: (out): location to store the number of elements in @descs
  *
  * List all families for a context.
@@ -274,8 +275,8 @@ pango_context_list_families (PangoContext      *context,
                              PangoFontFamily ***families,
                              int               *n_families)
 {
-  g_return_if_fail (context != NULL);
-  g_return_if_fail (families == NULL || n_families != NULL);
+  pb_return_if_fail (context != NULL);
+  pb_return_if_fail (families == NULL || n_families != NULL);
 
   if (n_families == NULL)
     return;
@@ -307,8 +308,8 @@ PangoFont *
 pango_context_load_font (PangoContext               *context,
                          const PangoFontDescription *desc)
 {
-  g_return_val_if_fail (context != NULL, NULL);
-  g_return_val_if_fail (context->font_map != NULL, NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (context->font_map != NULL, NULL);
 
   return pango_font_map_load_font (context->font_map, context, desc);
 }
@@ -330,7 +331,7 @@ pango_context_load_fontset (PangoContext               *context,
                             const PangoFontDescription *desc,
                             PangoLanguage             *language)
 {
-  g_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
 
   return pango_font_map_load_fontset (context->font_map, context, desc, language);
 }
@@ -346,8 +347,8 @@ void
 pango_context_set_font_description (PangoContext               *context,
                                     const PangoFontDescription *desc)
 {
-  g_return_if_fail (context != NULL);
-  g_return_if_fail (desc != NULL);
+  pb_return_if_fail (context != NULL);
+  pb_return_if_fail (desc != NULL);
 
   if (desc != context->font_desc &&
       (!desc || !context->font_desc || !pango_font_description_equal(desc, context->font_desc)))
@@ -371,7 +372,7 @@ pango_context_set_font_description (PangoContext               *context,
 PangoFontDescription *
 pango_context_get_font_description (PangoContext *context)
 {
-  g_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
 
   return context->font_desc;
 }
@@ -390,7 +391,7 @@ void
 pango_context_set_language (PangoContext  *context,
                             PangoLanguage *language)
 {
-  g_return_if_fail (context != NULL);
+  pb_return_if_fail (context != NULL);
 
   if (language != context->language)
     context_changed (context);
@@ -413,7 +414,7 @@ pango_context_set_language (PangoContext  *context,
 PangoLanguage *
 pango_context_get_language (PangoContext *context)
 {
-  g_return_val_if_fail (context != NULL, NULL);
+  pb_return_val_if_fail (context != NULL, NULL);
 
   return context->set_language;
 }
@@ -436,7 +437,7 @@ void
 pango_context_set_base_dir (PangoContext   *context,
                             PangoDirection  direction)
 {
-  g_return_if_fail (context != NULL);
+  pb_return_if_fail (context != NULL);
 
   if (direction != context->base_dir)
     context_changed (context);
@@ -457,7 +458,7 @@ pango_context_set_base_dir (PangoContext   *context,
 PangoDirection
 pango_context_get_base_dir (PangoContext *context)
 {
-  g_return_val_if_fail (context != NULL, PANGO_DIRECTION_LTR);
+  pb_return_val_if_fail (context != NULL, PANGO_DIRECTION_LTR);
 
   return context->base_dir;
 }
@@ -477,7 +478,7 @@ void
 pango_context_set_base_gravity (PangoContext *context,
                                 PangoGravity  gravity)
 {
-  g_return_if_fail (context != NULL);
+  pb_return_if_fail (context != NULL);
 
   if (gravity != context->base_gravity)
     context_changed (context);
@@ -502,7 +503,7 @@ pango_context_set_base_gravity (PangoContext *context,
 PangoGravity
 pango_context_get_base_gravity (PangoContext *context)
 {
-  g_return_val_if_fail (context != NULL, PANGO_GRAVITY_SOUTH);
+  pb_return_val_if_fail (context != NULL, PANGO_GRAVITY_SOUTH);
 
   return context->base_gravity;
 }
@@ -525,7 +526,7 @@ pango_context_get_base_gravity (PangoContext *context)
 PangoGravity
 pango_context_get_gravity (PangoContext *context)
 {
-  g_return_val_if_fail (context != NULL, PANGO_GRAVITY_SOUTH);
+  pb_return_val_if_fail (context != NULL, PANGO_GRAVITY_SOUTH);
 
   return context->resolved_gravity;
 }
@@ -548,7 +549,7 @@ void
 pango_context_set_gravity_hint (PangoContext     *context,
                                 PangoGravityHint  hint)
 {
-  g_return_if_fail (context != NULL);
+  pb_return_if_fail (context != NULL);
 
   if (hint != context->gravity_hint)
     context_changed (context);
@@ -571,7 +572,7 @@ pango_context_set_gravity_hint (PangoContext     *context,
 PangoGravityHint
 pango_context_get_gravity_hint (PangoContext *context)
 {
-  g_return_val_if_fail (context != NULL, PANGO_GRAVITY_HINT_NATURAL);
+  pb_return_val_if_fail (context != NULL, PANGO_GRAVITY_HINT_NATURAL);
 
   return context->gravity_hint;
 }
@@ -616,16 +617,16 @@ update_metrics_from_items (PangoFontMetrics *metrics,
                            PangoLanguage    *language,
                            const char       *text,
                            unsigned int      text_len,
-                           GList            *items)
+                           PangoList            *items)
 
 {
-  GHashTable *fonts_seen = g_hash_table_new (NULL, NULL);
+  PbHashTable *fonts_seen = pb_hash_table_new (NULL, NULL);
   PangoGlyphString *glyphs = pango_glyph_string_new ();
-  GList *l;
+  PangoList *l;
   glong text_width;
 
   /* This should typically be called with a sample text string. */
-  g_return_if_fail (text_len > 0);
+  pb_return_if_fail (text_len > 0);
 
   metrics->approximate_char_width = 0;
 
@@ -634,15 +635,15 @@ update_metrics_from_items (PangoFontMetrics *metrics,
       PangoItem *item = l->data;
       PangoFont *font = item->analysis.font;
 
-      if (font != NULL && g_hash_table_lookup (fonts_seen, font) == NULL)
+      if (font != NULL && pb_hash_table_lookup (fonts_seen, font) == NULL)
         {
           PangoFontMetrics *raw_metrics = pango_font_get_metrics (font, language);
-          g_hash_table_insert (fonts_seen, font, font);
+          pb_hash_table_insert (fonts_seen, font, font);
 
           /* metrics will already be initialized from the first font in the fontset */
-          metrics->ascent = MAX (metrics->ascent, raw_metrics->ascent);
-          metrics->descent = MAX (metrics->descent, raw_metrics->descent);
-          metrics->height = MAX (metrics->height, raw_metrics->height);
+          metrics->ascent = PB_MAX (metrics->ascent, raw_metrics->ascent);
+          metrics->descent = PB_MAX (metrics->descent, raw_metrics->descent);
+          metrics->height = PB_MAX (metrics->height, raw_metrics->height);
           pango_font_metrics_unref (raw_metrics);
         }
 
@@ -653,10 +654,10 @@ update_metrics_from_items (PangoFontMetrics *metrics,
     }
 
   pango_glyph_string_free (glyphs);
-  g_hash_table_destroy (fonts_seen);
+  pb_hash_table_destroy (fonts_seen);
 
   text_width = pango_utf8_strwidth (text);
-  g_assert (text_width > 0);
+  pb_assert (text_width > 0);
   metrics->approximate_char_width /= text_width;
 }
 
@@ -695,9 +696,9 @@ pango_context_get_metrics (PangoContext               *context,
   PangoFontMetrics *metrics;
   const char *sample_str;
   unsigned int text_len;
-  GList *items;
+  PangoList *items;
 
-  g_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
+  pb_return_val_if_fail (PANGO_IS_CONTEXT (context), NULL);
 
   if (!desc)
     desc = context->font_desc;
@@ -722,8 +723,8 @@ pango_context_get_metrics (PangoContext               *context,
 
   update_metrics_from_items (metrics, language, sample_str, text_len, items);
 
-  g_list_foreach (items, (GFunc)pango_item_free, NULL);
-  g_list_free (items);
+  pb_list_foreach (items, (PbFunc)pango_item_free, NULL);
+  pb_list_free (items);
 
   g_object_unref (current_fonts);
 
@@ -741,7 +742,7 @@ context_changed (PangoContext *context)
   if (context->serial == 0)
     context->serial++;
 
-  g_clear_pointer (&context->metrics, pango_font_metrics_unref);
+  pb_clear_pointer (&context->metrics, pango_font_metrics_unref);
 }
 
 /**
