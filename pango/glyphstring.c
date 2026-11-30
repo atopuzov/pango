@@ -24,6 +24,7 @@
 #include "pango-glyph.h"
 #include "pango-font.h"
 #include "pango-impl-utils.h"
+#include "pango-base-private.h"
 
 #include <hb-ot.h>
 
@@ -38,7 +39,7 @@
 PangoGlyphString *
 pango_glyph_string_new (void)
 {
-  PangoGlyphString *string = g_slice_new (PangoGlyphString);
+  PangoGlyphString *string = pb_new (PangoGlyphString, 1);
 
   string->num_glyphs = 0;
   string->space = 0;
@@ -58,7 +59,7 @@ pango_glyph_string_new (void)
 void
 pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
 {
-  g_return_if_fail (new_len >= 0);
+  pb_return_if_fail (new_len >= 0);
 
   while (new_len > string->space)
     {
@@ -69,7 +70,7 @@ pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
       else
 	{
 	  const guint max_space =
-	    MIN (G_MAXINT, G_MAXSIZE / MAX (sizeof(PangoGlyphInfo), sizeof(gint)));
+	    PB_MIN (INT_MAX, SIZE_MAX / PB_MAX (sizeof(PangoGlyphInfo), sizeof(gint)));
 
 	  guint more_space = (guint)string->space * 2;
 
@@ -79,8 +80,8 @@ pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
 
 	      if ((guint)new_len > max_space)
 		{
-		  g_error ("%s: failed to allocate glyph string of length %i\n",
-			   G_STRLOC, new_len);
+		  pb_error ("%s: failed to allocate glyph string of length %i\n",
+			   PB_STRLOC, new_len);
 		}
 	    }
 
@@ -88,8 +89,8 @@ pango_glyph_string_set_size (PangoGlyphString *string, gint new_len)
 	}
     }
 
-  string->glyphs = g_realloc (string->glyphs, string->space * sizeof (PangoGlyphInfo));
-  string->log_clusters = g_realloc (string->log_clusters, string->space * sizeof (gint));
+  string->glyphs = pb_realloc (string->glyphs, string->space * sizeof (PangoGlyphInfo));
+  string->log_clusters = pb_realloc (string->log_clusters, string->space * sizeof (gint));
   string->num_glyphs = new_len;
 }
 
@@ -113,13 +114,13 @@ pango_glyph_string_copy (PangoGlyphString *string)
   if (string == NULL)
     return NULL;
 
-  new_string = g_slice_new (PangoGlyphString);
+  new_string = pb_new (PangoGlyphString, 1);
 
   *new_string = *string;
 
-  new_string->glyphs = g_memdup2 (string->glyphs,
+  new_string->glyphs = pb_memdup (string->glyphs,
                                   string->space * sizeof (PangoGlyphInfo));
-  new_string->log_clusters = g_memdup2 (string->log_clusters,
+  new_string->log_clusters = pb_memdup (string->log_clusters,
                                         string->space * sizeof (gint));
 
   return new_string;
@@ -137,9 +138,9 @@ pango_glyph_string_free (PangoGlyphString *string)
   if (string == NULL)
     return;
 
-  g_free (string->glyphs);
-  g_free (string->log_clusters);
-  g_slice_free (PangoGlyphString, string);
+  pb_free (string->glyphs);
+  pb_free (string->log_clusters);
+  pb_free (string);
 }
 
 /**
@@ -179,9 +180,9 @@ pango_glyph_string_extents_range (PangoGlyphString *glyphs,
    * logical rectangles, while we'll never do that for the
    * ink rect.
    */
-  g_return_if_fail (start <= end);
+  pb_return_if_fail (start <= end);
 
-  if (G_UNLIKELY (!ink_rect && !logical_rect))
+  if (PB_UNLIKELY (!ink_rect && !logical_rect))
     return;
 
   if (ink_rect)
@@ -224,13 +225,13 @@ pango_glyph_string_extents_range (PangoGlyphString *glyphs,
 	    {
 	      int new_x, new_y;
 
-	      new_x = MIN (ink_rect->x, x_pos + glyph_ink.x + geometry->x_offset);
-	      ink_rect->width = MAX (ink_rect->x + ink_rect->width,
+	      new_x = PB_MIN (ink_rect->x, x_pos + glyph_ink.x + geometry->x_offset);
+	      ink_rect->width = PB_MAX (ink_rect->x + ink_rect->width,
 				     x_pos + glyph_ink.x + glyph_ink.width + geometry->x_offset) - new_x;
 	      ink_rect->x = new_x;
 
-	      new_y = MIN (ink_rect->y, glyph_ink.y + geometry->y_offset);
-	      ink_rect->height = MAX (ink_rect->y + ink_rect->height,
+	      new_y = PB_MIN (ink_rect->y, glyph_ink.y + geometry->y_offset);
+	      ink_rect->height = PB_MAX (ink_rect->y + ink_rect->height,
 				      glyph_ink.y + glyph_ink.height + geometry->y_offset) - new_y;
 	      ink_rect->y = new_y;
 	    }
@@ -247,8 +248,8 @@ pango_glyph_string_extents_range (PangoGlyphString *glyphs,
 	    }
 	  else
 	    {
-	      int new_y = MIN (logical_rect->y, glyph_logical.y);
-	      logical_rect->height = MAX (logical_rect->y + logical_rect->height,
+	      int new_y = PB_MIN (logical_rect->y, glyph_logical.y);
+	      logical_rect->height = PB_MAX (logical_rect->y + logical_rect->height,
 					  glyph_logical.y + glyph_logical.height) - new_y;
 	      logical_rect->y = new_y;
 	    }
@@ -318,7 +319,7 @@ pango_glyph_string_get_width (PangoGlyphString *glyphs)
  * @length: the length of @text, in bytes
  * @embedding_level: the embedding level of the string
  * @logical_widths: (array) (out caller-allocates): an array whose length is
- *   the number of characters in text (equal to `g_utf8_strlen (text, length)`
+ *   the number of characters in text (equal to `pb_utf8_strlen (text, length)`
  *   unless text has `NUL` bytes) to be filled in with the resulting character
  *   widths.
  *
@@ -443,9 +444,9 @@ pango_glyph_string_index_to_x_full (PangoGlyphString *glyphs,
 
   const char *p;
 
-  g_return_if_fail (glyphs != NULL);
-  g_return_if_fail (length >= 0);
-  g_return_if_fail (length == 0 || text != NULL);
+  pb_return_if_fail (glyphs != NULL);
+  pb_return_if_fail (length >= 0);
+  pb_return_if_fail (length == 0 || text != NULL);
 
   if (!x_pos) /* Allow the user to do the useless */
     return;
@@ -536,9 +537,9 @@ pango_glyph_string_index_to_x_full (PangoGlyphString *glyphs,
    * To come up with accurate answers here, we need to know grapheme
    * boundaries.
    */
-  for (p = text + start_index, i = attrs ? g_utf8_pointer_to_offset (text, text + start_index) : 0;
+  for (p = text + start_index, i = attrs ? pb_utf8_pointer_to_offset (text, text + start_index) : 0;
        p < text + end_index;
-       p = g_utf8_next_char (p), i++)
+       p = pb_utf8_next_char (p), i++)
     {
       if (attrs && !attrs[i].is_cursor_position)
         continue;
@@ -549,9 +550,9 @@ pango_glyph_string_index_to_x_full (PangoGlyphString *glyphs,
     }
 
   if (trailing)
-    cluster_offset = MIN (cluster_offset + 1, cluster_chars);
+    cluster_offset = PB_MIN (cluster_offset + 1, cluster_chars);
 
-  if (G_UNLIKELY (!cluster_chars)) /* pedantic */
+  if (PB_UNLIKELY (!cluster_chars)) /* pedantic */
      {
       *x_pos = start_xpos;
       return;
@@ -734,7 +735,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
   p = text + start_index;
   while (p < text + end_index)
     {
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
       cluster_chars++;
     }
 
@@ -763,7 +764,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
 
 	      while (i + 1 <= cp)
 		{
-		  p = g_utf8_next_char (p);
+		  p = pb_utf8_next_char (p);
 		  i++;
 		}
 
@@ -782,7 +783,7 @@ pango_glyph_string_x_to_index (PangoGlyphString *glyphs,
 
 	      while (i + 1 < cp)
 		{
-		  p = g_utf8_next_char (p);
+		  p = pb_utf8_next_char (p);
 		  i++;
 		}
 
