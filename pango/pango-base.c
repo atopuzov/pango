@@ -19,13 +19,13 @@
 
 #include <errno.h>
 #include <limits.h>
-#include <stdatomic.h>
 #include <sys/stat.h>
+
+#include <locale.h>
 
 #ifdef _WIN32
 #include <windows.h>
 #else
-#include <locale.h>
 #include <unistd.h>
 #include <pwd.h>
 #endif
@@ -49,19 +49,21 @@
 /* A small lock for the short sections that use the tables. Phase 5 gives
  * a general mutex, but this layer must not need it.
  */
-static atomic_flag base_lock = ATOMIC_FLAG_INIT;
+static volatile int base_lock;
 
 static void
 base_lock_acquire (void)
 {
-  while (atomic_flag_test_and_set_explicit (&base_lock, memory_order_acquire))
-    ;
+  int expected = 0;
+
+  while (!pb_atomic_int_compare_and_exchange (&base_lock, &expected, 1))
+    expected = 0;
 }
 
 static void
 base_lock_release (void)
 {
-  atomic_flag_clear_explicit (&base_lock, memory_order_release);
+  pb_atomic_int_set (&base_lock, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -835,20 +837,19 @@ pb_ascii_xdigit_value (char c)
 static _locale_t
 get_c_locale (void)
 {
-  static _Atomic (_locale_t) c_locale;
-  _locale_t l = atomic_load (&c_locale);
+  static void *volatile c_locale;
+  _locale_t l = (_locale_t) pb_atomic_pointer_get ((void *const volatile *) &c_locale);
 
   if (!l)
     {
       _locale_t created = _create_locale (LC_ALL, "C");
-      _locale_t expected = NULL;
 
-      if (atomic_compare_exchange_strong (&c_locale, &expected, created))
+      if (pb_atomic_pointer_compare_and_exchange (&c_locale, NULL, created))
         l = created;
       else
         {
           _free_locale (created);
-          l = expected;
+          l = (_locale_t) pb_atomic_pointer_get ((void *const volatile *) &c_locale);
         }
     }
   return l;
@@ -857,20 +858,19 @@ get_c_locale (void)
 static locale_t
 get_c_locale (void)
 {
-  static _Atomic (locale_t) c_locale;
-  locale_t l = atomic_load (&c_locale);
+  static void *volatile c_locale;
+  locale_t l = (locale_t) pb_atomic_pointer_get ((void *const volatile *) &c_locale);
 
   if (!l)
     {
       locale_t created = newlocale (LC_ALL_MASK, "C", (locale_t) 0);
-      locale_t expected = NULL;
 
-      if (atomic_compare_exchange_strong (&c_locale, &expected, created))
+      if (pb_atomic_pointer_compare_and_exchange (&c_locale, NULL, created))
         l = created;
       else
         {
           freelocale (created);
-          l = expected;
+          l = (locale_t) pb_atomic_pointer_get ((void *const volatile *) &c_locale);
         }
     }
   return l;

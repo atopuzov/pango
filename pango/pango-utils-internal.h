@@ -46,8 +46,9 @@ bool pango_parse_flags              (const PbEnumTable *table,
                                          char      **possible_values);
 
 char    *_pango_trim_string             (const char *str);
-bool _pango_skip_space              (const char **pos);
-bool _pango_scan_string             (const char **pos,
+/* Used by libpangowin32: exported from libpango on Windows. */
+PB_PRIVATE bool _pango_skip_space   (const char **pos);
+PB_PRIVATE bool _pango_scan_string  (const char **pos,
                                          PbString     *out);
 
 bool pango_parse_width (const char *str,

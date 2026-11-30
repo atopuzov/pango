@@ -188,7 +188,7 @@ pb_once_init_leave_impl (volatile void *location, size_t result)
   pb_return_if_fail (result != 0);
 
   pb_mutex_lock (&once_mutex);
-  __atomic_store_n (loc, (void *) result, __ATOMIC_RELEASE);
+  pb_atomic_pointer_set ((void *volatile *) loc, (void *) result);
   for (size_t i = 0; i < PB_N_ELEMENTS (once_in_progress); i++)
     if (once_in_progress[i] == location)
       once_in_progress[i] = NULL;

@@ -46,7 +46,10 @@ extern "C" {
  * No installed header declares them.
  */
 #ifndef PB_PRIVATE
-#if defined(__GNUC__) && !defined(_WIN32)
+#if defined(_WIN32)
+/* Works with GCC and with MSVC. */
+#define PB_PRIVATE __declspec (dllexport)
+#elif defined(__GNUC__)
 #define PB_PRIVATE __attribute__ ((visibility ("default")))
 #else
 #define PB_PRIVATE
@@ -54,8 +57,8 @@ extern "C" {
 #endif
 
 #if defined(__GNUC__)
-#define PB_LIKELY(x) __builtin_expect (!!(x), 1)
-#define PB_UNLIKELY(x) __builtin_expect (!!(x), 0)
+#define PB_LIKELY(x) (__builtin_expect (!!(x), 1))
+#define PB_UNLIKELY(x) (__builtin_expect (!!(x), 0))
 #define PB_UNUSED __attribute__ ((unused))
 #define PB_PRINTF(f, a) __attribute__ ((format (printf, f, a)))
 #define PB_NORETURN __attribute__ ((noreturn))
@@ -561,10 +564,29 @@ pb_atomic_pointer_get (void *const volatile *atomic)
   return *atomic;
 }
 
+static inline void
+pb_atomic_pointer_set (void *volatile *atomic, void *value)
+{
+  _InterlockedExchangePointer (atomic, value);
+}
+
 static inline bool
 pb_atomic_pointer_compare_and_exchange (void *volatile *atomic, void *oldval, void *newval)
 {
   return _InterlockedCompareExchangePointer (atomic, newval, oldval) == oldval;
+}
+
+/* If the value is *expected, set it to desired and return true. If not,
+ * put the value in *expected and return false. */
+static inline bool
+pb_atomic_int_compare_and_exchange (volatile int *atomic, int *expected, int desired)
+{
+  int old = (int) _InterlockedCompareExchange ((volatile long *) atomic, desired, *expected);
+  bool ok = old == *expected;
+
+  *expected = old;
+
+  return ok;
 }
 
 #else
@@ -575,6 +597,10 @@ pb_atomic_pointer_compare_and_exchange (void *volatile *atomic, void *oldval, vo
 #define pb_atomic_int_dec_and_test(atomic) (__atomic_fetch_sub ((atomic), 1, __ATOMIC_SEQ_CST) == 1)
 #define pb_atomic_int_add(atomic, val)   __atomic_fetch_add ((atomic), (val), __ATOMIC_SEQ_CST)
 #define pb_atomic_pointer_get(atomic)    __atomic_load_n ((atomic), __ATOMIC_SEQ_CST)
+#define pb_atomic_pointer_set(atomic, value) __atomic_store_n ((atomic), (value), __ATOMIC_SEQ_CST)
+#define pb_atomic_int_compare_and_exchange(atomic, expected, desired) \
+  __atomic_compare_exchange_n ((atomic), (expected), (desired), false, \
+                               __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)
 #define pb_atomic_pointer_compare_and_exchange(atomic, oldval, newval) \
   ({ void *_old = (oldval);                                            \
      __atomic_compare_exchange_n ((atomic), &_old, (newval), false,    \
@@ -649,7 +675,7 @@ PB_PRIVATE void pb_once_init_leave_impl (volatile void *location, size_t result)
 
 #define pb_once_init_enter(location)                                           \
   (PB_ASSERT_POINTER_SIZED (location),                                         \
-   (__atomic_load_n ((void * volatile *) (location), __ATOMIC_ACQUIRE) == NULL \
+   (pb_atomic_pointer_get ((void * const volatile *) (location)) == NULL      \
     && pb_once_init_enter_impl ((volatile void *) (location))))
 
 #define pb_once_init_leave(location, result)                                   \

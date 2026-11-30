@@ -62,7 +62,7 @@ get_weak_quark (void)
 PangoType
 pango_type_register_static (PangoTypeInfo *info)
 {
-  if (PB_LIKELY (__atomic_load_n (&info->runtime_state, __ATOMIC_ACQUIRE) == STATE_REGISTERED))
+  if (PB_LIKELY (pb_atomic_int_get ((const volatile int *) &info->runtime_state) == STATE_REGISTERED))
     return info;
 
   pb_rec_mutex_lock (&type_lock);
@@ -72,7 +72,7 @@ pango_type_register_static (PangoTypeInfo *info)
 
       info->runtime_parent = parent;
       info->runtime_depth = parent ? parent->runtime_depth + 1 : 0;
-      __atomic_store_n (&info->runtime_state, STATE_REGISTERED, __ATOMIC_RELEASE);
+      pb_atomic_int_set ((volatile int *) &info->runtime_state, STATE_REGISTERED);
     }
   pb_rec_mutex_unlock (&type_lock);
 
@@ -119,7 +119,7 @@ pango_type_get_class (PangoType type)
   PangoTypeInfo *info = (PangoTypeInfo *) type;
   void *klass;
 
-  klass = __atomic_load_n (&info->runtime_class, __ATOMIC_ACQUIRE);
+  klass = pb_atomic_pointer_get ((void *const volatile *) &info->runtime_class);
   if (PB_LIKELY (klass))
     return klass;
 
@@ -172,7 +172,7 @@ pango_type_get_class (PangoType type)
         if (e->init)
           e->init ((char *) c + e->offset);
 
-      __atomic_store_n (&info->runtime_class, c, __ATOMIC_RELEASE);
+      pb_atomic_pointer_set ((void *volatile *) &info->runtime_class, c);
 
       /* The class can be used by the init function: publish it before. */
       if (info->class_init)
@@ -224,9 +224,6 @@ static void
 pango_object_real_dispose (PangoObject *object PB_UNUSED)
 {
 }
-
-static void pango_object_init (PangoObject *self PB_UNUSED);
-static void pango_object_class_init (PangoObjectClass *klass);
 
 PANGO_DEFINE_TYPE_FULL (PangoObject, pango_object, NULL, 0, 0, NULL)
 
@@ -303,8 +300,7 @@ pango_object_unref (void *object)
     {
       int expected = old_ref;
 
-      if (__atomic_compare_exchange_n (&o->ref_count, &expected, old_ref - 1, false,
-                                       __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+      if (pb_atomic_int_compare_and_exchange (&o->ref_count, &expected, old_ref - 1))
         return;
       old_ref = expected;
     }
