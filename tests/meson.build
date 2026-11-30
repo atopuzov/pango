@@ -131,6 +131,20 @@ test('test-base-thread', test_base_thread,
      suite: 'pango',
      protocol: 'tap')
 
+# The object system is in libpango. The test uses its internal header, so
+# it compiles the base layer and the object system into the test.
+test_object = executable('test-object',
+                         [ 'test-object.c', '../pango/pango-object.c', '../pango/pango-base.c',
+                           '../pango/pango-base-thread.c' ],
+                         dependencies: [ glib_dep, gobject_dep, threads_dep ],
+                         include_directories: [ root_inc, pango_inc ],
+                         c_args: common_cflags + test_cflags)
+test('test-object', test_object,
+     args: ['-k', '--tap'],
+     env: test_env,
+     suite: 'pango',
+     protocol: 'tap')
+
 test_env_de = environment()
 test_env_de.set('srcdir', meson.current_source_dir())
 test_env_de.set('G_TEST_SRCDIR', meson.current_source_dir())

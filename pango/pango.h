@@ -49,6 +49,7 @@
 #include <pango/pango-types.h>
 #include <pango/pango-error.h>
 #include <pango/pango-log.h>
+#include <pango/pango-object.h>
 #include <pango/pango-utils.h>
 #include <pango/pango-version-macros.h>
 
