@@ -1,0 +1,10 @@
+# Use LF in the working tree on all systems. The tests compare text with
+# reference files, and CRLF changes the result (Windows checkouts).
+* text=auto eol=lf
+*.png binary
+*.ttf binary
+*.otf binary
+*.ttc binary
+*.woff binary
+*.woff2 binary
+*.bat text eol=crlf
