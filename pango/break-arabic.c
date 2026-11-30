@@ -23,6 +23,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-break.h"
 
@@ -50,9 +51,9 @@
 static void
 break_arabic (const char          *text,
 	      int                  length,
-	      const PangoAnalysis *analysis G_GNUC_UNUSED,
+	      const PangoAnalysis *analysis PB_UNUSED,
 	      PangoLogAttr        *attrs,
-	      int                  attrs_len G_GNUC_UNUSED)
+	      int                  attrs_len PB_UNUSED)
 {
   int i;
   const char *p;
@@ -64,9 +65,9 @@ break_arabic (const char          *text,
 
   for (p = text, i = 0, prev_wc = 0;
        p < text + length;
-       p = g_utf8_next_char (p), i++, prev_wc = this_wc)
+       p = pb_utf8_next_char (p), i++, prev_wc = this_wc)
     {
-      this_wc = g_utf8_get_char (p);
+      this_wc = pb_utf8_get_char (p);
 
       /*
        * Unset backspace_deletes_character for various combinations.
@@ -81,7 +82,7 @@ break_arabic (const char          *text,
        *
        * FIXME: Ordering these in some other way may lower the time spent here, or not.
        */
-      if (G_UNLIKELY (
+      if (PB_UNLIKELY (
 	   IS_COMPOSITE (this_wc) ||
 	  (prev_wc == ALEF && IS_COMPOSITE_WITH_ALEF (this_wc)) ||
 	  (this_wc == HAMZA_ABOVE && (prev_wc == WAW || prev_wc == YEH))
