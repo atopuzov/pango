@@ -20,6 +20,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 #include <errno.h>
 #include <string.h>
 #include <stdlib.h>
@@ -136,220 +137,25 @@ pango_version_check (int required_major,
   return NULL;
 }
 
-/**
- * pango_trim_string:
- * @str: a string
- *
- * Trims leading and trailing whitespace from a string.
- *
- * Returns: (transfer full): A newly-allocated string that must be freed with g_free()
- *
- * Deprecated: 1.38
- */
-char *
-pango_trim_string (const char *str)
-{
-  return _pango_trim_string (str);
-}
-
 char *
 _pango_trim_string (const char *str)
 {
   int len;
 
-  g_return_val_if_fail (str != NULL, NULL);
+  pb_return_val_if_fail (str != NULL, NULL);
 
-  while (*str && g_ascii_isspace (*str))
+  while (*str && pb_ascii_isspace (*str))
     str++;
 
   len = strlen (str);
-  while (len > 0 && g_ascii_isspace (str[len-1]))
+  while (len > 0 && pb_ascii_isspace (str[len-1]))
     len--;
 
-  return g_strndup (str, len);
+  return pb_strndup (str, len);
 }
 
-/**
- * pango_split_file_list:
- * @str: a %G_SEARCHPATH_SEPARATOR separated list of filenames
- *
- * Splits a %G_SEARCHPATH_SEPARATOR-separated list of files, stripping
- * white space and substituting ~/ with $HOME/.
- *
- * Returns: (transfer full) (array zero-terminated=1): a list of
- *   strings to be freed with g_strfreev()
- *
- * Deprecated: 1.38
- */
-char **
-pango_split_file_list (const char *str)
-{
-  int i = 0;
-  int j;
-  char **files;
-
-  files = g_strsplit (str, G_SEARCHPATH_SEPARATOR_S, -1);
-
-  while (files[i])
-    {
-      char *file = _pango_trim_string (files[i]);
-
-      /* If the resulting file is empty, skip it */
-      if (file[0] == '\0')
-	{
-	  g_free(file);
-	  g_free (files[i]);
-
-	  for (j = i + 1; files[j]; j++)
-	    files[j - 1] = files[j];
-
-	  files[j - 1] = NULL;
-
-	  continue;
-	}
-#ifndef G_OS_WIN32
-      /* '~' is a quite normal and common character in file names on
-       * Windows, especially in the 8.3 versions of long file names, which
-       * still occur now and then. Also, few Windows user are aware of the
-       * Unix shell convention that '~' stands for the home directory,
-       * even if they happen to have a home directory.
-       */
-      if (file[0] == '~' && file[1] == G_DIR_SEPARATOR)
-	{
-	  char *tmp = g_strconcat (g_get_home_dir(), file + 1, NULL);
-	  g_free (file);
-	  file = tmp;
-	}
-      else if (file[0] == '~' && file[1] == '\0')
-	{
-	  g_free (file);
-	  file = g_strdup (g_get_home_dir());
-	}
-#endif
-      g_free (files[i]);
-      files[i] = file;
-
-      i++;
-    }
-
-  return files;
-}
-
-/**
- * pango_read_line:
- * @stream: a stdio stream
- * @str: `GString` buffer into which to write the result
- *
- * Reads an entire line from a file into a buffer.
- *
- * Lines may be delimited with '\n', '\r', '\n\r', or '\r\n'. The delimiter
- * is not written into the buffer. Text after a '#' character is treated as
- * a comment and skipped. '\' can be used to escape a # character.
- * '\' proceeding a line delimiter combines adjacent lines. A '\' proceeding
- * any other character is ignored and written into the output buffer
- * unmodified.
- *
- * Returns: 0 if the stream was already at an %EOF character,
- *   otherwise the number of lines read (this is useful for maintaining
- *   a line number counter which doesn't combine lines with '\')
- *
- * Deprecated: 1.38
- */
-gint
-pango_read_line (FILE *stream, GString *str)
-{
-  gboolean quoted = FALSE;
-  gboolean comment = FALSE;
-  int n_read = 0;
-  int lines = 1;
-
-  flockfile (stream);
-
-  g_string_truncate (str, 0);
-
-  while (1)
-    {
-      int c;
-
-      c = getc_unlocked (stream);
-
-      if (c == EOF)
-	{
-	  if (quoted)
-	    g_string_append_c (str, '\\');
-
-	  goto done;
-	}
-      else
-	n_read++;
-
-      if (quoted)
-	{
-	  quoted = FALSE;
-
-	  switch (c)
-	    {
-	    case '#':
-	      g_string_append_c (str, '#');
-	      break;
-	    case '\r':
-	    case '\n':
-	      {
-		int next_c = getc_unlocked (stream);
-
-		if (!(next_c == EOF ||
-		      (c == '\r' && next_c == '\n') ||
-		      (c == '\n' && next_c == '\r')))
-		  ungetc (next_c, stream);
-
-		lines++;
-
-		break;
-	      }
-	    default:
-	      g_string_append_c (str, '\\');
-	      g_string_append_c (str, c);
-	    }
-	}
-      else
-	{
-	  switch (c)
-	    {
-	    case '#':
-	      comment = TRUE;
-	      break;
-	    case '\\':
-	      if (!comment)
-		quoted = TRUE;
-	      break;
-	    case '\r':
-	    case '\n':
-	      {
-		int next_c = getc_unlocked (stream);
-
-		if (!(next_c == EOF ||
-		      (c == '\r' && next_c == '\n') ||
-		      (c == '\n' && next_c == '\r')))
-		  ungetc (next_c, stream);
-
-		goto done;
-	      }
-	    default:
-	      if (!comment)
-		g_string_append_c (str, c);
-	    }
-	}
-    }
-
- done:
-
-  funlockfile (stream);
-
-  return (n_read > 0) ? lines : 0;
-}
-
-/**
- * pango_skip_space:
+/*
+ * _pango_skip_space:
  * @pos: (inout) (transfer none): in/out string position
  *
  * Skips 0 or more characters of white space.
@@ -360,11 +166,11 @@ pango_read_line (FILE *stream, GString *str)
  * Deprecated: 1.38
  */
 gboolean
-pango_skip_space (const char **pos)
+_pango_skip_space (const char **pos)
 {
   const char *p = *pos;
 
-  while (g_ascii_isspace (*p))
+  while (pb_ascii_isspace (*p))
     p++;
 
   *pos = p;
@@ -372,57 +178,12 @@ pango_skip_space (const char **pos)
   return !(*p == '\0');
 }
 
-/**
- * pango_scan_word:
+/*
+ * _pango_scan_string:
  * @pos: (inout) (transfer none): in/out string position
- * @out: a `GString` into which to write the result
+ * @out: a `PbString` into which to write the result
  *
- * Scans a word into a `GString` buffer.
- *
- * A word consists of [A-Za-z_] followed by zero or more
- * [A-Za-z_0-9]. Leading white space is skipped.
- *
- * Returns: %FALSE if a parse error occurred
- *
- * Deprecated: 1.38
- */
-gboolean
-pango_scan_word (const char **pos, GString *out)
-{
-  const char *p = *pos;
-
-  while (g_ascii_isspace (*p))
-    p++;
-
-  if (!((*p >= 'A' && *p <= 'Z') ||
-	(*p >= 'a' && *p <= 'z') ||
-	*p == '_'))
-    return FALSE;
-
-  g_string_truncate (out, 0);
-  g_string_append_c (out, *p);
-  p++;
-
-  while ((*p >= 'A' && *p <= 'Z') ||
-	 (*p >= 'a' && *p <= 'z') ||
-	 (*p >= '0' && *p <= '9') ||
-	 *p == '_')
-    {
-      g_string_append_c (out, *p);
-      p++;
-    }
-
-  *pos = p;
-
-  return TRUE;
-}
-
-/**
- * pango_scan_string:
- * @pos: (inout) (transfer none): in/out string position
- * @out: a `GString` into which to write the result
- *
- * Scans a string into a `GString` buffer.
+ * Scans a string into a `PbString` buffer.
  *
  * The string may either be a sequence of non-white-space characters,
  * or a quoted string with '"'. Instead a quoted string, '\"' represents
@@ -433,19 +194,19 @@ pango_scan_word (const char **pos, GString *out)
  * Deprecated: 1.38
  */
 gboolean
-pango_scan_string (const char **pos, GString *out)
+_pango_scan_string (const char **pos, PbString *out)
 {
   const char *p = *pos;
 
-  while (g_ascii_isspace (*p))
+  while (pb_ascii_isspace (*p))
     p++;
 
-  if (G_UNLIKELY (!*p))
+  if (PB_UNLIKELY (!*p))
     return FALSE;
   else if (*p == '"')
     {
       gboolean quoted = FALSE;
-      g_string_truncate (out, 0);
+      pb_string_truncate (out, 0);
 
       p++;
 
@@ -470,7 +231,7 @@ pango_scan_string (const char **pos, GString *out)
 		}
 
 	      quoted = FALSE;
-	      g_string_append_c (out, c);
+	      pb_string_append_c (out, c);
 	    }
 	  else
 	    {
@@ -485,7 +246,7 @@ pango_scan_string (const char **pos, GString *out)
 		  p++;
 		  goto done;
 		default:
-		  g_string_append_c (out, *p);
+		  pb_string_append_c (out, *p);
 		  break;
 		}
 	    }
@@ -496,11 +257,11 @@ pango_scan_string (const char **pos, GString *out)
     }
   else
     {
-      g_string_truncate (out, 0);
+      pb_string_truncate (out, 0);
 
-      while (*p && !g_ascii_isspace (*p))
+      while (*p && !pb_ascii_isspace (*p))
 	{
-	  g_string_append_c (out, *p);
+	  pb_string_append_c (out, *p);
 	  p++;
 	}
     }
@@ -508,25 +269,6 @@ pango_scan_string (const char **pos, GString *out)
   *pos = p;
 
   return TRUE;
-}
-
-/**
- * pango_scan_int:
- * @pos: (inout) (transfer none): in/out string position
- * @out: (out): an int into which to write the result
- *
- * Scans an integer.
- *
- * Leading white space is skipped.
- *
- * Returns: %FALSE if a parse error occurred
- *
- * Deprecated: 1.38
- */
-gboolean
-pango_scan_int (const char **pos, int *out)
-{
-  return _pango_scan_int (pos, out);
 }
 
 gboolean
@@ -605,9 +347,9 @@ pango_get_sysconf_subdirectory (void)
   if (g_once_init_enter (&result))
     {
       const char *tmp_result = NULL;
-      const char *sysconfdir = g_getenv ("PANGO_SYSCONFDIR");
+      const char *sysconfdir = pb_getenv ("PANGO_SYSCONFDIR");
       if (sysconfdir != NULL)
-	tmp_result = g_build_filename (sysconfdir, "pango", NULL);
+	tmp_result = pb_build_filename (sysconfdir, "pango", NULL);
       else
 	tmp_result = SYSCONFDIR "/pango";
       g_once_init_leave(&result, tmp_result);
@@ -634,9 +376,9 @@ pango_get_lib_subdirectory (void)
   if (g_once_init_enter (&result))
     {
       const gchar *tmp_result = NULL;
-      const char *libdir = g_getenv ("PANGO_LIBDIR");
+      const char *libdir = pb_getenv ("PANGO_LIBDIR");
       if (libdir != NULL)
-	tmp_result = g_build_filename (libdir, "pango", NULL);
+	tmp_result = pb_build_filename (libdir, "pango", NULL);
       else
 	tmp_result = LIBDIR "/pango";
       g_once_init_leave(&result, tmp_result);
@@ -675,7 +417,7 @@ parse_int (const char *word,
  * @type: enum type to parse, eg. %PANGO_TYPE_ELLIPSIZE_MODE
  * @str: (nullable): string to parse
  * @value: (out) (optional): integer to store the result in
- * @warn: if %TRUE, issue a g_warning() on bad input
+ * @warn: if %TRUE, issue a pb_warning() on bad input
  * @possible_values: (out) (optional): place to store list of possible
  *   values on failure
  *
@@ -688,7 +430,7 @@ parse_int (const char *word,
  * slash-separated, eg. "none/start/middle/end".
  *
  * If failed and @possible_values is not %NULL, returned string should
- * be freed using g_free().
+ * be freed using free().
  *
  * Returns: %TRUE if @str was successfully parsed
  *
@@ -719,39 +461,39 @@ _pango_parse_enum (GType       type,
 
   class = g_type_class_ref (type);
 
-  if (G_LIKELY (str))
+  if (PB_LIKELY (str))
     v = g_enum_get_value_by_nick (class, str);
 
   if (v)
     {
-      if (G_LIKELY (value))
+      if (PB_LIKELY (value))
 	*value = v->value;
     }
   else if (!parse_int (str, value))
     {
       ret = FALSE;
-      if (G_LIKELY (warn || possible_values))
+      if (PB_LIKELY (warn || possible_values))
 	{
 	  int i;
-	  GString *s = g_string_new (NULL);
+	  PbString *s = pb_string_new (NULL);
 
 	  for (i = 0, v = g_enum_get_value (class, i); v;
 	       i++  , v = g_enum_get_value (class, i))
 	    {
 	      if (i)
-		g_string_append_c (s, '/');
-	      g_string_append (s, v->value_nick);
+		pb_string_append_c (s, '/');
+	      pb_string_append (s, v->value_nick);
 	    }
 
 	  if (warn)
-	    g_warning ("%s must be one of %s",
+	    pb_warning ("%s must be one of %s",
 		       G_ENUM_CLASS_TYPE_NAME(class),
 		       s->str);
 
 	  if (possible_values)
-	    *possible_values = g_string_free (s, FALSE);
+	    *possible_values = pb_string_free (s, FALSE);
           else
-	    g_string_free (s, TRUE);
+	    pb_string_free (s, TRUE);
 	}
     }
 
@@ -780,14 +522,14 @@ pango_parse_flags (GType        type,
     }
   else if (!parse_int (str, value))
     {
-      char **strv = g_strsplit (str, "|", 0);
+      char **strv = pb_strsplit (str, "|", 0);
       int i;
 
       *value = 0;
 
       for (i = 0; strv[i]; i++)
         {
-          strv[i] = g_strstrip (strv[i]);
+          strv[i] = pb_strstrip (strv[i]);
           v = g_flags_get_value_by_nick (class, strv[i]);
           if (!v)
             {
@@ -796,22 +538,22 @@ pango_parse_flags (GType        type,
             }
           *value |= v->value;
         }
-      g_strfreev (strv);
+      pb_strfreev (strv);
 
       if (!ret && possible_values)
 	{
 	  int i;
-	  GString *s = g_string_new (NULL);
+	  PbString *s = pb_string_new (NULL);
 
           for (i = 0; i < class->n_values; i++)
             {
               v = &class->values[i];
               if (i)
-                g_string_append_c (s, '/');
-              g_string_append (s, v->value_nick);
+                pb_string_append_c (s, '/');
+              pb_string_append (s, v->value_nick);
             }
 
-          *possible_values = g_string_free (s, FALSE);
+          *possible_values = pb_string_free (s, FALSE);
 	}
     }
 
@@ -866,19 +608,19 @@ pango_find_base_dir (const gchar *text,
   PangoDirection dir = PANGO_DIRECTION_NEUTRAL;
   const gchar *p;
 
-  g_return_val_if_fail (text != NULL || length == 0, PANGO_DIRECTION_NEUTRAL);
+  pb_return_val_if_fail (text != NULL || length == 0, PANGO_DIRECTION_NEUTRAL);
 
   p = text;
   while ((length < 0 || p < text + length) && *p)
     {
-      gunichar wc = g_utf8_get_char (p);
+      gunichar wc = pb_utf8_get_char (p);
 
       dir = pango_unichar_direction (wc);
 
       if (dir != PANGO_DIRECTION_NEUTRAL)
 	break;
 
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
     }
 
   return dir;
@@ -941,7 +683,7 @@ pango_is_zero_width (gunichar ch)
 		(ch >= 0x2060 && ch <= 0x2063) ||
                 (ch >= 0x2066 && ch <= 0x2069) ||
 		(ch == 0x2028)
-	 )) || G_UNLIKELY (ch == 0x00AD
+	 )) || PB_UNLIKELY (ch == 0x00AD
 			|| ch == 0x034F
 			|| ch == 0xFEFF);
 }
@@ -1086,7 +828,7 @@ pango_extents_to_pixels (PangoRectangle *inclusive,
 void
 _pango_shape_shape (const char       *text,
 		    unsigned int      n_chars,
-		    PangoRectangle   *shape_ink G_GNUC_UNUSED,
+		    PangoRectangle   *shape_ink PB_UNUSED,
 		    PangoRectangle   *shape_logical,
 		    PangoGlyphString *glyphs)
 {
@@ -1095,7 +837,7 @@ _pango_shape_shape (const char       *text,
 
   pango_glyph_string_set_size (glyphs, n_chars);
 
-  for (i=0, p = text; i < n_chars; i++, p = g_utf8_next_char (p))
+  for (i=0, p = text; i < n_chars; i++, p = pb_utf8_next_char (p))
     {
       glyphs->glyphs[i].glyph = PANGO_GLYPH_EMPTY;
       glyphs->glyphs[i].geometry.x_offset = 0;
@@ -1118,15 +860,15 @@ _pango_shape_get_extents (gint              n_chars,
     {
       if (ink_rect)
 	{
-	  ink_rect->x = MIN (shape_ink->x, shape_ink->x + shape_logical->width * (n_chars - 1));
-	  ink_rect->width = MAX (shape_ink->width, shape_ink->width + shape_logical->width * (n_chars - 1));
+	  ink_rect->x = PB_MIN (shape_ink->x, shape_ink->x + shape_logical->width * (n_chars - 1));
+	  ink_rect->width = PB_MAX (shape_ink->width, shape_ink->width + shape_logical->width * (n_chars - 1));
 	  ink_rect->y = shape_ink->y;
 	  ink_rect->height = shape_ink->height;
 	}
       if (logical_rect)
 	{
-	  logical_rect->x = MIN (shape_logical->x, shape_logical->x + shape_logical->width * (n_chars - 1));
-	  logical_rect->width = MAX (shape_logical->width, shape_logical->width + shape_logical->width * (n_chars - 1));
+	  logical_rect->x = PB_MIN (shape_logical->x, shape_logical->x + shape_logical->width * (n_chars - 1));
+	  logical_rect->width = PB_MAX (shape_logical->width, shape_logical->width + shape_logical->width * (n_chars - 1));
 	  logical_rect->y = shape_logical->y;
 	  logical_rect->height = shape_logical->height;
 	}
@@ -1218,7 +960,7 @@ pango_find_paragraph_boundary (const char *text,
       if (prev_sep == '\n' ||
           prev_sep == PARAGRAPH_SEPARATOR_STRING[0])
         {
-          g_assert (delimiter);
+          pb_assert (delimiter);
           start = p;
           break;
         }
@@ -1227,7 +969,7 @@ pango_find_paragraph_boundary (const char *text,
           /* don't break between \r and \n */
           if (*p != '\n')
             {
-              g_assert (delimiter);
+              pb_assert (delimiter);
               start = p;
               break;
             }
@@ -1244,7 +986,7 @@ pango_find_paragraph_boundary (const char *text,
       else
         prev_sep = 0;
 
-      p = g_utf8_next_char (p);
+      p = pb_utf8_next_char (p);
     }
 
   if (delimiter && paragraph_delimiter_index)

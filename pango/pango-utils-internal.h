@@ -22,6 +22,7 @@
 #ifndef __PANGO_UTILS_INTERNAL_H__
 #define __PANGO_UTILS_INTERNAL_H__
 
+#include "pango-base-private.h"
 #include <stdio.h>
 #include <glib.h>
 #include <pango/pango-font.h>
@@ -42,6 +43,9 @@ gboolean pango_parse_flags              (GType       type,
                                          char      **possible_values);
 
 char    *_pango_trim_string             (const char *str);
+gboolean _pango_skip_space              (const char **pos);
+gboolean _pango_scan_string             (const char **pos,
+                                         PbString     *out);
 
 gboolean pango_parse_width (const char *str,
                             PangoWidth *width,

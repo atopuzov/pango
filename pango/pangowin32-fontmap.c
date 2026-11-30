@@ -278,11 +278,11 @@ handle_alias_line (GString    *line_buffer,
   tmp_buffer2 = g_string_new (NULL);
 
   pos = line_buffer->str;
-  if (!pango_skip_space (&pos))
+  if (!_pango_skip_space (&pos))
     return;
 
-  if (!pango_scan_string (&pos, tmp_buffer1) ||
-      !pango_skip_space (&pos))
+  if (!_pango_scan_string (&pos, tmp_buffer1) ||
+      !_pango_skip_space (&pos))
     {
       *errstring = g_strdup ("Line is not of the form KEY=VALUE or KEY+=VALUE");
       goto error;
@@ -300,12 +300,12 @@ handle_alias_line (GString    *line_buffer,
       goto error;
     }
 
-  if (!pango_scan_string (&pos, tmp_buffer2))
+  if (!_pango_scan_string (&pos, tmp_buffer2))
     {
       *errstring = g_strdup ("Error parsing value string");
       goto error;
     }
-  if (pango_skip_space (&pos))
+  if (_pango_skip_space (&pos))
     {
       *errstring = g_strdup ("Junk after value string");
       goto error;
