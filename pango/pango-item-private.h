@@ -38,24 +38,6 @@ G_BEGIN_DECLS
 
 #define PANGO_ANALYSIS_FLAG_HAS_CHAR_OFFSET (1 << 7)
 
-typedef struct _PangoAnalysisPrivate PangoAnalysisPrivate;
-
-struct _PangoAnalysisPrivate
-{
-  gpointer reserved;
-  PangoFont *size_font;
-  PangoFont *font;
-
-  guint8 level;
-  guint8 gravity;
-  guint8 flags;
-
-  guint8 script;
-  PangoLanguage *language;
-
-  GSList *extra_attrs;
-};
-
 typedef struct _PangoItemPrivate PangoItemPrivate;
 
 #if defined(__x86_64__) && !defined(__ILP32__)

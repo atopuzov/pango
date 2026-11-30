@@ -15,9 +15,6 @@ pango_coverage_get_type
 pango_coverage_level_get_type
 pango_direction_get_type
 pango_ellipsize_mode_get_type
-pango_engine_get_type
-pango_engine_lang_get_type
-pango_engine_shape_get_type
 pango_fc_decoder_get_type
 pango_fc_font_get_type
 pango_fc_font_map_get_type

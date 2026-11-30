@@ -37,6 +37,7 @@ The `-Dxft=disabled` option no longer exists. Do not pass it.
   the coretext test; PNGs made from unmodified library code)
 - Phase 0.5 — done
 - Phase 1.1 — done (Xft removed)
+- Phase 1.2 — done (engine and module API removed)
 
 ## Known issues / deviations
 - test-fonts fails on unmodified code (fontconfig version differences, see above).

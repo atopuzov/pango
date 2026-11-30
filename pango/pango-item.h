@@ -61,8 +61,7 @@ typedef struct _PangoItem PangoItem;
 
 /**
  * PangoAnalysis:
- * @shape_engine: unused, reserved
- * @lang_engine: unused, reserved
+ * @size_font: internal, the font used to determine the line height.
  * @font: the font for this segment.
  * @level: the bidirectional level for this segment.
  * @gravity: the glyph orientation for this segment (A `PangoGravity`).
@@ -76,13 +75,7 @@ typedef struct _PangoItem PangoItem;
  */
 struct _PangoAnalysis
 {
-#ifndef __GI_SCANNER__
-  PangoEngineShape *shape_engine;
-  PangoEngineLang  *lang_engine;
-#else
-  gpointer shape_engine;
-  gpointer lang_engine;
-#endif
+  PangoFont *size_font;
   PangoFont *font;
 
   guint8 level;
