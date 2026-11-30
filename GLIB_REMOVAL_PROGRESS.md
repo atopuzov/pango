@@ -55,6 +55,7 @@ Do not pass them. Set up the build directories like this:
 - Phase 2.4 — done (all call sites in pango/ use pb_unichar_*; g_unichar_to_utf8 stays for Phase 3)
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 - Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
+- Phase 6 — done (no GListModel; gio-2.0 is not a dependency of the library; only the cocoa viewer of utils/ still needs it, until Phase 12)
 - Phase 5 — done (pango-base-thread.c; the library uses pb_* threads; `-Dthreads=none` builds and passes all tests except test-fonts. test-pangocairo-threads is skipped in that config)
 - Phase 4 — done (pango-markup-parser.c replaces GMarkup; PangoMarkupParser is public and opaque)
 
@@ -81,6 +82,7 @@ Do not pass them. Set up the build directories like this:
 - `tests/golden-render.c` uses `g_object_unref` for now. Change it to the new API in Phase 7.
 
 ## Unverified changes
+Phase 6: `pango_language_get_default` (Windows branch with `GetUserDefaultLocaleName`), `pb_win32_error_message`, `pb_locale_to_utf8` in pango-base.c; their uses in pangowin32.c and pangowin32-fontmap.c.
 Phase 3.2: these files do not build on this host. They are converted with the
 same mapping as the other files.
 - pango/pango-utils.c, pango-utils-internal.h, pangowin32-fontmap.c (win32 uses of

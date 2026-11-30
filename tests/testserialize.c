@@ -23,7 +23,6 @@
 #include <glib.h>
 #include <pango/pangocairo.h>
 #include <pango/pangocairo-fc.h>
-#include <gio/gio.h>
 
 static PangoFontMap *generate_font_map (void);
 

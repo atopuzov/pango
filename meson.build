@@ -257,9 +257,8 @@ add_project_arguments([
 mathlib_dep = cc.find_library('m', required: false)
 glib_dep = dependency('glib-2.0', version: glib_req)
 gobject_dep = dependency('gobject-2.0', version: glib_req)
-gio_dep = dependency('gio-2.0', version: glib_req)
 fribidi_dep = dependency('fribidi', version: fribidi_req, default_options: ['docs=false'])
-pango_deps += [mathlib_dep, glib_dep, gobject_dep, gio_dep, fribidi_dep, threads_dep]
+pango_deps += [mathlib_dep, glib_dep, gobject_dep, fribidi_dep, threads_dep]
 
 thai_dep = dependency('libthai', version: libthai_req, required: get_option('libthai'))
 if thai_dep.found()

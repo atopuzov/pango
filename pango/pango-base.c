@@ -3156,6 +3156,43 @@ pb_file_set_contents (const char *filename, const char *contents,
   return true;
 }
 
+#ifdef _WIN32
+char *
+pb_win32_error_message (int error)
+{
+  WCHAR *msg = NULL;
+  char *result;
+
+  FormatMessageW (FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM |
+                  FORMAT_MESSAGE_IGNORE_INSERTS,
+                  NULL, (DWORD) error, 0, (LPWSTR) &msg, 0, NULL);
+  if (!msg)
+    return pb_strdup_printf ("Windows error %d", error);
+
+  result = pb_utf16_to_utf8 ((const uint16_t *) msg, -1, NULL, NULL, NULL);
+  LocalFree (msg);
+
+  return result ? result : pb_strdup_printf ("Windows error %d", error);
+}
+
+char *
+pb_locale_to_utf8 (const char *str)
+{
+  int n = MultiByteToWideChar (CP_ACP, 0, str, -1, NULL, 0);
+  WCHAR *wide;
+  char *result;
+
+  if (n <= 0)
+    return NULL;
+  wide = pb_new (WCHAR, n);
+  MultiByteToWideChar (CP_ACP, 0, str, -1, wide, n);
+  result = pb_utf16_to_utf8 ((const uint16_t *) wide, -1, NULL, NULL, NULL);
+  pb_free (wide);
+
+  return result;
+}
+#endif
+
 /* SHA-256 */
 
 typedef struct

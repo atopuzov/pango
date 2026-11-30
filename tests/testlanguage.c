@@ -55,6 +55,19 @@ test_language_env (void)
   g_test_trap_assert_passed ();
 }
 
+static void
+test_set_default (void)
+{
+  PangoLanguage *before = pango_language_get_default ();
+
+  pango_language_set_default ("de-CH");
+  g_assert_true (pango_language_get_default () == pango_language_from_string ("de-ch"));
+  pango_language_set_default ("fr");
+  g_assert_true (pango_language_get_default () == pango_language_from_string ("fr"));
+  pango_language_set_default (NULL);
+  g_assert_true (pango_language_get_default () == before);
+}
+
 int
 main (int argc, char *argv[])
 {
@@ -62,6 +75,7 @@ main (int argc, char *argv[])
 
   g_test_add_func ("/language/to-string", test_language_to_string);
   g_test_add_func ("/language/language-env", test_language_env);
+  g_test_add_func ("/language/set-default", test_set_default);
 
   return g_test_run ();
 }

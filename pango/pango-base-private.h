@@ -483,6 +483,13 @@ PB_PRIVATE bool        pb_file_exists    (const char *filename);
 PB_PRIVATE bool        pb_file_set_contents (const char *filename, const char *contents,
                                              ptrdiff_t length, PangoError **error);
 
+#ifdef _WIN32
+/* Text of a Windows error code, as UTF-8. Free it with pb_free(). */
+PB_PRIVATE char *pb_win32_error_message (int error);
+/* Convert text in the current ANSI code page to UTF-8. */
+PB_PRIVATE char *pb_locale_to_utf8      (const char *str);
+#endif
+
 /* The result is a new string of 64 hex digits. */
 PB_PRIVATE char       *pb_compute_sha256_hex (const uint8_t *data, size_t length);
 

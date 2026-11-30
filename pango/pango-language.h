@@ -37,7 +37,10 @@ PANGO_AVAILABLE_IN_ALL
 GType                   pango_language_get_type                 (void);
 
 PANGO_AVAILABLE_IN_1_16
-PangoLanguage *         pango_language_get_default              (void) G_GNUC_CONST;
+PangoLanguage *         pango_language_get_default              (void);
+
+PANGO_AVAILABLE_IN_ALL
+void                    pango_language_set_default              (const char *language);
 
 PANGO_AVAILABLE_IN_1_48
 PangoLanguage **        pango_language_get_preferred            (void) G_GNUC_CONST;

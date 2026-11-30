@@ -519,7 +519,7 @@ pango_win32_font_get_glyph_extents (PangoFont      *font,
 
       if (res == GDI_ERROR)
 	{
-	  gchar *error = g_win32_error_message (GetLastError ());
+	  gchar *error = pb_win32_error_message (GetLastError ());
 	  pb_warning ("GetGlyphOutline(%04X) failed: %s\n",
 		     glyph_index, error);
 	  pb_free (error);

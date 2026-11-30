@@ -22,7 +22,6 @@
 #include "config.h"
 
 #include <locale.h>
-#include <gio/gio.h>
 #include <pango/pangocairo.h>
 
 #define N_SENTENCES 20

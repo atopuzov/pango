@@ -200,7 +200,30 @@ _pango_get_lc_ctype (void)
   if (p != NULL)
     return pb_strdup (p);
 
-  return g_win32_getlocale ();
+  {
+    WCHAR name[LOCALE_NAME_MAX_LENGTH];
+
+    if (GetUserDefaultLocaleName (name, LOCALE_NAME_MAX_LENGTH) > 0)
+      {
+        char *utf8 = pb_utf16_to_utf8 ((const uint16_t *) name, -1, NULL, NULL, NULL);
+
+        if (utf8)
+          {
+            /* Names are like en-US. A locale string has an underscore. */
+            for (char *q = utf8; *q; q++)
+              if (*q == '-')
+                *q = '_';
+            return utf8;
+          }
+      }
+  }
+
+  return pb_strdup ("C");
+#elif defined(__EMSCRIPTEN__)
+  /* There is no locale in the browser. The embedder can call
+   * pango_language_set_default().
+   */
+  return pb_strdup ("en");
 #elif defined(HAVE_CORE_TEXT)
   CFArrayRef languages;
   CFStringRef language;
@@ -288,10 +311,50 @@ _pango_get_lc_ctype (void)
  *
  * Since: 1.16
  **/
+PB_LOCK_DEFINE_STATIC (default_language);
+static char *default_language_override;
+
+/**
+ * pango_language_set_default:
+ * @language: (nullable): a language tag, for example "de-CH", or %NULL
+ *
+ * Sets the language that [func@Pango.Language.get_default] returns.
+ *
+ * Use this on systems where the program cannot find the language from the
+ * environment, for example in a web browser or in a system with no locale
+ * support. Use %NULL to go back to the language of the locale.
+ */
+void
+pango_language_set_default (const char *language)
+{
+  char *copy = pb_strdup (language);
+  char *old;
+
+  PB_LOCK (default_language);
+  old = default_language_override;
+  default_language_override = copy;
+  PB_UNLOCK (default_language);
+
+  pb_free (old);
+}
+
 PangoLanguage *
 pango_language_get_default (void)
 {
   static PangoLanguage *result = NULL; /* MT-safe */
+
+  if (PB_UNLIKELY (default_language_override != NULL))
+    {
+      PangoLanguage *lang = NULL;
+
+      PB_LOCK (default_language);
+      if (default_language_override)
+        lang = pango_language_from_string (default_language_override);
+      PB_UNLOCK (default_language);
+
+      if (lang)
+        return lang;
+    }
 
   if (pb_once_init_enter (&result))
     {

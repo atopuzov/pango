@@ -25,7 +25,6 @@
 #include <string.h>
 #include <locale.h>
 
-#include <gio/gio.h>
 #include <pango/pangocairo.h>
 
 #include "test-common.h"

@@ -1091,7 +1091,7 @@ pango_win32_font_description_from_logfont (const LOGFONT *lfp)
 {
   LOGFONTW lfw;
   PangoFontDescription *desc = NULL;
-  gchar *facename_utf8 = g_locale_to_utf8 (lfp->lfFaceName, -1, NULL, NULL, NULL);
+  gchar *facename_utf8 = pb_locale_to_utf8 (lfp->lfFaceName);
   wchar_t *facename_utf16 = pb_utf8_to_utf16 (facename_utf8, -1, NULL, NULL, NULL);
 
   lfw.lfHeight = lfp->lfHeight;

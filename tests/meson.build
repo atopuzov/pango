@@ -76,7 +76,7 @@ if cairo_dep.found()
 
   if false and host_system != 'darwin'
     tests += [
-      [ 'testrandom', [ 'testrandom.c' ], [ libpangocairo_dep, gio_dep ] ],
+      [ 'testrandom', [ 'testrandom.c' ], [ libpangocairo_dep ] ],
     ]
   endif
 

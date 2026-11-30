@@ -27,7 +27,8 @@ if cairo_dep.found()
       c_name : 'viewer_cocoa',
     )
     pango_view_sources += ['viewer-cocoa.m', viewer_cocoa_resources]
-    pango_view_deps += dependency('Cocoa')
+    # TEMPORARY (until Phase 12): the cocoa viewer uses a GResource
+    pango_view_deps += [ dependency('Cocoa'), dependency('gio-2.0') ]
   endif
 endif
 
