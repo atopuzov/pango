@@ -22,7 +22,7 @@ if cairo_dep.found()
   ]
   pango_view_deps += libpangocairo_dep
 
-  if pango_conf.has('HAVE_CAIRO_QUARTZ')
+  if pango_conf.has('HAVE_CAIRO_QUARTZ') and not subsystem.startswith('ios')
     viewer_cocoa_icon = custom_target('viewer-cocoa-icon',
       input: 'viewer-cocoa-icon.png',
       output: 'viewer-cocoa-icon.c',
