@@ -19,6 +19,7 @@
  */
 
 #include "config.h"
+#include "pango-base-private.h"
 
 #include "pango-break.h"
 #include "pango-impl-utils.h"
@@ -29,27 +30,27 @@ break_latin (const char          *text,
              int                  length,
              const PangoAnalysis *analysis,
              PangoLogAttr        *attrs,
-             int                  attrs_len G_GNUC_UNUSED)
+             int                  attrs_len PB_UNUSED)
 {
   int i;
   const char *p, *next;
   gunichar wc, prev_wc;
 
   if (!analysis || !analysis->language ||
-      g_ascii_strncasecmp (pango_language_to_string (analysis->language), "ca-", 3) != 0)
+      pb_ascii_strncasecmp (pango_language_to_string (analysis->language), "ca-", 3) != 0)
     return;
 
   for (p = text, i = 0, prev_wc = 0;
        p < text + length;
        p = next, i++, prev_wc = wc)
     {
-      wc = g_utf8_get_char (p);
-      next = g_utf8_next_char (p);
+      wc = pb_utf8_get_char (p);
+      next = pb_utf8_next_char (p);
 
       /* Catalan middle dot does not break words */
       if (wc == 0x00b7)
         {
-          gunichar middle_next = g_utf8_get_char (next);
+          gunichar middle_next = pb_utf8_get_char (next);
           if (pb_unichar_tolower (middle_next) == 'l' && pb_unichar_tolower (prev_wc) == 'l')
             {
               attrs[i].is_word_end = FALSE;
