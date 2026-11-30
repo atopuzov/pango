@@ -56,6 +56,21 @@ Do not pass them. Set up the build directories like this:
 - Phase 3.1 — done (pango-base-private.h, pango-base.c, pango-log.h, tests/test-base.c)
 - Phase 3.2 — done. The only g_/G_ names left in pango/*.c are GObject, GType, GListModel, GMarkup, GBytes, threads (GMutex, GPrivate, GAsyncQueue, atomics), GIO error names and win32 helpers
 - Phase 8 — done (public headers use C types; PangoSList, PangoList, PangoError are real structs)
+- Phase 10.5 — Linux check in a container (colima, Debian sid, arm64, GCC 15 and clang 23,
+  fontconfig + FreeType, HarfBuzz 11 or newer from the distribution). Config A and
+  `-Dthreads=none` build with tests, tools and examples. 27 tests pass, 2 fail
+  (`test-font`, `test-font-data`) and 6 skip. The original code on `main` fails the same two
+  tests in the same container, so they are baseline (font metrics of the distribution fonts).
+  `objdump -p` shows no GLib in the NEEDED entries of the three libraries and the three
+  tools (`ldd` shows `libglib` only through the HarfBuzz of Debian). With a pkg-config
+  directory without GLib (and `harfbuzz.pc` without `glib-2.0`), both configs build, with
+  no `glib` in the compile commands, and give the same results. The build found one error
+  (a second declaration of `program_invocation_short_name`), now fixed. A build with
+  clang, AddressSanitizer and UBSan runs the tests without memory errors. The leaks (all
+  from font maps that stay alive at exit) are the same as on `main`. Known: clang
+  `-fsanitize=function` reports many calls through callbacks with other pointer types
+  (for example a hash function for `const void *` that takes a typed pointer). They are
+  correct on all supported ABIs, but formally undefined. They are not changed.
 - Phase 10.4 — Windows compile check with mingw-w64 (x86_64 and i686, GCC 16.2). The cross
   files are `build-aux/cross/mingw-w64-{x86_64,i686}.ini`. The build compiles and links
   libpango, libpangowin32 (with the DirectWrite file), libpangocairo, pango-view, pango-list,
@@ -159,6 +174,8 @@ same mapping as the other files.
 
 
 ## What is left (Phase 11 to Phase 13)
+- Fix the callback casts that clang `-fsanitize=function` reports (cast to `PbHashFunc`,
+  `PbDestroyNotify`, `PbEqualFunc` and the interface init functions), if you need that check.
 - On a host with the tools: build for iOS with the wraps, build for Windows with MSVC, and
   build for Android and emscripten. Run the Windows tests on Windows (or Wine). Only the
   mingw-w64 builds ran here (compile and link, see Phase 10.4).
