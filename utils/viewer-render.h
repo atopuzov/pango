@@ -58,45 +58,45 @@ typedef enum {
 typedef void (*RenderCallback) (PangoLayout *layout,
 				int          x,
 				int          y,
-				gpointer     cb_context,
-				gpointer     cb_data);
+				void *     cb_context,
+				void *     cb_data);
 typedef void (*TransformCallback) (PangoContext *context,
 				   PangoMatrix  *transform,
-				   gpointer      cb_context,
-				   gpointer      cb_data);
+				   void *      cb_context,
+				   void *      cb_data);
 
-void fail (const char *format, ...) G_GNUC_PRINTF (1, 2) G_GNUC_NORETURN;
+void fail (const char *format, ...) PB_PRINTF (1, 2) PB_NORETURN;
 
 void   parse_options      (int               argc,
 			   char             *argv[]);
 void   do_output          (PangoContext     *context,
 			   RenderCallback    render_cb,
 			   TransformCallback transform_cb,
-			   gpointer          cb_context,
-			   gpointer          cb_data,
+			   void *          cb_context,
+			   void *          cb_data,
 			   int              *width,
 			   int              *height);
 void   finalize           (void);
-gchar *get_options_string (void);
+char *get_options_string (void);
 
 extern const char *prog_name;
 
 /* handled by viewer-render.c */
 extern const char *opt_font;
-extern gboolean opt_header;
+extern bool opt_header;
 extern int opt_margin;
 extern int opt_markup;
-extern gboolean opt_rtl;
+extern bool opt_rtl;
 extern double opt_rotate;
-extern gboolean opt_auto_dir;
+extern bool opt_auto_dir;
 extern const char *opt_text;
-extern gboolean opt_waterfall;
+extern bool opt_waterfall;
 extern int opt_width;
 extern int opt_indent;
 extern PangoEllipsizeMode opt_ellipsize;
 
 /* handled by viewer-main.c */
-extern gboolean opt_display;
+extern bool opt_display;
 extern const char *opt_output;
 extern int opt_runs;
 extern const PangoViewer *opt_viewer;
@@ -107,11 +107,11 @@ extern HintMode opt_hinting;
 extern SubpixelOrder opt_subpixel_order;
 extern Antialias opt_antialias;
 extern HintMetrics opt_hint_metrics;
-extern gboolean opt_subpixel_positions;
+extern bool opt_subpixel_positions;
 extern PangoColor opt_fg_color;
-extern guint16 opt_fg_alpha;
-extern gboolean opt_bg_set;
+extern uint16_t opt_fg_alpha;
+extern bool opt_bg_set;
 extern PangoColor opt_bg_color;
-extern guint16 opt_bg_alpha;
+extern uint16_t opt_bg_alpha;
 
 #endif /* VIEWER_RENDER_H */

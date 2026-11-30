@@ -26,36 +26,35 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <glib.h>
-#include <glib/gprintf.h>
+#include "viewer-util.h"
 #include <pango/pango.h>
 
 #include "viewer-render.h"
 
-gboolean opt_display = TRUE;
+bool opt_display = true;
 int opt_dpi = 96;
-gboolean opt_pixels = FALSE;
-gboolean opt_pango_units = FALSE;
+bool opt_pixels = false;
+bool opt_pango_units = false;
 const char *opt_font = "";
-gboolean opt_header = FALSE;
+bool opt_header = false;
 const char *opt_output = NULL;
 int opt_margin_t = 10;
 int opt_margin_r = 10;
 int opt_margin_b = 10;
 int opt_margin_l = 10;
-int opt_markup = FALSE;
-gboolean opt_rtl = FALSE;
+int opt_markup = false;
+bool opt_rtl = false;
 double opt_rotate = 0;
-gboolean opt_auto_dir = TRUE;
+bool opt_auto_dir = true;
 const char *opt_text = NULL;
-gboolean opt_waterfall = FALSE;
+bool opt_waterfall = false;
 int opt_width = -1;
 int opt_height = -1;
 int opt_indent = 0;
 int opt_spacing = 0;
 double opt_line_spacing = -1.0;
-gboolean opt_justify = 0;
-gboolean opt_justify_last_line = 0;
+bool opt_justify = 0;
+bool opt_justify_last_line = 0;
 int opt_runs = 1;
 PangoAlignment opt_align = PANGO_ALIGN_LEFT;
 PangoEllipsizeMode opt_ellipsize = PANGO_ELLIPSIZE_NONE;
@@ -65,19 +64,19 @@ HintMode opt_hinting = HINT_DEFAULT;
 HintMetrics opt_hint_metrics = HINT_METRICS_DEFAULT;
 SubpixelOrder opt_subpixel_order = SUBPIXEL_DEFAULT;
 Antialias opt_antialias = ANTIALIAS_DEFAULT;
-gboolean opt_subpixel_positions = FALSE;
+bool opt_subpixel_positions = false;
 PangoWrapMode opt_wrap = PANGO_WRAP_WORD_CHAR;
-gboolean opt_wrap_set = FALSE;
+bool opt_wrap_set = false;
 static const char *opt_pangorc = NULL; /* Unused */
 const PangoViewer *opt_viewer = NULL;
 const char *opt_language = NULL;
-gboolean opt_single_par = FALSE;
+bool opt_single_par = false;
 PangoColor opt_fg_color = {0, 0, 0};
-guint16 opt_fg_alpha = 65535;
-gboolean opt_bg_set = FALSE;
+uint16_t opt_fg_alpha = 65535;
+bool opt_bg_set = false;
 PangoColor opt_bg_color = {65535, 65535, 65535};
-guint16 opt_bg_alpha = 65535;
-gboolean opt_serialized = FALSE;
+uint16_t opt_bg_alpha = 65535;
+bool opt_serialized = false;
 const char *opt_serialized_output;
 const char *file_arg;
 
@@ -91,8 +90,8 @@ fail (const char *format, ...)
 
   va_list vap;
   va_start (vap, format);
-  msg = g_strdup_vprintf (format, vap);
-  g_printerr ("%s: %s\n", g_get_prgname (), msg);
+  msg = pb_strdup_vprintf (format, vap);
+  pb_printerr ("%s: %s\n", pb_get_prgname (), msg);
 
   exit (1);
 }
@@ -109,13 +108,13 @@ make_layout(PangoContext *context,
   if (opt_serialized)
     {
       char *data;
-      gsize len;
+      size_t len;
       hb_blob_t *bytes;
-      GError *error = NULL;
+      PangoError *error = NULL;
 
-      if (!g_file_get_contents (file_arg, &data, &len, &error))
+      if (!pv_get_file_contents (file_arg, &data, &len, &error))
         fail ("%s\n", error->message);
-      bytes = hb_blob_create (data, len, HB_MEMORY_MODE_WRITABLE, data, g_free);
+      bytes = hb_blob_create (data, len, HB_MEMORY_MODE_WRITABLE, data, pb_free);
       layout = pango_layout_deserialize (context, bytes, PANGO_LAYOUT_DESERIALIZE_CONTEXT, &error);
       if (!layout)
         fail ("%s\n", error->message);
@@ -195,7 +194,7 @@ make_layout(PangoContext *context,
 out:
   if (opt_serialized_output)
     {
-      GError *error = NULL;
+      PangoError *error = NULL;
 
       if (!pango_layout_write_to_file (layout,
                                        PANGO_LAYOUT_SERIALIZE_CONTEXT|PANGO_LAYOUT_SERIALIZE_OUTPUT,
@@ -207,20 +206,20 @@ out:
   return layout;
 }
 
-gchar *
+char *
 get_options_string (void)
 {
   PangoFontDescription *font_description = pango_font_description_from_string (opt_font);
-  gchar *font_name;
-  gchar *result;
+  char *font_name;
+  char *result;
 
   if (opt_waterfall)
     pango_font_description_unset_fields (font_description, PANGO_FONT_MASK_SIZE);
 
   font_name = pango_font_description_to_string (font_description);
-  result = g_strdup_printf ("%s: %s (%d dpi)", opt_viewer->name, font_name, opt_dpi);
+  result = pb_strdup_printf ("%s: %s (%d dpi)", opt_viewer->name, font_name, opt_dpi);
   pango_font_description_free (font_description);
-  g_free (font_name);
+  pb_free (font_name);
 
   return result;
 }
@@ -228,11 +227,11 @@ get_options_string (void)
 static void
 output_body (PangoLayout    *layout,
 	     RenderCallback  render_cb,
-	     gpointer        cb_context,
-	     gpointer        cb_data,
+	     void *        cb_context,
+	     void *        cb_data,
 	     int            *width,
 	     int            *height,
-	     gboolean        supports_matrix)
+	     bool        supports_matrix)
 {
   PangoRectangle logical_rect;
   int size, start_size, end_size, increment;
@@ -283,10 +282,10 @@ output_body (PangoLayout    *layout,
       if (render_cb)
 	(*render_cb) (layout, x, y+*height, cb_context, cb_data);
 
-      *width = MAX (*width, 
-		    MAX (logical_rect.x + logical_rect.width,
+      *width = PB_MAX (*width, 
+		    PB_MAX (logical_rect.x + logical_rect.width,
 			 PANGO_PIXELS (pango_layout_get_width (layout))));
-      *height +=    MAX (logical_rect.y + logical_rect.height,
+      *height +=    PB_MAX (logical_rect.y + logical_rect.height,
 			 PANGO_PIXELS (pango_layout_get_height (layout)));
     }
 }
@@ -294,8 +293,8 @@ output_body (PangoLayout    *layout,
 static void
 set_transform (PangoContext     *context,
 	       TransformCallback transform_cb,
-	       gpointer          cb_context,
-	       gpointer          cb_data,
+	       void *          cb_context,
+	       void *          cb_data,
 	       PangoMatrix      *matrix)
 {
   pango_context_set_matrix (context, matrix);
@@ -307,8 +306,8 @@ void
 do_output (PangoContext     *context,
 	   RenderCallback    render_cb,
 	   TransformCallback transform_cb,
-	   gpointer          cb_context,
-	   gpointer          cb_data,
+	   void *          cb_context,
+	   void *          cb_data,
 	   int              *width_out,
 	   int              *height_out)
 {
@@ -316,7 +315,7 @@ do_output (PangoContext     *context,
   PangoRectangle rect;
   PangoMatrix matrix = PANGO_MATRIX_INIT;
   PangoMatrix *orig_matrix;
-  gboolean supports_matrix;
+  bool supports_matrix;
   int rotated_width, rotated_height;
   int x = opt_margin_l;
   int y = opt_margin_t;
@@ -349,7 +348,7 @@ do_output (PangoContext     *context,
       layout = make_layout (context, options_string, 10);
       pango_layout_get_extents (layout, NULL, &rect);
 
-      width = MAX (width, PANGO_PIXELS (rect.width));
+      width = PB_MAX (width, PANGO_PIXELS (rect.width));
       height += PANGO_PIXELS (rect.height);
 
       if (render_cb)
@@ -357,8 +356,8 @@ do_output (PangoContext     *context,
 
       y += PANGO_PIXELS (rect.height);
 
-      g_object_unref (layout);
-      g_free (options_string);
+      pango_object_unref (layout);
+      pb_free (options_string);
     }
 
   if (opt_rotate != 0)
@@ -366,7 +365,7 @@ do_output (PangoContext     *context,
       if (supports_matrix)
 	pango_matrix_rotate (&matrix, opt_rotate);
       else
-	g_printerr ("The backend does not support rotated text\n");
+	pb_printerr ("The backend does not support rotated text\n");
     }
 
   pango_context_set_base_gravity (context, opt_gravity);
@@ -403,7 +402,7 @@ do_output (PangoContext     *context,
 		 &rotated_width, &rotated_height,
 		 supports_matrix);
 
-  width = MAX (width, rect.width);
+  width = PB_MAX (width, rect.width);
   height += rect.height;
 
   width += opt_margin_l + opt_margin_r;
@@ -416,90 +415,67 @@ do_output (PangoContext     *context,
 
   pango_context_set_matrix (context, orig_matrix);
   pango_matrix_free (orig_matrix);
-  g_object_unref (layout);
+  pango_object_unref (layout);
 }
 
-static gboolean
-parse_enum (GType       type,
+static bool
+parse_enum (const PbEnumTable *table,
 	    int        *value,
 	    const char *name,
 	    const char *arg,
-	    gpointer    data G_GNUC_UNUSED,
-	    GError **error)
+	    void       *data PB_UNUSED,
+	    PangoError **error)
 {
-  char *possible_values = NULL;
-  gboolean ret;
-
-G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-  ret = pango_parse_enum (type,
-			  arg,
-			  value,
-			  FALSE,
-			  &possible_values);
-G_GNUC_END_IGNORE_DEPRECATIONS
-
-  if (!ret && error)
-    {
-      g_set_error(error,
-		  G_OPTION_ERROR,
-		  G_OPTION_ERROR_BAD_VALUE,
-		  "Argument for %s must be one of %s",
-		  name,
-		  possible_values);
-    }
-
-  g_free (possible_values);
-
-  return ret;
+  return pv_parse_enum (table, value, name, arg, error);
 }
 
-static gboolean
+static bool
 parse_align (const char *name,
 	     const char *arg,
-	     gpointer    data,
-	     GError **error)
+	     void *    data,
+	     PangoError **error)
 {
-  return parse_enum (PANGO_TYPE_ALIGNMENT, (int*)(void*)&opt_align,
+  return parse_enum (PB_ENUM_TABLE (PangoAlignment), (int*)(void*)&opt_align,
 		     name, arg, data, error);
 }
 
-static gboolean
+static bool
 parse_ellipsis (const char *name,
 		const char *arg,
-		gpointer    data,
-		GError **error)
+		void *    data,
+		PangoError **error)
 {
-  return parse_enum (PANGO_TYPE_ELLIPSIZE_MODE, (int*)(void*)&opt_ellipsize,
+  return parse_enum (PB_ENUM_TABLE (PangoEllipsizeMode), (int*)(void*)&opt_ellipsize,
 		     name, arg, data, error);
 }
 
-static gboolean
+static bool
 parse_gravity (const char *name,
 	       const char *arg,
-	       gpointer    data,
-	       GError **error)
+	       void *    data,
+	       PangoError **error)
 {
-  return parse_enum (PANGO_TYPE_GRAVITY, (int*)(void*)&opt_gravity,
+  return parse_enum (PB_ENUM_TABLE (PangoGravity), (int*)(void*)&opt_gravity,
 		     name, arg, data, error);
 }
 
-static gboolean
+static bool
 parse_gravity_hint (const char *name,
 		    const char *arg,
-		    gpointer    data,
-		    GError **error)
+		    void *    data,
+		    PangoError **error)
 {
-  return parse_enum (PANGO_TYPE_GRAVITY_HINT, (int*)(void*)&opt_gravity_hint,
+  return parse_enum (PB_ENUM_TABLE (PangoGravityHint), (int*)(void*)&opt_gravity_hint,
 		     name, arg, data, error);
 }
 
-static gboolean
-parse_hinting (const char *name G_GNUC_UNUSED,
+static bool
+parse_hinting (const char *name PB_UNUSED,
 	       const char *arg,
-	       gpointer    data G_GNUC_UNUSED,
-	       GError    **error)
+	       void *    data PB_UNUSED,
+	       PangoError    **error)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
 
   if (strcmp (arg, "none") == 0)
     opt_hinting = HINT_NONE;
@@ -513,23 +489,21 @@ parse_hinting (const char *name G_GNUC_UNUSED,
     opt_hinting = HINT_FULL;
   else
     {
-      g_set_error(error,
-		  G_OPTION_ERROR,
-		  G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		  "Argument for --hinting must be one of none/auto/slight/medium/full");
-      ret = FALSE;
+      ret = false;
     }
 
   return ret;
 }
 
-static gboolean
+static bool
 parse_subpixel_order (const char  *name,
                       const char  *arg,
-                      gpointer     data,
-                      GError     **error)
+                      void *     data,
+                      PangoError     **error)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
 
   if (strcmp (arg, "rgb") == 0)
     opt_subpixel_order = SUBPIXEL_RGB;
@@ -541,23 +515,21 @@ parse_subpixel_order (const char  *name,
     opt_subpixel_order = SUBPIXEL_VBGR;
   else
     {
-      g_set_error (error,
-		   G_OPTION_ERROR,
-		   G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		   "Argument for --subpixel-order must be one of rgb/bgr/vrgb/vbgr");
-      ret = FALSE;
+      ret = false;
     }
 
   return ret;
 }
 
-static gboolean
+static bool
 parse_hint_metrics (const char  *name,
                     const char  *arg,
-                    gpointer     data,
-                    GError     **error)
+                    void *     data,
+                    PangoError     **error)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
 
   if (strcmp (arg, "on") == 0)
     opt_hint_metrics = HINT_METRICS_ON;
@@ -565,23 +537,21 @@ parse_hint_metrics (const char  *name,
     opt_hint_metrics = HINT_METRICS_OFF;
   else
     {
-      g_set_error (error,
-		   G_OPTION_ERROR,
-		   G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		   "Argument for --hint-metrics must be one of on/off");
-      ret = FALSE;
+      ret = false;
     }
 
   return ret;
 }
 
-static gboolean
+static bool
 parse_antialias (const char  *name,
                  const char  *arg,
-                 gpointer     data,
-                 GError     **error)
+                 void *     data,
+                 PangoError     **error)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
 
   if (strcmp (arg, "none") == 0)
     opt_antialias = ANTIALIAS_NONE;
@@ -591,39 +561,37 @@ parse_antialias (const char  *name,
     opt_antialias = ANTIALIAS_SUBPIXEL;
   else
     {
-      g_set_error (error,
-		   G_OPTION_ERROR,
-		   G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		   "Argument for --antialias must be one of none/gray/subpixel");
-      ret = FALSE;
+      ret = false;
     }
 
   return ret;
 }
-static gboolean
+static bool
 parse_wrap (const char *name,
 	    const char *arg,
-	    gpointer    data,
-	    GError    **error)
+	    void *    data,
+	    PangoError    **error)
 {
-  gboolean ret;
-  if ((ret = parse_enum (PANGO_TYPE_WRAP_MODE, (int*)(void*)&opt_wrap,
+  bool ret;
+  if ((ret = parse_enum (PB_ENUM_TABLE (PangoWrapMode), (int*)(void*)&opt_wrap,
 			 name, arg, data, error)))
     {
-      opt_wrap_set = TRUE;
+      opt_wrap_set = true;
     }
   return ret;
 }
 
-static gboolean
+static bool
 parse_rgba_color (PangoColor *color,
-		  guint16    *alpha,
+		  uint16_t    *alpha,
 		  const char *name,
 		  const char *arg,
-		  gpointer    data G_GNUC_UNUSED,
-		  GError    **error)
+		  void *    data PB_UNUSED,
+		  PangoError    **error)
 {
-  gboolean ret;
+  bool ret;
   char buf[32];
   int len;
 
@@ -642,7 +610,7 @@ parse_rgba_color (PangoColor *color,
 
       if (!sscanf (buf + len - width, "%x", &a))
         {
-	  ret = FALSE;
+	  ret = false;
 	  goto err;
 	}
       buf[len - width] = '\0';
@@ -663,9 +631,7 @@ parse_rgba_color (PangoColor *color,
 err:
   if (!ret && error)
     {
-      g_set_error(error,
-		  G_OPTION_ERROR,
-		  G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		  "Argument for %s must be a color name like red, or CSS-style #rrggbb / #rrggbbaa",
 		  name);
     }
@@ -673,76 +639,74 @@ err:
   return ret;
 }
 
-static gboolean
+static bool
 parse_foreground (const char *name,
 		  const char *arg,
-		  gpointer    data,
-		  GError **error)
+		  void *    data,
+		  PangoError **error)
 {
   return parse_rgba_color (&opt_fg_color, &opt_fg_alpha,
 			   name, arg, data, error);
 }
 
-static gboolean
+static bool
 parse_background (const char *name,
 		  const char *arg,
-		  gpointer    data,
-		  GError **error)
+		  void *    data,
+		  PangoError **error)
 {
-  opt_bg_set = TRUE;
+  opt_bg_set = true;
 
   if (0 == strcmp ("transparent", arg))
     {
       opt_bg_alpha = 0;
-      return TRUE;
+      return true;
     }
 
   return parse_rgba_color (&opt_bg_color, &opt_bg_alpha,
 			   name, arg, data, error);
 }
 
-static gboolean
-parse_margin (const char *name G_GNUC_UNUSED,
+static bool
+parse_margin (const char *name PB_UNUSED,
 	      const char *arg,
-	      gpointer    data G_GNUC_UNUSED,
-	      GError    **error)
+	      void *    data PB_UNUSED,
+	      PangoError    **error)
 {
   switch (sscanf (arg, "%d%*[ ,]%d%*[ ,]%d%*[ ,]%d", &opt_margin_t, &opt_margin_r, &opt_margin_b, &opt_margin_l))
   {
     default:
     case 0:
     {
-      g_set_error(error,
-		  G_OPTION_ERROR,
-		  G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		  "Argument for --margin must be one to four space-separated numbers");
-      return FALSE;
+      return false;
     }
     case 1: opt_margin_r = opt_margin_t;
-      G_GNUC_FALLTHROUGH;
+      PB_FALLTHROUGH;
     case 2: opt_margin_b = opt_margin_t;
-      G_GNUC_FALLTHROUGH;
+      PB_FALLTHROUGH;
     case 3: opt_margin_l = opt_margin_r;
   }
-  return TRUE;
+  return true;
 }
 
 
-static gchar *
+static char *
 backends_to_string (void)
 {
-  GString *backends = g_string_new (NULL);
+  PbString *backends = pb_string_new (NULL);
   const PangoViewer **viewer;
 
   for (viewer = viewers; *viewer; viewer++)
     if ((*viewer)->id)
       {
-	g_string_append (backends, (*viewer)->id);
-	g_string_append_c (backends, '/');
+	pb_string_append (backends, (*viewer)->id);
+	pb_string_append_c (backends, '/');
       }
-  g_string_truncate (backends, MAX (0, (gint)backends->len - 1));
+  pb_string_truncate (backends, backends->len > 0 ? backends->len - 1 : 0);
 
-  return g_string_free(backends,FALSE);
+  return pb_string_free(backends,false);
 }
 
 static int
@@ -759,65 +723,63 @@ backends_get_count (void)
 }
 
 
-static gchar *
+static char *
 backend_description (void)
 {
- GString *description  = g_string_new("Pango backend to use for rendering ");
+ PbString *description  = pb_string_new("Pango backend to use for rendering ");
  int backends_count = backends_get_count ();
 
  if (backends_count > 1)
-   g_string_append_printf(description,"(default: %s)", (*viewers)->id);
+   pb_string_append_printf(description,"(default: %s)", (*viewers)->id);
  else if (backends_count == 1)
-   g_string_append_printf(description,"(only available: %s)", (*viewers)->id);
+   pb_string_append_printf(description,"(only available: %s)", (*viewers)->id);
  else
-   g_string_append_printf(description,"(no backends found!)");
+   pb_string_append_printf(description,"(no backends found!)");
 
- return g_string_free(description,FALSE);
+ return pb_string_free(description,false);
 
 }
 
-static gboolean
-parse_backend (const char *name G_GNUC_UNUSED,
+static bool
+parse_backend (const char *name PB_UNUSED,
 	       const char *arg,
-	       gpointer    data G_GNUC_UNUSED,
-	       GError    **error)
+	       void *    data PB_UNUSED,
+	       PangoError    **error)
 {
-  gboolean ret = TRUE;
+  bool ret = true;
   const PangoViewer **viewer;
 
   for (viewer = viewers; *viewer; viewer++)
-    if (!g_ascii_strcasecmp ((*viewer)->id, arg))
+    if (!pb_ascii_strcasecmp ((*viewer)->id, arg))
       break;
 
   if (*viewer)
     opt_viewer = *viewer;
   else
     {
-      gchar *backends = backends_to_string ();
+      char *backends = backends_to_string ();
 
-      g_set_error(error,
-		  G_OPTION_ERROR,
-		  G_OPTION_ERROR_BAD_VALUE,
+      pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_BAD_VALUE,
 		  "Available --backend options are: %s",
 		  backends);
-      g_free(backends);
-      ret = FALSE;
+      pb_free(backends);
+      ret = false;
     }
 
   return ret;
 }
 
 
-static G_GNUC_NORETURN gboolean
-show_version(const char *name G_GNUC_UNUSED,
-	     const char *arg G_GNUC_UNUSED,
-	     gpointer    data G_GNUC_UNUSED,
-	     GError    **error G_GNUC_UNUSED)
+static PB_NORETURN bool
+show_version(const char *name PB_UNUSED,
+	     const char *arg PB_UNUSED,
+	     void *    data PB_UNUSED,
+	     PangoError    **error PB_UNUSED)
 {
-  g_printf("%s (%s) %s\n", g_get_prgname (), PACKAGE_NAME, PACKAGE_VERSION);
+  printf("%s (%s) %s\n", pb_get_prgname (), PACKAGE_NAME, PACKAGE_VERSION);
 
   if (PANGO_VERSION != pango_version())
-    g_printf("Linked Pango library has a different version: %s\n", pango_version_string ());
+    printf("Linked Pango library has a different version: %s\n", pango_version_string ());
 
   exit(0);
 }
@@ -825,113 +787,113 @@ show_version(const char *name G_GNUC_UNUSED,
 void
 parse_options (int argc, char *argv[])
 {
-  gchar *backend_options = backends_to_string ();
-  GOptionFlags backend_flag = backends_get_count () > 1 ? 0 : G_OPTION_FLAG_HIDDEN;
-  gchar *backend_desc = backend_description ();
-  GOptionEntry entries[] =
+  char *backend_options = backends_to_string ();
+  int backend_flag = backends_get_count () > 1 ? 0 : PV_OPTION_FLAG_HIDDEN;
+  char *backend_desc = backend_description ();
+  PvOptionEntry entries[] =
   {
-    {"no-auto-dir",	0, G_OPTION_FLAG_REVERSE, G_OPTION_ARG_NONE,	&opt_auto_dir,
+    {"no-auto-dir",	0, PV_OPTION_FLAG_REVERSE, PV_OPTION_ARG_NONE,	&opt_auto_dir,
      "No layout direction according to contents",			NULL},
-    {"backend",		0, backend_flag, G_OPTION_ARG_CALLBACK,		&parse_backend,
+    {"backend",		0, backend_flag, PV_OPTION_ARG_CALLBACK,		&parse_backend,
      backend_desc,					     backend_options},
-    {"background",	0, 0, G_OPTION_ARG_CALLBACK,			&parse_background,
+    {"background",	0, 0, PV_OPTION_ARG_CALLBACK,			&parse_background,
      "Set the background color",     "red/#rrggbb/#rrggbbaa/transparent"},
-    {"no-display",	'q', G_OPTION_FLAG_REVERSE, G_OPTION_ARG_NONE,	&opt_display,
+    {"no-display",	'q', PV_OPTION_FLAG_REVERSE, PV_OPTION_ARG_NONE,	&opt_display,
      "Do not display (just write to file or whatever)",			NULL},
-    {"dpi",		0, 0, G_OPTION_ARG_INT,				&opt_dpi,
+    {"dpi",		0, 0, PV_OPTION_ARG_INT,				&opt_dpi,
      "Set the resolution",					    "number"},
-    {"align",		0, 0, G_OPTION_ARG_CALLBACK,			&parse_align,
+    {"align",		0, 0, PV_OPTION_ARG_CALLBACK,			&parse_align,
      "Text alignment",				         "left/center/right"},
-    {"ellipsize",	0, 0, G_OPTION_ARG_CALLBACK,			&parse_ellipsis,
+    {"ellipsize",	0, 0, PV_OPTION_ARG_CALLBACK,			&parse_ellipsis,
      "Ellipsization mode",				  "start/middle/end"},
-    {"font",		0, 0, G_OPTION_ARG_STRING,			&opt_font,
+    {"font",		0, 0, PV_OPTION_ARG_STRING,			&opt_font,
      "Set the font description",			       "description"},
-    {"foreground",	0, 0, G_OPTION_ARG_CALLBACK,			&parse_foreground,
+    {"foreground",	0, 0, PV_OPTION_ARG_CALLBACK,			&parse_foreground,
      "Set the text color",		         "red/#rrggbb/#rrggbbaa"},
-    {"gravity",		0, 0, G_OPTION_ARG_CALLBACK,			&parse_gravity,
+    {"gravity",		0, 0, PV_OPTION_ARG_CALLBACK,			&parse_gravity,
      "Base gravity: glyph rotation",		"south/east/north/west/auto"},
-    {"gravity-hint",	0, 0, G_OPTION_ARG_CALLBACK,			&parse_gravity_hint,
+    {"gravity-hint",	0, 0, PV_OPTION_ARG_CALLBACK,			&parse_gravity_hint,
      "Gravity hint",				       "natural/strong/line"},
-    {"header",		0, 0, G_OPTION_ARG_NONE,			&opt_header,
+    {"header",		0, 0, PV_OPTION_ARG_NONE,			&opt_header,
      "Display the options in the output",				NULL},
-    {"height",		0, 0, G_OPTION_ARG_INT,				&opt_height,
+    {"height",		0, 0, PV_OPTION_ARG_INT,				&opt_height,
      "Height in points (positive) or number of lines (negative) for ellipsizing", "+points/-numlines"},
-    {"hinting",		0, 0, G_OPTION_ARG_CALLBACK,			&parse_hinting,
+    {"hinting",		0, 0, PV_OPTION_ARG_CALLBACK,			&parse_hinting,
      "Hinting style",					    "none/auto/slight/medium/full"},
-    {"antialias",       0, 0, G_OPTION_ARG_CALLBACK,                    &parse_antialias,
+    {"antialias",       0, 0, PV_OPTION_ARG_CALLBACK,                    &parse_antialias,
      "Antialiasing",                                        "none/gray/subpixel"},
-    {"hint-metrics",    0, 0, G_OPTION_ARG_CALLBACK,                    &parse_hint_metrics,
+    {"hint-metrics",    0, 0, PV_OPTION_ARG_CALLBACK,                    &parse_hint_metrics,
      "Hint metrics",                                        "on/off"},
-    { "subpixel-positions", 0, 0, G_OPTION_ARG_NONE,                    &opt_subpixel_positions,
+    { "subpixel-positions", 0, 0, PV_OPTION_ARG_NONE,                    &opt_subpixel_positions,
      "Subpixel positioning",                                        NULL},
-    {"subpixel-order",  0, 0, G_OPTION_ARG_CALLBACK,                    &parse_subpixel_order,
+    {"subpixel-order",  0, 0, PV_OPTION_ARG_CALLBACK,                    &parse_subpixel_order,
      "Subpixel order",                                      "rgb/bgr/vrgb/vbgr"},
-    {"indent",		0, 0, G_OPTION_ARG_INT,				&opt_indent,
+    {"indent",		0, 0, PV_OPTION_ARG_INT,				&opt_indent,
      "Width in points to indent paragraphs",			    "points"},
-    {"spacing",		0, 0, G_OPTION_ARG_INT,				&opt_spacing,
+    {"spacing",		0, 0, PV_OPTION_ARG_INT,				&opt_spacing,
      "Spacing in points between lines",			            "points"},
-    {"line-spacing",	0, 0, G_OPTION_ARG_DOUBLE,		        &opt_line_spacing,
+    {"line-spacing",	0, 0, PV_OPTION_ARG_DOUBLE,		        &opt_line_spacing,
      "Spread factor for line height",			            "factor"},
-    {"justify",         0, 0, G_OPTION_ARG_NONE,                        &opt_justify,
+    {"justify",         0, 0, PV_OPTION_ARG_NONE,                        &opt_justify,
      "Stretch paragraph lines to be justified",                         NULL},
-    {"justify-last-line", 0, 0, G_OPTION_ARG_NONE,                      &opt_justify_last_line,
+    {"justify-last-line", 0, 0, PV_OPTION_ARG_NONE,                      &opt_justify_last_line,
      "Justify the last line of the paragraph",                          NULL},
-    {"language",	0, 0, G_OPTION_ARG_STRING,			&opt_language,
+    {"language",	0, 0, PV_OPTION_ARG_STRING,			&opt_language,
      "Language to use for font selection",			    "en_US/etc"},
-    {"margin",		0, 0, G_OPTION_ARG_CALLBACK,			&parse_margin,
+    {"margin",		0, 0, PV_OPTION_ARG_CALLBACK,			&parse_margin,
      "Set the margin on the output in pixels",			    "CSS-style numbers in pixels"},
-    {"markup",		0, 0, G_OPTION_ARG_NONE,			&opt_markup,
+    {"markup",		0, 0, PV_OPTION_ARG_NONE,			&opt_markup,
      "Interpret text as Pango markup",					NULL},
-    {"output",		'o', 0, G_OPTION_ARG_STRING,			&opt_output,
+    {"output",		'o', 0, PV_OPTION_ARG_STRING,			&opt_output,
      "Save rendered image to output file",			      "file"},
-    {"pangorc",		0, G_OPTION_FLAG_HIDDEN, G_OPTION_ARG_STRING,	&opt_pangorc,
+    {"pangorc",		0, PV_OPTION_FLAG_HIDDEN, PV_OPTION_ARG_STRING,	&opt_pangorc,
      "Deprecated",		      "file"},
-    {"pixels",		0, 0, G_OPTION_ARG_NONE,			&opt_pixels,
+    {"pixels",		0, 0, PV_OPTION_ARG_NONE,			&opt_pixels,
      "Use pixel units instead of points (sets dpi to 72)",		NULL},
-    {"pango-units",	0, 0, G_OPTION_ARG_NONE,			&opt_pango_units,
+    {"pango-units",	0, 0, PV_OPTION_ARG_NONE,			&opt_pango_units,
      "Use Pango units instead of points",		                NULL},
-    {"rtl",		0, 0, G_OPTION_ARG_NONE,			&opt_rtl,
+    {"rtl",		0, 0, PV_OPTION_ARG_NONE,			&opt_rtl,
      "Set base direction to right-to-left",				NULL},
-    {"rotate",		0, 0, G_OPTION_ARG_DOUBLE,			&opt_rotate,
+    {"rotate",		0, 0, PV_OPTION_ARG_DOUBLE,			&opt_rotate,
      "Angle at which to rotate results",			   "degrees"},
-    {"runs",		'n', 0, G_OPTION_ARG_INT,			&opt_runs,
+    {"runs",		'n', 0, PV_OPTION_ARG_INT,			&opt_runs,
      "Run Pango layout engine this many times",			   "integer"},
-    {"single-par",	0, 0, G_OPTION_ARG_NONE,			&opt_single_par,
+    {"single-par",	0, 0, PV_OPTION_ARG_NONE,			&opt_single_par,
      "Enable single-paragraph mode",					NULL},
-    {"text",		't', 0, G_OPTION_ARG_STRING,			&opt_text,
+    {"text",		't', 0, PV_OPTION_ARG_STRING,			&opt_text,
      "Text to display (instead of a file)",			    "string"},
-    {"version",		0, G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, &show_version,
+    {"version",		0, PV_OPTION_FLAG_NO_ARG, PV_OPTION_ARG_CALLBACK, &show_version,
      "Show version numbers",						NULL},
-    {"waterfall",	0, 0, G_OPTION_ARG_NONE,			&opt_waterfall,
+    {"waterfall",	0, 0, PV_OPTION_ARG_NONE,			&opt_waterfall,
      "Create a waterfall display",					NULL},
-    {"width",		'w', 0, G_OPTION_ARG_INT,			&opt_width,
+    {"width",		'w', 0, PV_OPTION_ARG_INT,			&opt_width,
      "Width in points to which to wrap lines or ellipsize",	    "points"},
-    {"wrap",		0, 0, G_OPTION_ARG_CALLBACK,			&parse_wrap,
+    {"wrap",		0, 0, PV_OPTION_ARG_CALLBACK,			&parse_wrap,
      "Text wrapping mode (needs a width to be set)",   "word/char/word-char"},
-    {"serialized",       0, 0, G_OPTION_ARG_NONE,                        &opt_serialized,
+    {"serialized",       0, 0, PV_OPTION_ARG_NONE,                        &opt_serialized,
      "Create layout from a serialized file",                            "FILE"},
-    {"serialize-to",     0, 0, G_OPTION_ARG_FILENAME,                  &opt_serialized_output,
+    {"serialize-to",     0, 0, PV_OPTION_ARG_FILENAME,                  &opt_serialized_output,
      "Serialize result to a file",                                      "FILE"},
     {NULL}
   };
-  GError *error = NULL;
-  GError *parse_error = NULL;
-  GOptionContext *context;
+  PangoError *error = NULL;
+  PangoError *parse_error = NULL;
+  PvOptionContext *context;
   size_t len;
   const PangoViewer **viewer;
 
-  context = g_option_context_new ("- FILE");
-  g_option_context_add_main_entries (context, entries, NULL);
+  context = pv_option_context_new ("- FILE");
+  pv_option_context_add_main_entries (context, entries);
 
   for (viewer = viewers; *viewer; viewer++)
     if ((*viewer)->get_option_group)
       {
-        GOptionGroup *group = (*viewer)->get_option_group (*viewer);
+        PvOptionGroup *group = (*viewer)->get_option_group (*viewer);
 	if (group)
-	  g_option_context_add_group (context, group);
+	  pv_option_context_add_group (context, group);
       }
 
-  if (!g_option_context_parse (context, &argc, &argv, &parse_error))
+  if (!pv_option_context_parse (context, &argc, &argv, &parse_error))
   {
     if (parse_error != NULL)
       fail("%s", parse_error->message);
@@ -939,9 +901,9 @@ parse_options (int argc, char *argv[])
       fail("Option parse error");
     exit(1);
   }
-  g_option_context_free(context);
-  g_free(backend_options);
-  g_free(backend_desc);
+  pv_option_context_free(context);
+  pb_free(backend_options);
+  pb_free(backend_desc);
 
   if (opt_pixels)
     opt_dpi = 72;
@@ -951,13 +913,13 @@ parse_options (int argc, char *argv[])
       if (opt_text && argc != 1)
 	fail ("When specifying --text, no file should be given");
 
-      g_printerr ("Usage: %s [OPTION...] FILE\n", g_get_prgname ());
+      pb_printerr ("Usage: %s [OPTION...] FILE\n", pb_get_prgname ());
       exit (1);
     }
 
   if (opt_serialized && argc != 2)
     {
-      g_printerr ("Usage: %s [OPTION...] FILE\n", g_get_prgname ());
+      pb_printerr ("Usage: %s [OPTION...] FILE\n", pb_get_prgname ());
       exit (1);
     }
 
@@ -974,17 +936,17 @@ parse_options (int argc, char *argv[])
   if (opt_serialized)
     {
       file_arg = argv[1];
-      text = g_strdup ("");
+      text = pb_strdup ("");
       len = 0;
     }
   else if (opt_text)
     {
-      text = g_strdup (opt_text);
+      text = pb_strdup (opt_text);
       len = strlen (text);
     }
   else
     {
-      if (!g_file_get_contents (argv[1], &text, &len, &error))
+      if (!pv_get_file_contents (argv[1], &text, &len, &error))
 	fail ("%s\n", error->message);
     }
 
@@ -1007,5 +969,5 @@ parse_options (int argc, char *argv[])
 void
 finalize (void)
 {
-  g_free (text);
+  pb_free (text);
 }

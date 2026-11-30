@@ -37,8 +37,8 @@
 #include "viewer-cocoa.h"
 
 static cairo_surface_t *
-cairo_cocoa_view_iface_create_surface (gpointer instance,
-				       gpointer surface,
+cairo_cocoa_view_iface_create_surface (void * instance,
+				       void * surface,
 				       int      width,
 				       int      height)
 {
@@ -46,7 +46,7 @@ cairo_cocoa_view_iface_create_surface (gpointer instance,
 }
 
 static void
-cairo_cocoa_view_iface_paint_background (gpointer  instance G_GNUC_UNUSED,
+cairo_cocoa_view_iface_paint_background (void *  instance PB_UNUSED,
 				     cairo_t  *cr)
 {
   cairo_set_source_rgb (cr, 1, 1, 1);
@@ -73,8 +73,8 @@ static CairoViewerIface cairo_cocoa_viewer_iface = {
 
 
 static cairo_surface_t *
-cairo_view_iface_create_surface (gpointer instance,
-				 gpointer surface,
+cairo_view_iface_create_surface (void * instance,
+				 void * surface,
 				 int      width,
 				 int      height)
 {
@@ -83,19 +83,19 @@ cairo_view_iface_create_surface (gpointer instance,
 
 
 
-static gpointer
-cairo_image_view_create (const PangoViewer *klass G_GNUC_UNUSED)
+static void *
+cairo_image_view_create (const PangoViewer *klass PB_UNUSED)
 {
   return NULL;
 }
 
 static void
-cairo_image_view_destroy (gpointer instance G_GNUC_UNUSED)
+cairo_image_view_destroy (void * instance PB_UNUSED)
 {
 }
 
-static gpointer
-cairo_image_view_create_surface (gpointer instance,
+static void *
+cairo_image_view_create_surface (void * instance,
 				 int      width,
 				 int      height)
 {
@@ -114,8 +114,8 @@ cairo_image_view_create_surface (gpointer instance,
 }
 
 static void
-cairo_image_view_destroy_surface (gpointer instance,
-				  gpointer surface)
+cairo_image_view_destroy_surface (void * instance,
+				  void * surface)
 {
   cairo_surface_destroy (surface);
 }
@@ -137,7 +137,7 @@ const PangoViewer cairo_image_viewer = {
 };
 
 static void
-cairo_image_view_iface_paint_background (gpointer  instance G_GNUC_UNUSED,
+cairo_image_view_iface_paint_background (void *  instance PB_UNUSED,
 					 cairo_t  *cr)
 {
   cairo_set_source_rgb (cr, 1, 1, 1);
@@ -183,7 +183,7 @@ _cairo_eps_surface_create (const char *filename,
   cairo_surface_t *surface;
 
   surface = cairo_ps_surface_create (filename, width, height);
-  cairo_ps_surface_set_eps (surface, TRUE);
+  cairo_ps_surface_set_eps (surface, true);
 
   return surface;
 }
@@ -203,8 +203,8 @@ typedef struct
   CairoVectorFileCreateFunc constructor;
 } CairoVectorViewer;
 
-static gpointer
-cairo_vector_view_create (const PangoViewer *klass G_GNUC_UNUSED)
+static void *
+cairo_vector_view_create (const PangoViewer *klass PB_UNUSED)
 {
   const char *extension = NULL;
   CairoVectorFileCreateFunc constructor = NULL;
@@ -222,18 +222,18 @@ cairo_vector_view_create (const PangoViewer *klass G_GNUC_UNUSED)
   if (0)
     {}
   #ifdef CAIRO_HAS_SVG_SURFACE
-    else if (0 == g_ascii_strcasecmp (extension, "svg"))
+    else if (0 == pb_ascii_strcasecmp (extension, "svg"))
       constructor = cairo_svg_surface_create;
   #endif
   #ifdef CAIRO_HAS_PDF_SURFACE
-    else if (0 == g_ascii_strcasecmp (extension, "pdf"))
+    else if (0 == pb_ascii_strcasecmp (extension, "pdf"))
       constructor = cairo_pdf_surface_create;
   #endif
   #ifdef CAIRO_HAS_PS_SURFACE
-    else if (0 == g_ascii_strcasecmp (extension, "ps"))
+    else if (0 == pb_ascii_strcasecmp (extension, "ps"))
       constructor = cairo_ps_surface_create;
    #ifdef HAS_EPS
-    else if (0 == g_ascii_strcasecmp (extension, "eps"))
+    else if (0 == pb_ascii_strcasecmp (extension, "eps"))
       constructor = _cairo_eps_surface_create;
    #endif
   #endif
@@ -242,7 +242,7 @@ cairo_vector_view_create (const PangoViewer *klass G_GNUC_UNUSED)
     {
       CairoVectorViewer *instance;
 
-      instance = g_slice_new (CairoVectorViewer);
+      instance = pb_new0 (CairoVectorViewer, 1);
 
       /* save output filename and unset it such that the viewer layer
        * doesn't try to save to file.
@@ -262,15 +262,15 @@ cairo_vector_view_create (const PangoViewer *klass G_GNUC_UNUSED)
 }
 
 static void
-cairo_vector_view_destroy (gpointer instance G_GNUC_UNUSED)
+cairo_vector_view_destroy (void * instance PB_UNUSED)
 {
   CairoVectorViewer *c = (CairoVectorViewer *) instance;
 
-  g_slice_free (CairoVectorViewer, c);
+  pb_free (c);
 }
 
-static gpointer
-cairo_vector_view_create_surface (gpointer instance,
+static void *
+cairo_vector_view_create_surface (void * instance,
 				  int      width,
 				  int      height)
 {
@@ -285,8 +285,8 @@ cairo_vector_view_create_surface (gpointer instance,
 }
 
 static void
-cairo_vector_view_destroy_surface (gpointer instance,
-				   gpointer surface)
+cairo_vector_view_destroy_surface (void * instance,
+				   void * surface)
 {
   /* TODO: check for errors */
   cairo_surface_destroy (surface);
@@ -309,7 +309,7 @@ const PangoViewer cairo_vector_viewer = {
 };
 
 static void
-cairo_vector_view_iface_paint_background (gpointer  instance G_GNUC_UNUSED,
+cairo_vector_view_iface_paint_background (void *  instance PB_UNUSED,
 					  cairo_t  *cr)
 {
   if (opt_bg_set)
@@ -332,10 +332,10 @@ static CairoViewerIface cairo_vector_viewer_iface = {
 
 
 
-gpointer
+void *
 cairo_viewer_iface_create (const CairoViewerIface **iface)
 {
-  gpointer ret;
+  void * ret;
 
   *iface = &cairo_vector_viewer_iface;
   ret = (*iface)->backend_class->create ((*iface)->backend_class);
@@ -356,6 +356,6 @@ cairo_viewer_iface_create (const CairoViewerIface **iface)
 }
 
 void
-cairo_viewer_add_options (GOptionGroup *group G_GNUC_UNUSED)
+cairo_viewer_add_options (PvOptionGroup *group PB_UNUSED)
 {
 }

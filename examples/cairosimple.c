@@ -1,7 +1,8 @@
 /* Simple example to use pangocairo to render rotated text */
 
-#include <glib.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <pango/pangocairo.h>
 
 static void
@@ -49,10 +50,10 @@ draw_text (cairo_t *cr)
       cairo_save (cr);
 
       /* Gradient from red at angle == 60 to blue at angle == 240 */
-      red   = (1 + cos ((angle - 60) * G_PI / 180.)) / 2;
+      red   = (1 + cos ((angle - 60) * M_PI / 180.)) / 2;
       cairo_set_source_rgb (cr, red, 0, 1.0 - red);
 
-      cairo_rotate (cr, angle * G_PI / 180.);
+      cairo_rotate (cr, angle * M_PI / 180.);
 
       /* Inform Pango to re-layout the text with the new transformation */
       pango_cairo_update_layout (cr, layout);
@@ -77,7 +78,7 @@ int main (int argc, char **argv)
 
   if (argc != 2)
     {
-      g_printerr ("Usage: cairosimple OUTPUT_FILENAME\n");
+      fprintf (stderr, "Usage: cairosimple OUTPUT_FILENAME\n");
       return 1;
     }
 
@@ -99,7 +100,7 @@ int main (int argc, char **argv)
 
   if (status != CAIRO_STATUS_SUCCESS)
     {
-      g_printerr ("Could not save png to '%s'\n", filename);
+      fprintf (stderr, "Could not save png to '%s'\n", filename);
       return 1;
     }
 

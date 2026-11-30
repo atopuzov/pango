@@ -23,7 +23,7 @@
 #include "config.h"
 #include <pango/pangocairo.h>
 #include <hb-ot.h>
-#include <glib/gstdio.h>
+#include "viewer-util.h"
 #include <stdlib.h>
 #include <locale.h>
 
@@ -43,45 +43,45 @@ int
 main (int    argc,
       char **argv)
 {
-  gboolean opt_verbose = FALSE;
-  gboolean opt_metrics = FALSE;
-  gboolean opt_variations = FALSE;
-  gboolean opt_version = FALSE;
-  GOptionEntry entries[] = {
-    { "verbose", 0, 0, G_OPTION_ARG_NONE, &opt_verbose, "Print verbose information", NULL },
-    { "metrics", 0, 0, G_OPTION_ARG_NONE, &opt_metrics, "Print font metrics", NULL },
-    { "variations", 0, 0, G_OPTION_ARG_NONE, &opt_variations, "Print font variations", NULL },
-    { "version", 0, 0, G_OPTION_ARG_NONE, &opt_version, "Show version" },
+  bool opt_verbose = false;
+  bool opt_metrics = false;
+  bool opt_variations = false;
+  bool opt_version = false;
+  PvOptionEntry entries[] = {
+    { "verbose", 0, 0, PV_OPTION_ARG_NONE, &opt_verbose, "Print verbose information", NULL },
+    { "metrics", 0, 0, PV_OPTION_ARG_NONE, &opt_metrics, "Print font metrics", NULL },
+    { "variations", 0, 0, PV_OPTION_ARG_NONE, &opt_variations, "Print font variations", NULL },
+    { "version", 0, 0, PV_OPTION_ARG_NONE, &opt_version, "Show version" },
     { NULL, }
   };
-  GOptionContext *context;
+  PvOptionContext *context;
   PangoContext *ctx;
   PangoFontMap *fontmap;
   PangoFontFamily **families;
   int n_families;
   int i, j;
   int width;
-  GError *error = NULL;
+  PangoError *error = NULL;
 
-  g_set_prgname ("pango-list");
+  pb_set_prgname ("pango-list");
   setlocale (LC_ALL, "");
 
-  context = g_option_context_new ("");
-  g_option_context_add_main_entries (context, entries, NULL);
-  if (!g_option_context_parse (context, &argc, &argv, &error))
+  context = pv_option_context_new ("");
+  pv_option_context_add_main_entries (context, entries);
+  if (!pv_option_context_parse (context, &argc, &argv, &error))
     {
       if (error != NULL)
-        g_printerr ("%s\n", error->message);
+        pb_printerr ("%s\n", error->message);
       else
-        g_printerr ("Option parse error\n");
+        pb_printerr ("Option parse error\n");
       exit (1);
     }
 
-  g_option_context_free (context);
+  pv_option_context_free (context);
 
   if (opt_version)
     {
-      g_print ("%s (%s) %s\n", g_get_prgname (), PACKAGE_NAME, PACKAGE_VERSION);
+      pb_print ("%s (%s) %s\n", pb_get_prgname (), PACKAGE_NAME, PACKAGE_VERSION);
       exit (0);
     }
 
@@ -90,7 +90,7 @@ main (int    argc,
   ctx = pango_font_map_create_context (fontmap);
 
   if (opt_verbose)
-    g_print ("Using %s\n\n", G_OBJECT_TYPE_NAME (fontmap));
+    pb_print ("Using %s\n\n", pango_type_name (pango_object_get_type_of (fontmap)));
 
   pango_font_map_list_families (fontmap, &families, &n_families);
   for (i = 0; i < n_families; i++)
@@ -115,7 +115,7 @@ main (int    argc,
             kind = "";
         }
 
-      g_print ("%s %s\n", family_name, kind);
+      pb_print ("%s %s\n", family_name, kind);
 
       pango_font_family_list_faces (families[i], &faces, &n_faces);
 
@@ -123,20 +123,20 @@ main (int    argc,
       for (j = 0; j < n_faces; j++)
 	{
 	  const char *face_name = pango_font_face_get_face_name (faces[j]);
-	  gboolean is_synth = pango_font_face_is_synthesized (faces[j]);
+	  bool is_synth = pango_font_face_is_synthesized (faces[j]);
 	  const char *synth_str = is_synth ? "*" : "";
-          width = MAX (width, strlen (synth_str) + strlen (face_name));
+          width = PB_MAX (width, strlen (synth_str) + strlen (face_name));
         }
 
       for (j = 0; j < n_faces; j++)
 	{
 	  const char *face_name = pango_font_face_get_face_name (faces[j]);
-	  gboolean is_synth = pango_font_face_is_synthesized (faces[j]);
+	  bool is_synth = pango_font_face_is_synthesized (faces[j]);
 	  const char *synth_str = is_synth ? "*" : "";
 	  PangoFontDescription *desc = pango_font_face_describe (faces[j]);
 	  char *desc_str = pango_font_description_to_string (desc);
 
-	  g_print ("  %s%s: %*s%s\n", synth_str, face_name,
+	  pb_print ("  %s%s: %*s%s\n", synth_str, face_name,
                    width - (int)strlen (face_name) - (int)strlen (synth_str), "", desc_str);
 
           if (opt_metrics)
@@ -145,7 +145,7 @@ main (int    argc,
 
               pango_font_description_set_absolute_size (desc, 10 * PANGO_SCALE);
               metrics = pango_context_get_metrics (ctx, desc, pango_language_from_string ("en-us"));
-              g_print ("    (a %d d %d h %d cw %d dw %d u %d %d s %d %d)\n",
+              pb_print ("    (a %d d %d h %d cw %d dw %d u %d %d s %d %d)\n",
                        pango_font_metrics_get_ascent (metrics),
                        pango_font_metrics_get_descent (metrics),
                        pango_font_metrics_get_height (metrics),
@@ -178,7 +178,7 @@ main (int    argc,
                   unsigned int n_axes;
                   int i;
 
-                  axes = g_new (hb_ot_var_axis_info_t, length);
+                  axes = pb_new (hb_ot_var_axis_info_t, length);
                   n_axes = length;
 
                   hb_ot_var_get_axis_infos (hb_face, 0, &n_axes, axes);
@@ -190,26 +190,26 @@ main (int    argc,
 
                       hb_ot_name_get_utf8 (hb_face, axes[i].name_id, HB_LANGUAGE_INVALID, &namelen, name);
 
-                      g_print ("    %s: %g (%g - %g, %g)\n",
+                      pb_print ("    %s: %g (%g - %g, %g)\n",
                                name,
                                denorm_coord (&axes[i], coords[i]),
                                axes[i].min_value,
                                axes[i].max_value,
                                axes[i].default_value);
                     }
-                  g_free (axes);
+                  pb_free (axes);
                 }
             }
 
-	  g_free (desc_str);
+	  pb_free (desc_str);
 	  pango_font_description_free (desc);
 	}
 
-      g_free (faces);
+      pb_free (faces);
     }
-  g_free (families);
-  g_object_unref (ctx);
-  g_object_unref (fontmap);
+  pb_free (families);
+  pango_object_unref (ctx);
+  pango_object_unref (fontmap);
 
   return 0;
 }

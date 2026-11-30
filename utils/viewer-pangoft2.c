@@ -32,7 +32,7 @@
 
 static void
 substitute_func (FcPattern *pattern,
-		 gpointer   data G_GNUC_UNUSED)
+		 void *   data PB_UNUSED)
 {
   if (opt_antialias != ANTIALIAS_DEFAULT)
     {
@@ -49,8 +49,8 @@ substitute_func (FcPattern *pattern,
     }
 }
 
-static gpointer
-pangoft2_view_create (const PangoViewer *klass G_GNUC_UNUSED)
+static void *
+pangoft2_view_create (const PangoViewer *klass PB_UNUSED)
 {
   PangoFontMap *fontmap;
   fontmap = pango_ft2_font_map_new ();
@@ -62,29 +62,29 @@ pangoft2_view_create (const PangoViewer *klass G_GNUC_UNUSED)
 }
 
 static void
-pangoft2_view_destroy (gpointer instance)
+pangoft2_view_destroy (void * instance)
 {
-  g_object_unref (instance);
+  pango_object_unref (instance);
 }
 
 static PangoContext *
-pangoft2_view_get_context (gpointer instance)
+pangoft2_view_get_context (void * instance)
 {
   return pango_font_map_create_context (PANGO_FONT_MAP (instance));
 }
 
-static gpointer
-pangoft2_view_create_surface (gpointer instance G_GNUC_UNUSED,
+static void *
+pangoft2_view_create_surface (void * instance PB_UNUSED,
 			      int      width,
 			      int      height)
 {
   FT_Bitmap *bitmap;
 
-  bitmap = g_slice_new (FT_Bitmap);
+  bitmap = pb_new0 (FT_Bitmap, 1);
   bitmap->width = width;
   bitmap->pitch = (bitmap->width + 3) & ~3;
   bitmap->rows = height;
-  bitmap->buffer = g_malloc (bitmap->pitch * bitmap->rows);
+  bitmap->buffer = pb_malloc (bitmap->pitch * bitmap->rows);
   bitmap->num_grays = 256;
   bitmap->pixel_mode = ft_pixel_mode_grays;
   memset (bitmap->buffer, 0x00, bitmap->pitch * bitmap->rows);
@@ -93,21 +93,21 @@ pangoft2_view_create_surface (gpointer instance G_GNUC_UNUSED,
 }
 
 static void
-pangoft2_view_destroy_surface (gpointer instance G_GNUC_UNUSED,
-			       gpointer surface)
+pangoft2_view_destroy_surface (void * instance PB_UNUSED,
+			       void * surface)
 {
   FT_Bitmap *bitmap = (FT_Bitmap *) surface;
 
-  g_free (bitmap->buffer);
-  g_slice_free (FT_Bitmap, bitmap);
+  pb_free (bitmap->buffer);
+  pb_free (bitmap);
 }
 
 static void
 render_callback (PangoLayout *layout,
 		 int          x,
 		 int          y,
-		 gpointer     context,
-		 gpointer     state G_GNUC_UNUSED)
+		 void *     context,
+		 void *     state PB_UNUSED)
 {
   pango_ft2_render_layout ((FT_Bitmap *)context,
 			   layout,
@@ -115,12 +115,12 @@ render_callback (PangoLayout *layout,
 }
 
 static void
-pangoft2_view_render (gpointer      instance G_GNUC_UNUSED,
-		      gpointer      surface,
+pangoft2_view_render (void *      instance PB_UNUSED,
+		      void *      surface,
 		      PangoContext *context,
 		      int          *width,
 		      int          *height,
-		      gpointer      state)
+		      void *      state)
 {
   int pix_idx;
   FT_Bitmap *bitmap = (FT_Bitmap *) surface;
@@ -132,8 +132,8 @@ pangoft2_view_render (gpointer      instance G_GNUC_UNUSED,
 }
 
 static void
-pangoft2_view_write (gpointer instance G_GNUC_UNUSED,
-		     gpointer surface,
+pangoft2_view_write (void * instance PB_UNUSED,
+		     void * surface,
 		     FILE    *stream,
 		     int      width,
 		     int      height)

@@ -21,8 +21,9 @@
  */
 
 
-#include <glib.h>
+#include <stdbool.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pango/pangocairo.h>
@@ -54,7 +55,7 @@ static MiniSvg GnomeFootLogo = {
 static void
 mini_svg_render (MiniSvg  *shape,
 		 cairo_t  *cr,
-		 gboolean  do_path)
+		 bool do_path)
 {
   double x, y;
   const char *p;
@@ -93,7 +94,7 @@ mini_svg_render (MiniSvg  *shape,
 	}
       default: 
         {
-	  g_warning ("Invalid MiniSvg operation '%c'", *op);
+	  fprintf (stderr, "Warning: Invalid MiniSvg operation '%c'", *op);
 	  break;
 	}
     }
@@ -105,8 +106,8 @@ mini_svg_render (MiniSvg  *shape,
 static void
 mini_svg_shape_renderer (cairo_t        *cr,
 			 PangoAttrShape *attr,
-			 gboolean        do_path,
-			 gpointer        data G_GNUC_UNUSED)
+			 bool       do_path,
+			 void *        data)
 {
   MiniSvg *shape = (MiniSvg *) attr->data;
   double scale_x, scale_y;
@@ -197,7 +198,7 @@ int main (int argc, char **argv)
 
   if (argc != 2)
     {
-      g_printerr ("Usage: cairoshape OUTPUT_FILENAME\n");
+      fprintf (stderr, "Usage: cairoshape OUTPUT_FILENAME\n");
       return 1;
     }
 
@@ -229,7 +230,7 @@ int main (int argc, char **argv)
 
   if (status != CAIRO_STATUS_SUCCESS)
     {
-      g_printerr ("Could not save png to '%s'\n", filename);
+      fprintf (stderr, "Could not save png to '%s'\n", filename);
       return 1;
     }
 

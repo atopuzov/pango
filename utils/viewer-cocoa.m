@@ -22,11 +22,10 @@
 
 #include <cairo.h>
 #include <cairo-quartz.h>
-#include <gio/gio.h>
+#include "viewer-util.h"
 
 #include "viewer-render.h"
 #include "viewer-cocoa.h"
-#include "viewer-cocoa-resources.h"
 
 struct _CocoaViewer
 {
@@ -69,31 +68,27 @@ struct _CocoaViewer
 
 @end
 
+extern const unsigned char viewer_cocoa_icon_data[];
+extern const size_t viewer_cocoa_icon_size;
+
 static void
 set_app_icon (NSApplication *app)
 {
-  GBytes *icon_bytes = g_resource_lookup_data (viewer_cocoa_get_resource (),
-					       "/org/gnome/pango/viewer-cocoa/icon",
-					       G_RESOURCE_LOOKUP_FLAGS_NONE, NULL);
-  if (icon_bytes)
-  {
-    gsize data_size;
-    gconstpointer data = g_bytes_get_data (icon_bytes, &data_size);
-    NSData *iconData = [NSData dataWithBytes:data length:data_size];
-    NSImage *appIcon = [[NSImage alloc] initWithData:iconData];
-    if (appIcon)
+  NSData *iconData = [NSData dataWithBytes:viewer_cocoa_icon_data
+                                    length:viewer_cocoa_icon_size];
+  NSImage *appIcon = [[NSImage alloc] initWithData:iconData];
+
+  if (appIcon)
     {
       [app setApplicationIconImage:appIcon];
       [appIcon release];
     }
-    g_bytes_unref (icon_bytes);
-  }
 }
 
-gpointer
-cocoa_view_create (const PangoViewer *klass G_GNUC_UNUSED)
+void *
+cocoa_view_create (const PangoViewer *klass PB_UNUSED)
 {
-  CocoaViewer *viewer = g_slice_new (CocoaViewer);
+  CocoaViewer *viewer = pb_new0 (CocoaViewer, 1);
 
   NSApplication *app = [NSApplication sharedApplication];
   [app setActivationPolicy:NSApplicationActivationPolicyRegular];
@@ -107,15 +102,15 @@ cocoa_view_create (const PangoViewer *klass G_GNUC_UNUSED)
 }
 
 void
-cocoa_view_destroy (gpointer instance)
+cocoa_view_destroy (void * instance)
 {
   CocoaViewer *viewer = (CocoaViewer *)instance;
   [viewer->app terminate:nil];
-  g_slice_free (CocoaViewer, instance);
+  pb_free (instance);
 }
 
-gpointer
-cocoa_view_create_surface (gpointer instance G_GNUC_UNUSED,
+void *
+cocoa_view_create_surface (void * instance PB_UNUSED,
 			   int      width,
 			   int      height)
 {
@@ -124,14 +119,14 @@ cocoa_view_create_surface (gpointer instance G_GNUC_UNUSED,
 }
 
 void
-cocoa_view_destroy_surface (gpointer instance G_GNUC_UNUSED,
-			    gpointer surface)
+cocoa_view_destroy_surface (void * instance PB_UNUSED,
+			    void * surface)
 {
   cairo_surface_destroy ((cairo_surface_t *)surface);
 }
 
-gpointer
-cocoa_view_create_window (gpointer    instance G_GNUC_UNUSED,
+void *
+cocoa_view_create_window (void *    instance PB_UNUSED,
 			  const char *title,
 			  int         width,
 			  int         height)
@@ -153,8 +148,8 @@ cocoa_view_create_window (gpointer    instance G_GNUC_UNUSED,
 }
 
 void
-cocoa_view_destroy_window (gpointer instance G_GNUC_UNUSED,
-			   gpointer win)
+cocoa_view_destroy_window (void * instance PB_UNUSED,
+			   void * win)
 {
   NSWindow *window = (NSWindow *)win;
 
@@ -162,13 +157,13 @@ cocoa_view_destroy_window (gpointer instance G_GNUC_UNUSED,
   [window close];
 }
 
-gpointer
-cocoa_view_display (gpointer instance,
-		    gpointer surface,
-		    gpointer win,
-		    int      width G_GNUC_UNUSED,
-		    int      height G_GNUC_UNUSED,
-		    gpointer state)
+void *
+cocoa_view_display (void * instance,
+		    void * surface,
+		    void * win,
+		    int      width PB_UNUSED,
+		    int      height PB_UNUSED,
+		    void * state)
 {
   CocoaViewer *viewer = (CocoaViewer *)instance;
 
@@ -202,9 +197,9 @@ cocoa_view_display (gpointer instance,
 	  {
 	    case 'q':
 	    case 'w':
-	      return GINT_TO_POINTER (-1);
+	      return PB_INT_TO_PTR (-1);
 	    case 'b':
-	      return GINT_TO_POINTER (GPOINTER_TO_INT (state) + 1);
+	      return PB_INT_TO_PTR (PB_PTR_TO_INT (state) + 1);
 	    default:
 	      break;
 	  }
@@ -214,7 +209,7 @@ cocoa_view_display (gpointer instance,
     }
   }
 
-  return GINT_TO_POINTER (-1);
+  return PB_INT_TO_PTR (-1);
 }
 
 const PangoViewer cocoa_viewer = {

@@ -23,6 +23,8 @@
 
 #include <pango/pango.h>
 
+#include "viewer-util.h"
+
 typedef struct _PangoViewer PangoViewer;
 
 struct _PangoViewer {
@@ -33,64 +35,64 @@ struct _PangoViewer {
 
   const char *write_suffix;
 
-  gpointer (*create) (const PangoViewer *klass);
+  void * (*create) (const PangoViewer *klass);
 
-  void (*destroy) (gpointer instance);
+  void (*destroy) (void * instance);
 
-  PangoContext * (*get_context) (gpointer instance);
+  PangoContext * (*get_context) (void * instance);
 
-  gpointer (*create_surface) (gpointer instance,
+  void * (*create_surface) (void * instance,
 			      int      width,
 			      int      height);
 
-  void (*destroy_surface) (gpointer instance,
-			   gpointer surface);
+  void (*destroy_surface) (void * instance,
+			   void * surface);
 
-  void (*render) (gpointer      instance,
-		  gpointer      surface,
+  void (*render) (void *      instance,
+		  void *      surface,
 		  PangoContext *context,
 		  int          *width,
 		  int          *height,
-		  gpointer      state);
+		  void *      state);
 
   /* The following can be NULL */
 
-  void (*write) (gpointer instance,
-		 gpointer surface,
+  void (*write) (void * instance,
+		 void * surface,
 		 FILE    *stream,
 		 int      width,
 		 int      height);
 
-  gpointer (*create_window) (gpointer    instance,
+  void * (*create_window) (void *    instance,
 			     const char *title,
 			     int         width,
 			     int         height);
 
-  void (*destroy_window) (gpointer instance,
-			  gpointer window);
+  void (*destroy_window) (void * instance,
+			  void * window);
 
-  gpointer (*display) (gpointer instance,
-		       gpointer surface,
-		       gpointer window,
+  void * (*display) (void * instance,
+		       void * surface,
+		       void * window,
 		       int      width,
 		       int      height,
-		       gpointer state);
+		       void * state);
 
-  void (*load) (gpointer instance,
-		gpointer surface,
-		guchar  *buffer,
+  void (*load) (void * instance,
+		void * surface,
+		unsigned char  *buffer,
 		int      width,
 		int      height,
 		int      stride);
 
-  void (*save) (gpointer instance,
-		gpointer surface,
-		guchar  *buffer,
+  void (*save) (void * instance,
+		void * surface,
+		unsigned char  *buffer,
 		int      width,
 		int      height,
 		int      stride);
 
-  GOptionGroup * (*get_option_group) (const PangoViewer *klass);
+  PvOptionGroup * (*get_option_group) (const PangoViewer *klass);
 };
 
 extern const PangoViewer *viewers[];

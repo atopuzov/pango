@@ -1,4 +1,5 @@
 pango_view_sources = [
+  'viewer-util.c',
   'pango-view.c',
   'viewer-main.c',
   'viewer-render.c',
@@ -22,27 +23,32 @@ if cairo_dep.found()
   pango_view_deps += libpangocairo_dep
 
   if pango_conf.has('HAVE_CAIRO_QUARTZ')
-    viewer_cocoa_resources = import('gnome').compile_resources(
-      'viewer-cocoa-resources', 'viewer-cocoa.gresource.xml',
-      c_name : 'viewer_cocoa',
+    viewer_cocoa_icon = custom_target('viewer-cocoa-icon',
+      input: 'viewer-cocoa-icon.png',
+      output: 'viewer-cocoa-icon.c',
+      command: [ find_program('python3'), files('embed-file.py'), '@INPUT@', '@OUTPUT@', 'viewer_cocoa_icon' ],
     )
-    pango_view_sources += ['viewer-cocoa.m', viewer_cocoa_resources]
-    # TEMPORARY (until Phase 12): the cocoa viewer uses a GResource
-    pango_view_deps += [ dependency('Cocoa'), dependency('gio-2.0') ]
+    pango_view_sources += ['viewer-cocoa.m', viewer_cocoa_icon]
+    pango_view_deps += [ dependency('Cocoa') ]
   endif
 endif
 
 pango_view = executable('pango-view', pango_view_sources,
                         dependencies: pango_view_deps,
-                        include_directories: [ root_inc ],
+                        include_directories: [ root_inc, pango_inc ],
                         install: true,
                         c_args: common_cflags + pango_debug_cflags + [
+                          '-DPACKAGE_NAME="@0@"'.format(meson.project_name()),
+                          '-DPACKAGE_VERSION="@0@"'.format(meson.project_version()),
+                        ],
+                        objc_args: common_cflags + pango_debug_cflags + [
                           '-DPACKAGE_NAME="@0@"'.format(meson.project_name()),
                           '-DPACKAGE_VERSION="@0@"'.format(meson.project_version()),
                         ])
 
 if cairo_dep.found()
   pango_list_sources = [
+    'viewer-util.c',
     'pango-list.c',
   ]
 
@@ -54,7 +60,7 @@ if cairo_dep.found()
 
   pango_list = executable('pango-list', pango_list_sources,
                           dependencies: pango_list_deps,
-                          include_directories: [ root_inc ],
+                          include_directories: [ root_inc, pango_inc ],
                           install: true,
                           c_args: common_cflags + pango_debug_cflags + [
                            '-DPACKAGE_NAME="@0@"'.format(meson.project_name()),
@@ -62,6 +68,7 @@ if cairo_dep.found()
                           ])
 
   pango_segmentation_sources = [
+    'viewer-util.c',
     'pango-segmentation.c',
   ]
 
@@ -74,7 +81,7 @@ if cairo_dep.found()
   pango_segmentation = executable('pango-segmentation',
                                   pango_segmentation_sources,
                                   dependencies: pango_segmentation_deps,
-                                  include_directories: [ root_inc ],
+                                  include_directories: [ root_inc, pango_inc ],
                                   install: true,
                                   c_args: common_cflags + pango_debug_cflags + [
                                    '-DPACKAGE_NAME="@0@"'.format(meson.project_name()),

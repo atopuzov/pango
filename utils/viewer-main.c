@@ -21,39 +21,43 @@
  */
 #include "config.h"
 #include <errno.h>
+#include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 #include <locale.h>
 
-#include <glib.h>
-#include <glib/gstdio.h>
-
-#ifdef G_OS_UNIX
-#include <sys/wait.h>
-#endif
+#include "viewer-util.h"
 
 #include "viewer.h"
 #include "viewer-render.h"
+
+static bool
+has_suffix (const char *str, const char *suffix)
+{
+  size_t n = strlen (str), m = strlen (suffix);
+
+  return n >= m && strcmp (str + n - m, suffix) == 0;
+}
 
 int
 main (int    argc,
       char **argv)
 {
   const PangoViewer *view;
-  gpointer instance;
+  void * instance;
   PangoContext *context;
   int run;
   int width, height;
-  gpointer surface;
+  void * surface;
 
-  g_set_prgname ("pango-view");
+  pb_set_prgname ("pango-view");
   setlocale (LC_ALL, "");
   parse_options (argc, argv);
 
   view = opt_viewer;
 
-  g_assert (view->id);
+  assert (view->id);
 
   instance = view->create (view);
   context = view->get_context (instance);
@@ -62,7 +66,7 @@ main (int    argc,
   view->render (instance, surface, context, &width, &height, NULL);
   view->destroy_surface (instance, surface);
   surface = view->create_surface (instance, width, height);
-  for (run = 0; run < MAX(1,opt_runs); run++)
+  for (run = 0; run < PB_MAX (1,opt_runs); run++)
     view->render (instance, surface, context, &width, &height, NULL);
 
   if (opt_output)
@@ -72,38 +76,30 @@ main (int    argc,
       else
 	{
 	  FILE *stream;
-	  GPid pid = 0;
+	  long pid = 0;
 
-	  if (view->write_suffix && g_str_has_suffix (opt_output, view->write_suffix))
+	  if (view->write_suffix && has_suffix (opt_output, view->write_suffix))
 	    {
-	      stream = g_fopen (opt_output, "wb");
+	      stream = fopen (opt_output, "wb");
 	      if (!stream)
 		fail ("Cannot open output file %s: %s\n",
-		      opt_output, g_strerror (errno));
+		      opt_output, strerror (errno));
 	    }
 	  else
 	    {
 	      int fd;
-	      const gchar *convert_argv[5] = {"gm", "convert", "-", "%s"};
-	      GError *error;
+	      const char *convert_argv[5] = {"gm", "convert", "-", "%s", NULL};
+	      PangoError *error = NULL;
 
 	      convert_argv[3] = opt_output;
 
-	      if (!g_spawn_async_with_pipes (NULL, (gchar **)(void*)convert_argv, NULL,
-					     G_SPAWN_DO_NOT_REAP_CHILD |
-					     G_SPAWN_SEARCH_PATH |
-					     G_SPAWN_STDOUT_TO_DEV_NULL |
-					     G_SPAWN_STDERR_TO_DEV_NULL,
-					     NULL, NULL, &pid, &fd, NULL, NULL, &error))
+	      if (!pv_spawn_with_stdin (convert_argv, &pid, &fd, &error))
 		fail ("When running GraphicsMagick 'gm convert' command: %s\n", error->message);
 	      stream = fdopen (fd, "wb");
 	    }
 	  view->write (instance, surface, stream, width, height);
 	  fclose (stream);
-#ifdef G_OS_UNIX
-	  if (pid)
-	    waitpid (pid, NULL, 0);
-#endif
+	  pv_wait_for_child (pid);
 	}
     }
 
@@ -114,8 +110,8 @@ main (int    argc,
 
       if (view->display)
 	{
-	  gpointer window = NULL;
-	  gpointer state = NULL;
+	  void * window = NULL;
+	  void * state = NULL;
 
 	  if (view->create_window)
 	    {
@@ -124,11 +120,11 @@ main (int    argc,
 	        goto no_display;
 	    }
 
-	  opt_display = FALSE;
+	  opt_display = false;
 	  while (1)
 	    {
 	      state = view->display (instance, surface, window, width, height, state);
-	      if (state == GINT_TO_POINTER (-1))
+	      if (state == PB_INT_TO_PTR (-1))
 		break;
 
 	      view->render (instance, surface, context, &width, &height, state);
@@ -144,35 +140,27 @@ no_display:
 	{
 	  int fd;
 	  FILE *stream;
-	  const gchar *display_argv[6] = {"gm", "display", "-title", "%s", "-"};
-	  GError *error = NULL;
-	  GPid pid;
+	  const char *display_argv[6] = {"gm", "display", "-title", "%s", "-", NULL};
+	  PangoError *error = NULL;
+	  long pid;
 
 	  if (!view->write)
 	    fail ("%s viewer backend does not support displaying or writing", view->name);
 	  display_argv[3] = title;
 
-	  if (!g_spawn_async_with_pipes (NULL, (gchar **)(void*)display_argv, NULL,
-					 G_SPAWN_DO_NOT_REAP_CHILD |
-					 G_SPAWN_SEARCH_PATH |
-					 G_SPAWN_STDOUT_TO_DEV_NULL |
-					 G_SPAWN_STDERR_TO_DEV_NULL,
-					 NULL, NULL, &pid, &fd, NULL, NULL, &error))
+	  if (!pv_spawn_with_stdin (display_argv, &pid, &fd, &error))
 	    fail ("When running GraphicsMagick 'gm display' command: %s\n", error->message);
 	  stream = fdopen (fd, "wb");
 	  view->write (instance, surface, stream, width, height);
 	  fclose (stream);
-#ifdef G_OS_UNIX
-	  waitpid (pid, NULL, 0);
-#endif
-	  g_spawn_close_pid (pid);
+	  pv_wait_for_child (pid);
 	}
 
-      g_free (title);
+      pb_free (title);
     }
 
   view->destroy_surface (instance, surface);
-  g_object_unref (context);
+  pango_object_unref (context);
   view->destroy (instance);
   finalize ();
   return 0;

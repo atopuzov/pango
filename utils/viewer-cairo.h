@@ -31,17 +31,17 @@ struct _CairoViewerIface
 {
   const PangoViewer *backend_class;
 
-  cairo_surface_t * (*create_surface) (gpointer instance,
-				       gpointer surface,
+  cairo_surface_t * (*create_surface) (void * instance,
+				       void * surface,
 				       int      width,
 				       int      height);
 
-  void (*paint_background) (gpointer  instance,
+  void (*paint_background) (void *  instance,
 			    cairo_t  *cr);
 };
 
-gpointer cairo_viewer_iface_create (const CairoViewerIface **iface_out);
+void * cairo_viewer_iface_create (const CairoViewerIface **iface_out);
 
-void cairo_viewer_add_options (GOptionGroup *group);
+void cairo_viewer_add_options (PvOptionGroup *group);
 
 #endif /* VIEWER_CAIRO_H */

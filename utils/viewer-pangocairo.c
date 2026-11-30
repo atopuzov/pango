@@ -21,6 +21,8 @@
 
 #include "config.h"
 
+#include <errno.h>
+
 #include "viewer-render.h"
 #include "viewer-cairo.h"
 
@@ -34,19 +36,19 @@ typedef struct
 {
   const CairoViewerIface *iface;
 
-  gpointer backend;
+  void * backend;
 
   PangoFontMap *fontmap;
   cairo_font_options_t *font_options;
-  gboolean subpixel_positions;
+  bool subpixel_positions;
 } CairoViewer;
 
-static gpointer
-pangocairo_view_create (const PangoViewer *klass G_GNUC_UNUSED)
+static void *
+pangocairo_view_create (const PangoViewer *klass PB_UNUSED)
 {
   CairoViewer *instance;
 
-  instance = g_slice_new (CairoViewer);
+  instance = pb_new0 (CairoViewer, 1);
 
   instance->backend = cairo_viewer_iface_create (&instance->iface);
 
@@ -82,21 +84,21 @@ pangocairo_view_create (const PangoViewer *klass G_GNUC_UNUSED)
 }
 
 static void
-pangocairo_view_destroy (gpointer instance)
+pangocairo_view_destroy (void * instance)
 {
   CairoViewer *c = (CairoViewer *) instance;
 
   cairo_font_options_destroy (c->font_options);
 
-  g_object_unref (c->fontmap);
+  pango_object_unref (c->fontmap);
 
   c->iface->backend_class->destroy (c->backend);
 
-  g_slice_free (CairoViewer, c);
+  pb_free (c);
 }
 
 static PangoContext *
-pangocairo_view_get_context (gpointer instance)
+pangocairo_view_get_context (void * instance)
 {
   CairoViewer *c = (CairoViewer *) instance;
   PangoContext *context;
@@ -110,20 +112,20 @@ pangocairo_view_get_context (gpointer instance)
 
 typedef struct
 {
-  gpointer backend;
+  void * backend;
 
   cairo_surface_t *cairo;
 } CairoSurface;
 
-static gpointer
-pangocairo_view_create_surface (gpointer instance,
+static void *
+pangocairo_view_create_surface (void * instance,
 				int      width,
 				int      height)
 {
   CairoViewer *c = (CairoViewer *) instance;
   CairoSurface *surface;
 
-  surface = g_slice_new (CairoSurface);
+  surface = pb_new0 (CairoSurface, 1);
 
   surface->backend = c->iface->backend_class->create_surface (c->backend,
 							      width, height);
@@ -136,8 +138,8 @@ pangocairo_view_create_surface (gpointer instance,
 }
 
 static void
-pangocairo_view_destroy_surface (gpointer instance,
-				 gpointer surface)
+pangocairo_view_destroy_surface (void * instance,
+				 void * surface)
 {
   CairoViewer *c = (CairoViewer *) instance;
   CairoSurface *c_surface = (CairoSurface *) surface;
@@ -145,7 +147,7 @@ pangocairo_view_destroy_surface (gpointer instance,
   c->iface->backend_class->destroy_surface (c->backend, c_surface->backend);
   cairo_surface_destroy (c_surface->cairo);
 
-  g_slice_free (CairoSurface, surface);
+  pb_free (surface);
 }
 
 enum {
@@ -192,11 +194,11 @@ static void
 render_callback (PangoLayout *layout,
                  int          x,
                  int          y,
-                 gpointer     context,
-                 gpointer     state)
+                 void *     context,
+                 void *     state)
 {
   cairo_t *cr = (cairo_t *) context;
-  int annotate = (GPOINTER_TO_INT (state) + opt_annotate) % ANNOTATE_LAST;
+  int annotate = (PB_PTR_TO_INT (state) + opt_annotate) % ANNOTATE_LAST;
 
   cairo_save (cr);
   cairo_translate (cr, x, y);
@@ -349,7 +351,7 @@ render_callback (PangoLayout *layout,
 
               if (baseline_tag == 0)
                 {
-                  hb_script_t script = (hb_script_t) g_unicode_script_to_iso15924 (run->item->analysis.script);
+                  hb_script_t script = (hb_script_t) pb_script_to_iso15924 (run->item->analysis.script);
 
                   if (run->item->analysis.flags & PANGO_ANALYSIS_FLAG_CENTERED_BASELINE)
                     baseline_tag = HB_OT_LAYOUT_BASELINE_TAG_IDEO_EMBOX_CENTRAL;
@@ -365,10 +367,10 @@ render_callback (PangoLayout *layout,
                 dir = HB_DIRECTION_TTB;
               else
                 dir = HB_DIRECTION_LTR;
-              script = (hb_script_t) g_unicode_script_to_iso15924 (run->item->analysis.script);
+              script = (hb_script_t) pb_script_to_iso15924 (run->item->analysis.script);
               lang = HB_TAG_NONE;
 
-              for (int i = 0; i < G_N_ELEMENTS (baselines); i++)
+              for (int i = 0; i < PB_N_ELEMENTS (baselines); i++)
                 {
                   char buf[5] = { 0, };
 
@@ -388,7 +390,7 @@ render_callback (PangoLayout *layout,
                                                  lang,
                                                  &coord))
                     {
-                      g_print ("baseline %s, value %d\n", buf, coord);
+                      pb_print ("baseline %s, value %d\n", buf, coord);
                       cairo_set_dash (cr, NULL, 0, 0);
                     }
                   else
@@ -402,7 +404,7 @@ render_callback (PangoLayout *layout,
                                                                lang,
                                                                &coord);
 
-                      g_print ("baseline %s, fallback value %d\n", buf, coord);
+                      pb_print ("baseline %s, fallback value %d\n", buf, coord);
                       cairo_set_dash (cr, dashes, 2, 0);
                       cairo_set_line_cap (cr, CAIRO_LINE_CAP_SQUARE);
                     }
@@ -598,7 +600,7 @@ render_callback (PangoLayout *layout,
                   cairo_arc (cr,
                              (double) (x_pos + run->glyphs->glyphs[i].geometry.x_offset) / PANGO_SCALE,
                              (double) (y_pos + run->glyphs->glyphs[i].geometry.y_offset) / PANGO_SCALE,
-                             3.0, 0, 2*G_PI);
+                             3.0, 0, 2*PB_PI);
                   cairo_fill (cr);
 
                   x_pos += run->glyphs->glyphs[i].geometry.width;
@@ -629,7 +631,7 @@ render_callback (PangoLayout *layout,
               PangoLayoutRun *run;
               const char *text, *start, *p;
               int x, y;
-              gboolean trailing;
+              bool trailing;
 
               pango_layout_iter_get_run_extents (iter, NULL, &rect);
               run = pango_layout_iter_get_run_readonly (iter);
@@ -640,11 +642,11 @@ render_callback (PangoLayout *layout,
               text = pango_layout_get_text (layout);
               start = text + run->item->offset;
 
-              offset = g_utf8_strlen (text, start - text);
+              offset = pb_utf8_strlen (text, start - text);
 
               y = pango_layout_iter_get_run_baseline (iter);
 
-              trailing = FALSE;
+              trailing = false;
               p = start;
               for (int i = 0; i <= run->item->num_chars; i++)
                 {
@@ -661,24 +663,24 @@ render_callback (PangoLayout *layout,
                       x += rect.x;
 
                       cairo_set_source_rgba (cr, 1.0, 0.0, 1.0, 0.5);
-                      cairo_arc (cr, x / PANGO_SCALE, y / PANGO_SCALE, 3.0, 0, 2*G_PI);
+                      cairo_arc (cr, x / PANGO_SCALE, y / PANGO_SCALE, 3.0, 0, 2*PB_PI);
                       cairo_close_path (cr);
                       cairo_fill (cr);
 
-                      char *s = g_strdup_printf ("%d", num);
+                      char *s = pb_strdup_printf ("%d", num);
                       cairo_set_source_rgb (cr, 0, 0, 0);
                       cairo_move_to (cr, x / PANGO_SCALE - 5, y / PANGO_SCALE + 15);
                       cairo_show_text (cr, s);
-                      g_free (s);
+                      pb_free (s);
                    }
 
                   if (i < run->item->num_chars)
                     {
                       num++;
-                      p = g_utf8_next_char (p);
+                      p = pb_utf8_next_char (p);
                     }
                   else
-                    trailing = TRUE;
+                    trailing = true;
 
                 }
             }
@@ -690,7 +692,7 @@ render_callback (PangoLayout *layout,
       if (annotate & ANNOTATE_CARET_SLOPE)
         {
           const char *text = pango_layout_get_text (layout);
-          int length = g_utf8_strlen (text, -1);
+          int length = pb_utf8_strlen (text, -1);
           const PangoLogAttr *attrs;
           int n_attrs;
           const char *p;
@@ -702,7 +704,7 @@ render_callback (PangoLayout *layout,
 
           attrs = pango_layout_get_log_attrs_readonly (layout, &n_attrs);
 
-          for (i = 0, p = text; i <= length; i++, p = g_utf8_next_char (p))
+          for (i = 0, p = text; i <= length; i++, p = pb_utf8_next_char (p))
             {
               PangoRectangle rect;
 
@@ -735,8 +737,8 @@ render_callback (PangoLayout *layout,
 static void
 transform_callback (PangoContext *context,
 		    PangoMatrix  *matrix,
-		    gpointer      cr_context,
-		    gpointer      state G_GNUC_UNUSED)
+		    void *      cr_context,
+		    void *      state PB_UNUSED)
 {
   cairo_t *cr = (cairo_t *)cr_context;
   cairo_matrix_t cairo_matrix;
@@ -761,18 +763,18 @@ transform_callback (PangoContext *context,
 }
 
 static void
-pangocairo_view_render (gpointer      instance,
-			gpointer      surface,
+pangocairo_view_render (void *      instance,
+			void *      surface,
 			PangoContext *context,
 			int          *width,
 			int          *height,
-			gpointer      state)
+			void *      state)
 {
   CairoViewer *c = (CairoViewer *) instance;
   cairo_t *cr;
   CairoSurface *c_surface = (CairoSurface *) surface;
 
-  g_assert (surface);
+  assert (surface);
 
   cr = cairo_create (c_surface->cairo);
 
@@ -807,11 +809,11 @@ write_func (void                *closure,
 }
 
 static void
-pangocairo_view_write (gpointer instance G_GNUC_UNUSED,
-		       gpointer surface,
+pangocairo_view_write (void * instance PB_UNUSED,
+		       void * surface,
 		       FILE    *stream,
-		       int      width G_GNUC_UNUSED,
-		       int      height G_GNUC_UNUSED)
+		       int      width PB_UNUSED,
+		       int      height PB_UNUSED)
 {
   CairoSurface *c_surface = (CairoSurface *) surface;
 
@@ -819,8 +821,8 @@ pangocairo_view_write (gpointer instance G_GNUC_UNUSED,
 }
 #endif
 
-static gpointer
-pangocairo_view_create_window (gpointer    instance,
+static void *
+pangocairo_view_create_window (void *    instance,
 			       const char *title,
 			       int         width,
 			       int         height)
@@ -836,8 +838,8 @@ pangocairo_view_create_window (gpointer    instance,
 }
 
 static void
-pangocairo_view_destroy_window (gpointer instance,
-				gpointer window)
+pangocairo_view_destroy_window (void * instance,
+				void * window)
 {
   CairoViewer *c = (CairoViewer *) instance;
 
@@ -845,12 +847,12 @@ pangocairo_view_destroy_window (gpointer instance,
 					   window);
 }
 
-static gpointer
-pangocairo_view_display (gpointer instance,
-			 gpointer surface,
-			 gpointer window,
+static void *
+pangocairo_view_display (void * instance,
+			 void * surface,
+			 void * window,
 			 int width, int height,
-			 gpointer state)
+			 void * state)
 {
   CairoViewer *c = (CairoViewer *) instance;
   CairoSurface *c_surface = (CairoSurface *) surface;
@@ -862,24 +864,43 @@ pangocairo_view_display (gpointer instance,
 					   state);
 }
 
-static gboolean
+/* Parse a decimal number that is not larger than max. */
+static bool
+parse_unsigned (const char *value, uint64_t max, uint64_t *out)
+{
+  char *end;
+  unsigned long long v;
+
+  if (*value < '0' || *value > '9')
+    return false;
+
+  errno = 0;
+  v = strtoull (value, &end, 10);
+  if (*end != '\0' || errno == ERANGE || v > max)
+    return false;
+
+  *out = v;
+  return true;
+}
+
+static bool
 parse_annotate_arg (const char  *option_name,
                     const char  *value,
-                    gpointer     data,
-                    GError     **error)
+                    void *     data,
+                    PangoError     **error)
 {
-  guint64 num;
+  uint64_t num;
 
-  if (!g_ascii_string_to_unsigned (value, 10, 0, ANNOTATE_LAST - 1, &num, NULL))
+  if (!parse_unsigned (value, ANNOTATE_LAST - 1, &num))
     {
       char **parts;
       int i, j;
 
-      parts = g_strsplit (value, ",", 0);
+      parts = pb_strsplit (value, ",", 0);
       num = 0;
       for (i = 0; parts[i]; i++)
         {
-          for (j = 0; j < G_N_ELEMENTS (annotate_options); j++)
+          for (j = 0; j < PB_N_ELEMENTS (annotate_options); j++)
             {
               if (strcmp (parts[i], annotate_options[j].name) == 0 ||
                   strcmp (parts[i], annotate_options[j].short_name) == 0)
@@ -889,41 +910,38 @@ parse_annotate_arg (const char  *option_name,
                 }
             }
 
-          if (j == G_N_ELEMENTS (annotate_options))
+          if (j == PB_N_ELEMENTS (annotate_options))
             {
-              g_set_error (error,
-                           G_OPTION_ERROR, G_OPTION_ERROR_FAILED,
+              pb_set_error (error, PV_OPTION_ERROR, PV_OPTION_ERROR_FAILED,
                            "%s is not an allowed value for %s. "
                            "See --help-cairo", parts[i], option_name);
-              g_strfreev (parts);
-              return FALSE;
+              pb_strfreev (parts);
+              return false;
             }
         }
 
-      g_strfreev (parts);
+      pb_strfreev (parts);
     }
 
   opt_annotate = num;
-  return TRUE;
+  return true;
 }
 
-static GOptionGroup *
-pangocairo_view_get_option_group (const PangoViewer *klass G_GNUC_UNUSED)
+static PvOptionGroup *
+pangocairo_view_get_option_group (const PangoViewer *klass PB_UNUSED)
 {
-  GOptionEntry entries[] =
+  PvOptionEntry entries[] =
   {
-    {"annotate", 0, 0, G_OPTION_ARG_CALLBACK, parse_annotate_arg, annotate_arg_help, "FLAGS"},
+    {"annotate", 0, 0, PV_OPTION_ARG_CALLBACK, parse_annotate_arg, annotate_arg_help, "FLAGS"},
     {NULL}
   };
-  GOptionGroup *group;
+  PvOptionGroup *group;
 
-  group = g_option_group_new ("cairo",
+  group = pv_option_group_new ("cairo",
 			      "Cairo backend options:",
-			      "Options understood by the cairo backend",
-			      NULL,
-			      NULL);
+			      "Options understood by the cairo backend");
 
-  g_option_group_add_entries (group, entries);
+  pv_option_group_add_entries (group, entries);
 
   cairo_viewer_add_options (group);
 

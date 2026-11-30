@@ -27,30 +27,30 @@ typedef struct _CocoaViewer CocoaViewer;
 
 extern const PangoViewer cocoa_viewer;
 
-gpointer cocoa_view_create (const PangoViewer *klass);
+void * cocoa_view_create (const PangoViewer *klass);
 
-void cocoa_view_destroy (gpointer instance);
+void cocoa_view_destroy (void * instance);
 
-gpointer cocoa_view_create_surface (gpointer instance,
+void * cocoa_view_create_surface (void * instance,
 				    int      width,
 				    int      height);
 
-void cocoa_view_destroy_surface (gpointer instance,
-				 gpointer surface);
+void cocoa_view_destroy_surface (void * instance,
+				 void * surface);
 
-gpointer cocoa_view_create_window (gpointer    instance,
+void * cocoa_view_create_window (void *    instance,
 				   const char *title,
 				   int         width,
 				   int         height);
 
-void cocoa_view_destroy_window (gpointer instance,
-			        gpointer window);
+void cocoa_view_destroy_window (void * instance,
+			        void * window);
 
-gpointer cocoa_view_display (gpointer instance,
-			     gpointer surface,
-			     gpointer window,
+void * cocoa_view_display (void * instance,
+			     void * surface,
+			     void * window,
 			     int      width,
 			     int      height,
-			     gpointer state);
+			     void * state);
 
 #endif /* VIEWER_COCOA_H */

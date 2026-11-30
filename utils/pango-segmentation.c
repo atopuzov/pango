@@ -19,13 +19,13 @@
  * Boston, MA 02111-1307, USA.
  */
 
-#include <glib.h>
+#include "viewer-util.h"
 #include <pango/pangocairo.h>
 #include <string.h>
 #include <stdlib.h>
 #include <locale.h>
 
-#ifndef G_OS_WIN32
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -55,7 +55,7 @@ kind_from_string (const char *str)
     return SENTENCE_START_END;
   else
     {
-      g_printerr ("Not a segmentation: %s", str);
+      pb_printerr ("Not a segmentation: %s", str);
       return 0;
     }
 }
@@ -67,14 +67,14 @@ enum {
   END
 };
 
-static gboolean
+static bool
 show_segmentation (const char *input,
                    BreakKind   kind)
 {
-  GString *string;
+  PbString *string;
   PangoContext *context;
-  gsize  length;
-  GError *error = NULL;
+  size_t  length;
+  PangoError *error = NULL;
   PangoLogAttr *attrs;
   int len;
   char *p;
@@ -85,13 +85,13 @@ show_segmentation (const char *input,
 
   context = pango_font_map_create_context (pango_cairo_font_map_get_default ());
 
-  string = g_string_new ("");
+  string = pb_string_new ("");
 
   length = strlen (input);
-  len = g_utf8_strlen (input, -1) + 1;
+  len = pb_utf8_strlen (input, -1) + 1;
 
   pango_parse_markup (input, -1, 0, &attributes, &text, NULL, &error);
-  g_assert_no_error (error);
+  assert (error == NULL);
 
   layout = pango_layout_new (context);
   pango_layout_set_text (layout, text, length);
@@ -99,7 +99,7 @@ show_segmentation (const char *input,
 
   pango_layout_get_log_attrs (layout, &attrs, &len);
 
-  for (i = 0, p = text; i < len; i++, p = g_utf8_next_char (p))
+  for (i = 0, p = text; i < len; i++, p = pb_utf8_next_char (p))
     {
       PangoLogAttr log = attrs[i];
       int indicator = NONE;
@@ -139,19 +139,19 @@ show_segmentation (const char *input,
             indicator = END;
           break;
         default:
-          g_assert_not_reached ();
+          abort ();
         }
 
       switch (indicator)
         {
         case BREAK:
-          g_string_append (string, "|");
+          pb_string_append (string, "|");
           break;
         case START:
-          g_string_append (string, "⌊");
+          pb_string_append (string, "⌊");
           break;
         case END:
-          g_string_append (string, "⌋");
+          pb_string_append (string, "⌋");
           break;
         case NONE:
         default:
@@ -160,29 +160,29 @@ show_segmentation (const char *input,
 
       if (i < len - 1)
         {
-          gunichar ch = g_utf8_get_char (p);
+          uint32_t ch = pb_utf8_get_char (p);
           if (ch == 0x20)
-            g_string_append (string, " ");
-          else if (g_unichar_isgraph (ch) ||
+            pb_string_append (string, " ");
+          else if (pv_unichar_isgraph (ch) ||
                    ch == '\n' ||
-                   g_unichar_type (ch) == G_UNICODE_LINE_SEPARATOR ||
-                   g_unichar_type (ch) == G_UNICODE_PARAGRAPH_SEPARATOR)
-            g_string_append_unichar (string, ch);
+                   pb_unichar_type (ch) == PB_UNICODE_LINE_SEPARATOR ||
+                   pb_unichar_type (ch) == PB_UNICODE_PARAGRAPH_SEPARATOR)
+            pb_string_append_unichar (string, ch);
           else
-            g_string_append_printf (string, "[%#04x]", ch);
+            pb_string_append_printf (string, "[%#04x]", ch);
         }
     }
 
-  g_object_unref (layout);
-  g_free (attrs);
-  g_free (text);
+  pango_object_unref (layout);
+  pb_free (attrs);
+  pb_free (text);
   pango_attr_list_unref (attributes);
 
-  g_print ("%s\n", string->str);
+  pb_print ("%s\n", string->str);
 
-  g_string_free (string, TRUE);
+  pb_string_free (string, true);
 
-  return TRUE;
+  return true;
 }
 
 int
@@ -190,24 +190,24 @@ main (int argc, char *argv[])
 {
   const char *opt_kind = "grapheme";
   const char *opt_text = NULL;
-  gboolean opt_version = FALSE;
-  GOptionEntry entries[] = {
-    { "kind", 0, 0, G_OPTION_ARG_STRING, &opt_kind, "Boundary (grapheme/word/words/line/sentence/sentences)", "KIND" },
-    { "text", 0, 0, G_OPTION_ARG_STRING, &opt_text, "Text to display", "STRING" },
-    { "version", 0, 0, G_OPTION_ARG_NONE, &opt_version, "Show version" },
+  bool opt_version = false;
+  PvOptionEntry entries[] = {
+    { "kind", 0, 0, PV_OPTION_ARG_STRING, &opt_kind, "Boundary (grapheme/word/words/line/sentence/sentences)", "KIND" },
+    { "text", 0, 0, PV_OPTION_ARG_STRING, &opt_text, "Text to display", "STRING" },
+    { "version", 0, 0, PV_OPTION_ARG_NONE, &opt_version, "Show version" },
     { NULL, },
   };
-  GOptionContext *context;
-  GError *error = NULL;
+  PvOptionContext *context;
+  PangoError *error = NULL;
   char *text;
-  gsize len;
+  size_t len;
 
-  g_set_prgname ("pango-segmentation");
+  pb_set_prgname ("pango-segmentation");
   setlocale (LC_ALL, "");
 
-  context = g_option_context_new ("[FILE]");
-  g_option_context_add_main_entries (context, entries, NULL);
-  g_option_context_set_description (context,
+  context = pv_option_context_new ("[FILE]");
+  pv_option_context_add_main_entries (context, entries);
+  pv_option_context_set_description (context,
       "Show text segmentation as determined by Pango:\n"
       "  grapheme  - Cursor positions\n"
       "  word      - Word boundaries\n"
@@ -215,15 +215,15 @@ main (int argc, char *argv[])
       "  line      - Possible line breaks\n"
       "  sentence  - Sentence boundaries\n"
       "  sentences - Sentence starts and ends");
-  if (!g_option_context_parse (context, &argc, &argv, &error))
+  if (!pv_option_context_parse (context, &argc, &argv, &error))
     {
-      g_printerr ("%s\n", error->message);
+      pb_printerr ("%s\n", error->message);
       exit (1);
     }
 
   if (opt_version)
     {
-      g_print ("%s (%s) %s\n", g_get_prgname (), PACKAGE_NAME, PACKAGE_VERSION);
+      pb_print ("%s (%s) %s\n", pb_get_prgname (), PACKAGE_NAME, PACKAGE_VERSION);
       exit (0);
     }
 
@@ -233,15 +233,15 @@ main (int argc, char *argv[])
     }
   else if (argc > 1)
     {
-      if (!g_file_get_contents (argv[1], &text, &len, &error))
+      if (!pv_get_file_contents (argv[1], &text, &len, &error))
         {
-          g_printerr ("%s\n", error->message);
+          pb_printerr ("%s\n", error->message);
           exit (1);
         }
     }
   else
     {
-      g_printerr ("Usage: pango-segmentation [OPTIONS…] FILE\n");
+      pb_printerr ("Usage: pango-segmentation [OPTIONS…] FILE\n");
       exit (1);
     }
 

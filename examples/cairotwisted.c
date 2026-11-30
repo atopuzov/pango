@@ -9,10 +9,16 @@
  * It is provided "as is" without express or implied warranty.
  */
 
-#include <glib.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <pango/pangocairo.h>
+
+#if defined(__GNUC__) || defined(__clang__)
+#define FALLTHROUGH __attribute__ ((fallthrough))
+#else
+#define FALLTHROUGH
+#endif
 
 void fancy_cairo_stroke (cairo_t *cr);
 void fancy_cairo_stroke_preserve (cairo_t *cr);
@@ -38,7 +44,7 @@ _fancy_cairo_stroke (cairo_t *cr, cairo_bool_t preserve)
 
   cairo_save (cr);
   cairo_set_line_width (cr, line_width / 3);
-  cairo_set_dash (cr, dash, G_N_ELEMENTS (dash), 0);
+  cairo_set_dash (cr, dash, (sizeof (dash) / sizeof (dash[0])), 0);
   for (i=0; i < path->num_data; i += path->data[i].header.length) {
     data = &path->data[i];
     switch (data->header.type) {
@@ -54,7 +60,7 @@ _fancy_cairo_stroke (cairo_t *cr, cairo_bool_t preserve)
     case CAIRO_PATH_CLOSE_PATH:
 	break;
     default:
-	g_assert_not_reached ();
+	abort ();
     }
   }
   cairo_stroke (cr);
@@ -85,7 +91,7 @@ _fancy_cairo_stroke (cairo_t *cr, cairo_bool_t preserve)
 	cairo_rel_line_to (cr, 0, 0);
 	break;
     default:
-	g_assert_not_reached ();
+	abort ();
     }
   }
   cairo_rel_line_to (cr, 0, 0);
@@ -110,7 +116,7 @@ _fancy_cairo_stroke (cairo_t *cr, cairo_bool_t preserve)
 	cairo_close_path (cr);
 	break;
     default:
-	g_assert_not_reached ();
+	abort ();
     }
   }
   cairo_stroke (cr);
@@ -129,7 +135,7 @@ _fancy_cairo_stroke (cairo_t *cr, cairo_bool_t preserve)
 void
 fancy_cairo_stroke (cairo_t *cr)
 {
-  _fancy_cairo_stroke (cr, FALSE);
+  _fancy_cairo_stroke (cr, 0);
 }
 
 /* A fancy cairo_stroke_preserve() that draws points and control
@@ -138,7 +144,7 @@ fancy_cairo_stroke (cairo_t *cr)
 void
 fancy_cairo_stroke_preserve (cairo_t *cr)
 {
-  _fancy_cairo_stroke (cr, TRUE);
+  _fancy_cairo_stroke (cr, 1);
 }
 
 
@@ -197,7 +203,7 @@ curve_length (double x0, double y0,
     default:
     case CAIRO_PATH_CURVE_TO:
     case CAIRO_PATH_CLOSE_PATH:
-	g_assert_not_reached ();
+	abort ();
     }
   }
   cairo_path_destroy (path);
@@ -213,7 +219,7 @@ typedef double parametrization_t;
 /* Compute parametrization info.  That is, for each part of the 
  * cairo path, tags it with its length.
  *
- * Free returned value with g_free().
+ * Free returned value with free().
  */
 static parametrization_t *
 parametrize_path (cairo_path_t *path)
@@ -222,7 +228,7 @@ parametrize_path (cairo_path_t *path)
   cairo_path_data_t *data, last_move_to = {{0,},}, current_point = {{0,},};
   parametrization_t *parametrization;
 
-  parametrization = g_malloc (path->num_data * sizeof (parametrization[0]));
+  parametrization = malloc (path->num_data * sizeof (parametrization[0]));
 
   for (i=0; i < path->num_data; i += path->data[i].header.length) {
     data = &path->data[i];
@@ -235,7 +241,7 @@ parametrize_path (cairo_path_t *path)
     case CAIRO_PATH_CLOSE_PATH:
 	/* Make it look like it's a line_to to last_move_to */
 	data = (&last_move_to) - 1;
-        G_GNUC_FALLTHROUGH;
+        FALLTHROUGH;
     case CAIRO_PATH_LINE_TO:
 	parametrization[i] = two_points_distance (&current_point, &data[1]);
 	current_point = data[1];
@@ -254,7 +260,7 @@ parametrize_path (cairo_path_t *path)
 	current_point = data[3];
 	break;
     default:
-	g_assert_not_reached ();
+	abort ();
     }
   }
 
@@ -279,7 +285,7 @@ transform_path (cairo_path_t *path, transform_point_func_t f, void *closure)
     case CAIRO_PATH_CURVE_TO:
       f (closure, &data[3].point.x, &data[3].point.y);
       f (closure, &data[2].point.x, &data[2].point.y);
-      G_GNUC_FALLTHROUGH;
+      FALLTHROUGH;
     case CAIRO_PATH_MOVE_TO:
     case CAIRO_PATH_LINE_TO:
       f (closure, &data[1].point.x, &data[1].point.y);
@@ -287,7 +293,7 @@ transform_path (cairo_path_t *path, transform_point_func_t f, void *closure)
     case CAIRO_PATH_CLOSE_PATH:
       break;
     default:
-	g_assert_not_reached ();
+	abort ();
     }
   }
 }
@@ -351,7 +357,7 @@ point_on_path (parametrized_path_t *param,
     case CAIRO_PATH_CLOSE_PATH:
 	break;
     default:
-	g_assert_not_reached ();
+	abort ();
     }
   }
   data = &path->data[i];
@@ -363,7 +369,7 @@ point_on_path (parametrized_path_t *param,
   case CAIRO_PATH_CLOSE_PATH:
       /* Make it look like it's a line_to to last_move_to */
       data = (&last_move_to) - 1;
-      G_GNUC_FALLTHROUGH;
+      FALLTHROUGH;
   case CAIRO_PATH_LINE_TO:
       {
 	ratio = the_x / parametrization[i];
@@ -437,7 +443,7 @@ point_on_path (parametrized_path_t *param,
       }
       break;
   default:
-      g_assert_not_reached ();
+      abort ();
   }
 }
 
@@ -460,7 +466,7 @@ map_path_onto (cairo_t *cr, cairo_path_t *path)
   cairo_append_path (cr, current_path);
 
   cairo_path_destroy (current_path);
-  g_free (param.parametrization);
+  free (param.parametrization);
 }
 
 
@@ -595,7 +601,7 @@ int main (int argc, char **argv)
 
   if (argc != 2)
     {
-      g_printerr ("Usage: cairotwisted OUTPUT_FILENAME\n");
+      fprintf (stderr, "Usage: cairotwisted OUTPUT_FILENAME\n");
       return 1;
     }
 
@@ -618,7 +624,7 @@ int main (int argc, char **argv)
 
   if (status != CAIRO_STATUS_SUCCESS)
     {
-      g_printerr ("Could not save png to '%s'\n", filename);
+      fprintf (stderr, "Could not save png to '%s'\n", filename);
       return 1;
     }
 
