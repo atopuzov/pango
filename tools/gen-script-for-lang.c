@@ -23,19 +23,23 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <ctype.h>
 #include <string.h>
 #include <time.h>
 
-#include <glib-object.h>
 #include <pango/pango-script.h>
 #include <pango/pango-types.h>
+
+#include "pango-base-private.h"
+#include "pango-unicode-private.h"
+#include "script-nicks.h"
 
 #include <fontconfig/fontconfig.h>
 
 #define MAX_SCRIPTS 3
 
 typedef struct {
-  GUnicodeScript script;
+  PbUnicodeScript script;
   int freq;
 } ScriptInfo;
 
@@ -44,20 +48,28 @@ typedef struct {
   ScriptInfo scripts[MAX_SCRIPTS];
 } LangInfo;
 
-static const char *get_script_name (GUnicodeScript script)
-{
-  static GEnumClass *class = NULL;
-  GEnumValue *value;
-  if (!class)
-    class = g_type_class_ref (G_TYPE_UNICODE_SCRIPT);
-  
-  value = g_enum_get_value (class, script);
-  g_assert (value);
+/* The name of the enumerator, for example PB_UNICODE_SCRIPT_OLD_ITALIC. */
+typedef struct {
+  LangInfo *data;
+  unsigned int len;
+  unsigned int alloc;
+} LangArray;
 
-  return value->value_name;
+static const char *get_script_name (PbUnicodeScript script)
+{
+  static char name[64];
+  const char *nick = script_nicks[script];
+  size_t n = strlen ("PB_UNICODE_SCRIPT_");
+
+  memcpy (name, "PB_UNICODE_SCRIPT_", n);
+  for (; *nick; nick++)
+    name[n++] = *nick == '-' ? '_' : (char) toupper ((unsigned char) *nick);
+  name[n] = '\0';
+
+  return name;
 }
 
-static void fail (const char *format, ...) G_GNUC_PRINTF (1, 2) G_GNUC_NORETURN;
+static void fail (const char *format, ...) PB_PRINTF (1, 2) PB_NORETURN;
 static void fail (const char *format, ...)
 {
   va_list vap;
@@ -70,18 +82,18 @@ static void fail (const char *format, ...)
 }
 
 static void
-script_for_char (gunichar   ch,
+script_for_char (uint32_t   ch,
                  LangInfo  *info)
 {
-  GUnicodeScript script = g_unichar_get_script (ch);
-  if (script != G_UNICODE_SCRIPT_COMMON &&
-      script != G_UNICODE_SCRIPT_INHERITED)
+  PbUnicodeScript script = pb_unichar_get_script (ch);
+  if (script != PB_UNICODE_SCRIPT_COMMON &&
+      script != PB_UNICODE_SCRIPT_INHERITED)
     {
       int j;
 
-      if (script == G_UNICODE_SCRIPT_UNKNOWN)
+      if (script == PB_UNICODE_SCRIPT_UNKNOWN)
         {
-           g_message ("Script unknown for U+%04X", ch);
+           fprintf (stderr, "Script unknown for U+%04X\n", ch);
            return;
         }
 
@@ -89,7 +101,7 @@ script_for_char (gunichar   ch,
         {
           if (info->scripts[j].script == script)
             break;
-          if (info->scripts[j].script == G_UNICODE_SCRIPT_COMMON)
+          if (info->scripts[j].script == PB_UNICODE_SCRIPT_COMMON)
             {
               info->scripts[j].script = script;
               break;
@@ -139,7 +151,7 @@ scripts_for_lang (LangInfo   *info)
 }
 
 static void
-do_lang (GArray        *script_array,
+do_lang (LangArray    *script_array,
          const FcChar8 *lang)
 {
   LangInfo info;
@@ -149,24 +161,24 @@ do_lang (GArray        *script_array,
 
   for (j = 0; j < MAX_SCRIPTS; j++)
     {
-      info.scripts[j].script = G_UNICODE_SCRIPT_COMMON;
+      info.scripts[j].script = PB_UNICODE_SCRIPT_COMMON;
       info.scripts[j].freq = 0;
     }
   
   scripts_for_lang (&info);
 
-  g_array_append_val (script_array, info);
+  if (script_array->len == script_array->alloc)
+    {
+      script_array->alloc = script_array->alloc ? script_array->alloc * 2 : 64;
+      script_array->data = pb_realloc (script_array->data, script_array->alloc * sizeof (LangInfo));
+    }
+  script_array->data[script_array->len++] = info;
 }
 
 static int
-compare_script (gconstpointer a,
-                gconstpointer b,
-                gpointer      data)
+compare_script (const ScriptInfo *info_a,
+                const ScriptInfo *info_b)
 {
-  const ScriptInfo *info_a = a;
-  const ScriptInfo *info_b = b;
-  G_GNUC_UNUSED LangInfo *lang_info = data;
-
   /* first compare frequencies, higher first */
   if (info_a->freq > info_b->freq)
     return -1;
@@ -179,18 +191,30 @@ compare_script (gconstpointer a,
   if (info_a->script < info_b->script)
     return +1;
 
-  /* for stability, next compare pointers themselves, smaller first */
-  if (info_a < info_b)
-    return -1;
-  if (info_a > info_b)
-    return +1;
-
   return 0;
 }
 
+/* A stable sort: the entries that are equal stay in their order. */
+static void
+sort_scripts (ScriptInfo *scripts, unsigned int n)
+{
+  for (unsigned int i = 1; i < n; i++)
+    {
+      ScriptInfo x = scripts[i];
+      unsigned int k = i;
+
+      while (k > 0 && compare_script (&x, &scripts[k - 1]) < 0)
+        {
+          scripts[k] = scripts[k - 1];
+          k--;
+        }
+      scripts[k] = x;
+    }
+}
+
 static int
-compare_lang (gconstpointer a,
-              gconstpointer b)
+compare_lang (const void *a,
+              const void *b)
 {
   const LangInfo *info_a = a;
   const LangInfo *info_b = b;
@@ -201,7 +225,7 @@ compare_lang (gconstpointer a,
 
 int main (void)
 {
-  GArray *script_array;
+  LangArray script_array = { NULL, 0, 0 };
 
   unsigned int i;
   int j;
@@ -218,7 +242,6 @@ int main (void)
   struct tm *tmp;
   int fc_version;
 
-  script_array = g_array_new (FALSE, FALSE, sizeof (LangInfo));
   
 
   langs_set = FcGetLangs ();
@@ -226,31 +249,27 @@ int main (void)
   FcStrSetDestroy (langs_set);
 
   while ((lang = FcStrListNext (langs)))
-    do_lang (script_array, lang);
+    do_lang (&script_array, lang);
 
   FcStrListDone (langs);
 
 
-  g_array_sort (script_array, compare_lang);
+  qsort (script_array.data, script_array.len, sizeof (LangInfo), compare_lang);
 
-  for (i = 0; i < script_array->len; i++)
+  for (i = 0; i < script_array.len; i++)
     {
-      LangInfo *info = &g_array_index (script_array, LangInfo, i);
+      LangInfo *info = &script_array.data[i];
 
-      max_lang_len = MAX (max_lang_len,
-                          (int)strlen (pango_language_to_string (info->lang)));
+      max_lang_len = PB_MAX (max_lang_len,
+                             (int)strlen (pango_language_to_string (info->lang)));
 
-      g_sort_array (info->scripts,
-                    G_N_ELEMENTS (info->scripts),
-                    sizeof (info->scripts[0]),
-                    compare_script,
-                    info);
+      sort_scripts (info->scripts, PB_N_ELEMENTS (info->scripts));
 
       for (j = 0; j < MAX_SCRIPTS; j++)
         if (!info->scripts[j].freq)
           break;
       
-      max_script_len = MAX (max_script_len, j);
+      max_script_len = PB_MAX (max_script_len, j);
     }
 
   if ((t = time(NULL), tmp = localtime (&t)) && strftime(date_buf, sizeof(date_buf), "%Y-%m-%d", tmp))
@@ -258,7 +277,7 @@ int main (void)
 
   fc_version = FcGetVersion ();
 
-  g_print ("/* pango-script-lang-table.h:\n"
+  printf ("/* pango-script-lang-table.h:\n"
            " * \n"
            " * Generated by %s\n"
            " * Date: %s\n"
@@ -270,7 +289,7 @@ int main (void)
            date_str,
            fc_version / 10000, (fc_version / 100) % 100, fc_version % 100);
 
-  g_print ("typedef struct _PangoScriptForLang {\n"
+  printf ("typedef struct _PangoScriptForLang {\n"
            "  const char lang[%d];\n"
            "  PbUnicodeScript scripts[%d];\n"
            "} PangoScriptForLang;\n"
@@ -279,11 +298,11 @@ int main (void)
            max_lang_len + 1,
            max_script_len);
   
-  for (i = 0; i < script_array->len; i++)
+  for (i = 0; i < script_array.len; i++)
     {
-      LangInfo *info = &g_array_index (script_array, LangInfo, i);
+      LangInfo *info = &script_array.data[i];
       
-      g_print ("  { \"%s\", %*s{ ",
+      printf ("  { \"%s\", %*s{ ",
                pango_language_to_string (info->lang),
                (int)(max_lang_len - strlen (pango_language_to_string (info->lang))), "");
       for (j = 0; j < MAX_SCRIPTS; j++)
@@ -292,25 +311,24 @@ int main (void)
             {
               /* Avoid generating code with empty arrays */
               if (j == 0)
-                g_print ("0");
+                printf ("0");
 
               break;
             }
 
           if (j != 0)
-            g_print (", ");
-          /* The table uses the PB_UNICODE_SCRIPT_* names (same values). */
-          g_print ("PB_%s/*%d*/",
-                   get_script_name (info->scripts[j].script) + strlen ("G_"),
+            printf (", ");
+          printf ("%s/*%d*/",
+                   get_script_name (info->scripts[j].script),
                    info->scripts[j].freq);
         }
-      g_print (" } }");
-      if (i + 1 != script_array->len)
-        g_print (",");
-      g_print ("\n");
+      printf (" } }");
+      if (i + 1 != script_array.len)
+        printf (",");
+      printf ("\n");
     }
 
-  g_print ("};\n");
+  printf ("};\n");
 
   return 0;
 }
