@@ -176,8 +176,7 @@ same mapping as the other files.
 ## What is left (Phase 11 to Phase 13)
 - Fix the callback casts that clang `-fsanitize=function` reports (cast to `PbHashFunc`,
   `PbDestroyNotify`, `PbEqualFunc` and the interface init functions), if you need that check.
-- On a host with the tools: build for Windows with MSVC, and build for emscripten. Find a way
-  to build the CoreText backend for iOS (see "iOS and Android"). Run the Windows tests on Windows (or Wine). Only the
+- On a host with the tools: build for Windows with MSVC, and build for emscripten.  Run the Windows tests on Windows (or Wine). Only the
   mingw-w64 builds ran here (compile and link, see Phase 10.4).
 - Run `tools/gen-break-table.py` and `tools/gen-emoji-table.py` with the Unicode data files.
   Their output must be the same as `pango/pango-break-table.h` and
@@ -186,20 +185,30 @@ same mapping as the other files.
 
 ## iOS and Android (checked on this host)
 iOS (Xcode SDK 27.2, simulator runtime iOS 27.0, minimum version 16.0):
-- `libpango` builds for the device (`ios-arm64.ini`) and for the simulator
+- Without Cairo, `libpango` builds for the device (`ios-arm64.ini`) and for the simulator
   (`ios-simulator-arm64.ini`, new) with `-Dcairo=disabled`. `otool -L` shows no GLib.
   `vtool` shows platform IOS and IOSSIMULATOR.
 - 12 test programs that do not need Cairo ran on the booted iPhone 17 simulator with
-  `xcrun simctl spawn`: all pass. `testlanguage` fails only because it starts a child
-  with `popen`. The simulator does not give the child the simulator environment
-  (`DYLD_ROOT_PATH not set`). The child run alone with `simctl spawn` prints `ok`.
-- STOP CONDITION, not fixed: `libpangocairo` and the CoreText backend do not build for iOS.
-  The Cairo wrap (1.18.2) needs `ApplicationServices` for its Quartz backend
-  (`subprojects/cairo/meson.build` line 452, `src/cairo-quartz.h` line 43). With a
-  throw-away patch to use CoreGraphics and CoreText, the compile still fails: the Quartz
-  files use `ATSUFontID`, `FMFont` and `Carbon/Carbon.h`, which iOS does not have. The
-  patch was removed. An iOS CoreText build needs a Cairo port or a different Cairo source.
-  The pango-view program is not built for iOS in this state (it needs Cairo).
+  `xcrun simctl spawn`: all pass. `testlanguage` failed in the first run, because its
+  child process (`popen`) did not get the simulator environment (`DYLD_ROOT_PATH not set`).
+  It passed in the later full run.
+- Cairo for iOS: the Cairo wrap (1.18.2) cannot build its Quartz backend for iOS (it needs
+  `ApplicationServices`, Carbon and ATSUI). The user gave patch ideas. They are now
+  `subprojects/packagefiles/cairo/ios-quartz.patch`, applied by `diff_files` in
+  `subprojects/cairo.wrap`. I added the display colour space shim to `cairo-quartz.h`,
+  because `cairo-quartz-surface.c` also needs it. `.gitignore` allows `subprojects/packagefiles/`.
+- With the patch, `libpangocairo` with the CoreText backend builds for the device and for the
+  simulator (`vtool`: IOS and IOSSIMULATOR; no GLib in `otool -L`). `pango-view` builds
+  without the Cocoa viewer (`utils/meson.build`).
+- Tests on the iPhone 17 simulator (27 programs): 26 pass and `test-break` aborts, with the same TODO and SKIP
+  results as macOS for `test-font` (4 TODO, because the CoreText font map has no small caps
+  or custom fonts) and `test-font-data`. `testiter` passes. `test-break` aborts because the simulator
+  shell has no `diff`. The layout tests are not built (they need FreeType).
+- Golden render: `tests/golden-compare.py` with `golden-render` run by
+  `xcrun simctl spawn`. All 23 CoreText goldens are identical, byte for byte, to the macOS
+  goldens. No golden changed.
+- Not done: the golden and layout checks with `diff` in the simulator; a real device; an app
+  bundle (the tests are command-line programs).
 Android (NDK 27.3, API 24, arm64, emulator Medium_Phone API 37, arm64-v8a):
 - `libpango`, `libpangoft2` and `libpangocairo` build with the wraps for Cairo, FontConfig,
   FreeType, HarfBuzz and FriBidi. `llvm-readelf -d` shows no GLib in `NEEDED`.
