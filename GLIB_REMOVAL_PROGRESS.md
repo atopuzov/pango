@@ -163,7 +163,7 @@ same mapping as the other files.
 - Tests: config A 31 OK, 1 fail (`test-fonts`, as in the baseline), 4 skip; config B 25 OK,
   0 fail, 4 skip; `-Dthreads=none` 30 OK, 1 fail (`test-fonts`), 4 skip. The golden render
   tests and the layout, break, markup and itemize goldens did not change.
-- Compiler warnings after a clean build: config A 10, config B fewer than 19 (the baseline
+- Compiler warnings after a clean build: config A 10, config B 9 (the baseline
   after Phase 1.1 was 14 and 13). All are in files that were not changed by the
   Phase 11 work (`pango/shape.c`, `pangofc-fontmap.c`, `pangocoretext-fontmap.c`,
   `pango-script.c`).
