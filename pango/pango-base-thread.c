@@ -647,12 +647,31 @@ pb_cond_broadcast (PbCond *cond)
   WakeAllConditionVariable (CV (cond));
 }
 
-/* Per-thread values: fiber local storage calls the notify function when a
- * thread ends. The index is created on first use; it is stored plus one so
- * that zero means "not created".
+/* Per-thread values: fiber local storage calls a function when a thread ends. That function
+ * has the calling convention of Windows (NTAPI), and it gets only the stored pointer. The
+ * notify function of the key has the convention of C, and a cast between the two breaks the
+ * stack on 32-bit x86. So the value is stored in a box with its notify function, and the
+ * function of Windows calls the notify function. The index is created on first use; it is
+ * stored plus one so that zero means "not created".
  */
 
 static PbMutex private_mutex;
+
+typedef struct
+{
+  void            *value;
+  PbDestroyNotify  notify;
+} PrivateBox;
+
+static VOID NTAPI
+private_box_callback (PVOID data)
+{
+  PrivateBox *box = data;
+
+  if (box->notify && box->value)
+    box->notify (box->value);
+  pb_free (box);
+}
 
 static DWORD
 get_fls_index (PbPrivate *key)
@@ -665,7 +684,7 @@ get_fls_index (PbPrivate *key)
       v = (uintptr_t) key->p;
       if (!v)
         {
-          DWORD index = FlsAlloc ((PFLS_CALLBACK_FUNCTION) key->notify);
+          DWORD index = FlsAlloc (private_box_callback);
 
           if (index == FLS_OUT_OF_INDEXES)
             pb_error ("Cannot create a thread-specific key");
@@ -678,25 +697,44 @@ get_fls_index (PbPrivate *key)
   return (DWORD) (v - 1);
 }
 
+/* The box of this thread for the key. It is created when the value is set. */
+static PrivateBox *
+get_box (PbPrivate *key, bool create)
+{
+  DWORD index = get_fls_index (key);
+  PrivateBox *box = FlsGetValue (index);
+
+  if (!box && create)
+    {
+      box = pb_new0 (PrivateBox, 1);
+      box->notify = key->notify;
+      FlsSetValue (index, box);
+    }
+
+  return box;
+}
+
 void *
 pb_private_get (PbPrivate *key)
 {
-  return FlsGetValue (get_fls_index (key));
+  PrivateBox *box = get_box (key, false);
+
+  return box ? box->value : NULL;
 }
 
 void
 pb_private_set (PbPrivate *key, void *value)
 {
-  FlsSetValue (get_fls_index (key), value);
+  get_box (key, true)->value = value;
 }
 
 void
 pb_private_replace (PbPrivate *key, void *value)
 {
-  DWORD index = get_fls_index (key);
-  void *old = FlsGetValue (index);
+  PrivateBox *box = get_box (key, true);
+  void *old = box->value;
 
-  FlsSetValue (index, value);
+  box->value = value;
   if (old && key->notify)
     key->notify (old);
 }
