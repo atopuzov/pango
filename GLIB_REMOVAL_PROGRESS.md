@@ -349,6 +349,15 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   DirectWrite backends do not need them. The option names were checked with a mingw `meson setup`.
   The MSVC tests have not run yet. In this run no macOS job (not even iOS) has a log, and the
   release has the 7 other archives.
+- Seventh run on GitHub: all macOS and iOS jobs ran, and the release has 12 archives (Android x2,
+  iOS device and simulator, Linux x2, macOS x86_64, wasm, MSYS2 x2, MSVC x64 and x86). MSVC builds,
+  installs and archives. Two problems: (1) all 28 MSVC tests died with 0xC0000409 before any
+  output. Cause: `setvbuf (stdout, NULL, _IOLBF, 0)` in `pango_test_init`; the Microsoft C library
+  needs a size of at least 2 for `_IOLBF` and aborts for 0 (MinGW does not). Now the size is 4096.
+  (2) `macos-arm64` failed with `cross[@]: unbound variable`: the runner uses `/bin/bash` 3.2, where
+  `set -u` makes an empty array an error. The script uses `${cross[@]+"${cross[@]}"}` now. Checked
+  by running the script with the `/bin/bash` 3.2 of this Mac (it failed before, and passes now).
+  NOT verified with MSVC: the tests can fail for other reasons.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
