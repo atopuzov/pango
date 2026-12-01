@@ -358,6 +358,19 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   `set -u` makes an empty array an error. The script uses `${cross[@]+"${cross[@]}"}` now. Checked
   by running the script with the `/bin/bash` 3.2 of this Mac (it failed before, and passes now).
   NOT verified with MSVC: the tests can fail for other reasons.
+- Eighth run on GitHub: all 13 archives are in the release. MSVC x64 is green (24 OK, 4 skip), as
+  are the MSYS2 jobs. `macos-arm64`: 24 OK, but `golden-render-coretext` failed for all 23
+  images (27 to 67609 pixels). It passes on the machine where the goldens were made (macOS 27)
+  with the same script, and the runner is macOS 15. Likely cause (not proven): CoreText draws text
+  differently in different macOS versions. STOPPED: no golden was changed and no test was
+  disabled. Waiting for a decision (use a newer runner, or list the test in `known-failures.txt`
+  with this reason).
+- MSVC x86: 10 of 28 tests crash with 0xC0000005 (x64 does not). Likely cause (not proven):
+  `FlsAlloc ((PFLS_CALLBACK_FUNCTION) key->notify)` casts a C-convention function to the
+  NTAPI (`__stdcall`) callback, which breaks the stack on 32-bit x86 when a thread ends. Now the
+  value is stored in a box with its notify function, and a real NTAPI function calls it. It is
+  the only cast to a Windows callback type in the tree. Compiled with the x86_64 and i686 mingw-w64
+  compilers. NOT verified on Windows.
 - Still NOT RUN: the macOS and iOS jobs and the MSVC compile on GitHub. The names of the runner
   labels and the versions of the actions
   (`actions/checkout@v4`, `upload-artifact@v4`, `download-artifact@v4`, `msys2/setup-msys2@v2`,
