@@ -207,7 +207,8 @@ else
 fi
 
 echo "::group::meson setup ($target)"
-meson setup "$build" "$root" "${cross[@]}" "${meson_args[@]}" -Dprefix="$(native_path "$stage")" -Dlibdir=lib
+# ${cross[@]+...}: an empty array is an error with "set -u" in bash 3.2 (macOS /bin/bash).
+meson setup "$build" "$root" ${cross[@]+"${cross[@]}"} "${meson_args[@]}" -Dprefix="$(native_path "$stage")" -Dlibdir=lib
 echo "::endgroup::"
 
 echo "::group::build ($target)"
