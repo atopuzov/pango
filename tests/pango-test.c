@@ -87,7 +87,9 @@ pango_test_init (int *argc, char ***argv)
   if (pb_getenv ("PANGO_TEST_SEED"))
     srand ((unsigned int) atoi (pb_getenv ("PANGO_TEST_SEED")));
 
-  setvbuf (stdout, NULL, _IOLBF, 0);
+  /* The size must be at least 2 with the Microsoft C library (0 is an invalid parameter and
+   * stops the program). Windows has no line buffering: it uses full buffering. */
+  setvbuf (stdout, NULL, _IOLBF, 4096);
 }
 
 void
