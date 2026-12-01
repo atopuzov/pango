@@ -365,6 +365,11 @@ Run `build-aux/ci/build.sh TARGET --test` on your own computer to test a target.
   differently in different macOS versions. STOPPED: no golden was changed and no test was
   disabled. Waiting for a decision (use a newer runner, or list the test in `known-failures.txt`
   with this reason).
+- Decision for the CoreText goldens (the user left it to me): the macOS jobs use the runner
+  `macos-26` (was `macos-15`), the newest image and the nearest to the machine where the goldens
+  were made (macOS 27.0.1, build 26A434). No golden was changed and no test was disabled. If the
+  goldens still differ on `macos-26`, the next step is to list `golden-render-coretext` for macOS
+  in `build-aux/ci/known-failures.txt` with the reason "the goldens depend on the macOS version".
 - MSVC x86: 10 of 28 tests crash with 0xC0000005 (x64 does not). Likely cause (not proven):
   `FlsAlloc ((PFLS_CALLBACK_FUNCTION) key->notify)` casts a C-convention function to the
   NTAPI (`__stdcall`) callback, which breaks the stack on 32-bit x86 when a thread ends. Now the
