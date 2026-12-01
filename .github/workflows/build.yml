@@ -51,7 +51,9 @@ jobs:
 
   macos:
     name: ${{ matrix.target }}
-    runs-on: macos-15
+    # The CoreText goldens (tests/golden/coretext) depend on the version of macOS: they were made
+    # on macOS 27. Use the newest image. macos-15 gave different pixels for all images.
+    runs-on: macos-26
     strategy:
       fail-fast: false
       matrix:
